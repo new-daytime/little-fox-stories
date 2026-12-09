@@ -32,7 +32,7 @@ button:disabled{opacity:.45;cursor:default;}
 .meta{display:flex;gap:6px;flex-wrap:wrap;font:800 11px/1 var(--ui);}
 #menuBtn{display:none}
 @media (max-width:560px){ .meta .opt{display:none} .meta{font-size:10px;gap:4px} .chip{padding:4px 7px} .obj{font-size:11.5px;padding:6px 9px;max-width:58vw} .bar{height:7px;min-width:70px}
-  #mini{width:84px!important;height:98px!important} #menuBtn{display:block;align-self:flex-end;width:40px;height:40px;padding:0;font-size:18px;border-radius:12px} #side>button:not(#menuBtn){display:none} #side.open>button:not(#menuBtn):not([hidden]){display:block} #side{top:calc(env(safe-area-inset-top,0px) + 116px)!important} #side.camp{top:calc(env(safe-area-inset-top,0px) + 12px)!important} }
+  #mini{width:84px!important;height:98px!important} #menuBtn{display:block;align-self:flex-end;width:40px;height:40px;padding:0;font-size:18px;border-radius:12px} #side>button:not(#menuBtn){display:none} #side.open>button:not(#menuBtn):not([hidden]){display:block}#side>#mapBtn:not([hidden]){display:block!important;} #side{top:calc(env(safe-area-inset-top,0px) + 116px)!important} #side.camp{top:calc(env(safe-area-inset-top,0px) + 12px)!important} }
 .chip{background:rgba(32,28,64,.72);padding:6px 9px;border-radius:999px;}
 .obj{background:var(--paper);color:var(--ink);font:800 12.5px/1.3 var(--ui);padding:8px 11px;border-radius:12px;box-shadow:0 4px 12px rgba(20,10,40,.3);}
 #mini{position:fixed;top:calc(env(safe-area-inset-top,0px) + 12px);right:max(14px,env(safe-area-inset-right,0px));width:118px;height:138px;border-radius:14px;background:rgba(32,28,64,.72);box-shadow:0 4px 12px rgba(20,10,40,.3);}
@@ -225,7 +225,7 @@ body.cine #pad,body.cine #side,body.cine #mini,body.cine #obj,body.cine #bars,bo
   <div class="obj" id="obj"></div>
 </div>
 <canvas id="mini" width="236" height="276" aria-label="Map"></canvas>
-<div class="side" id="side"><button id="menuBtn" aria-label="Menu">☰</button><button id="topBtn" hidden></button><button id="notesBtn">Field notes</button><button id="soundBtn">Sound: on</button></div>
+<div class="side" id="side"><button id="menuBtn" aria-label="Menu">☰</button><button id="topBtn" hidden></button><button id="mapBtn" hidden style="background:#f2c14e;color:#2b2230">R’s map</button><button id="notesBtn">Field notes</button><button id="soundBtn">Sound: on</button></div>
 <div id="zoneToast"></div>
 <div id="callout"><svg viewBox="0 0 54 30"><g fill="rgba(214,240,255,.9)" stroke="#78aac8" stroke-width=".8"><ellipse cx="18" cy="8" rx="10" ry="3.4" transform="rotate(-20 18 8)"/><ellipse cx="18" cy="20" rx="10" ry="3.4" transform="rotate(20 18 20)"/></g><path d="M4 14h30" stroke="#3aa6a0" stroke-width="3" stroke-linecap="round"/><circle cx="38" cy="14" r="4" fill="#2f8f8a"/></svg><span id="calloutTxt"></span></div>
 <div id="bubble"></div>
@@ -1585,7 +1585,7 @@ function missionAddLater(o){ M.addI(o); }
 const mStep=()=>M&&M.step;
 function setMStep(s){ M.step=s; M.stepT=0; updateHUD(); }
 function missionShowMap(first){
-  sheet('pip','Pip','Map maker','<p class="line">'+fmt(first?'Okay, so. The {p:Old Tower} at the top of the canyon is dark. It used to blink every night so {n:R} could find his way home. To fix it you need the {p:Ranger Station}, and R buried the station key. This is his old map. X marks it!':'R’s old map. X marks the key.')+'</p><canvas id="mapCv" width="320" height="220" style="width:100%;max-width:320px;display:block;margin:6px auto;border-radius:10px;background:#f4e6c8"></canvas><p class="line" style="font-size:13px;opacity:.8">'+fmt('Tip: tap the {i:Map} chip at the top any time to look again.')+'</p>',[{t:'Let’s go',fn:closeSheet}]);
+  sheet('pip','Pip','Map maker','<p class="line">'+fmt(first?'Okay, so. The {p:Old Tower} at the top of the canyon is dark. It used to blink every night so {n:R} could find his way home. To fix it you need the {p:Ranger Station}, and R buried the station key. This is his old map. X marks it!':'R’s old map. X marks the key.')+'</p><canvas id="mapCv" width="320" height="220" style="width:100%;max-width:320px;display:block;margin:6px auto;border-radius:10px;background:#f4e6c8"></canvas><p class="line" style="font-size:13px;opacity:.8">'+fmt('Tip: tap {i:R’s map} any time to look again.')+'</p>',[{t:'Let’s go',fn:closeSheet}]);
   const c=document.getElementById('mapCv'); if(!c) return; const g=c.getContext('2d'); g.lineCap='round'; g.lineJoin='round';
   g.fillStyle='#f4e6c8'; g.fillRect(0,0,320,220); g.strokeStyle='rgba(90,60,40,.25)'; for(let i=0;i<40;i++){ g.beginPath(); g.moveTo(Math.random()*320,Math.random()*220); g.lineTo(Math.random()*320,Math.random()*220); g.lineWidth=.4; g.stroke(); }
   g.strokeStyle='#5a4030'; g.lineWidth=3;
@@ -1603,7 +1603,7 @@ function missionInteract(it){
   const S2=M; if(!S2) return;
   if(it.kind==='m-dig'){ it.done=true; fadeOut(it); dust(it.x,it.z,8,3); SND.pop();
     if(it.ok){ S2.key=true; SND.fanfare(); floatTxt('Found: Station key'); say('A key! Rusty, but a key.',2.4); callout('You found the {i:station key}! Now open the {p:Ranger Station} past the {p:Poppy Meadow}.',5); inter.forEach(o=>{ if(o.kind==='m-dig'&&!o.done){ o.done=true; fadeOut(o); } if(o.kind==='m-door') o.hidden=false; }); setMStep('station'); }
-    else say(pick(['Just a very old sandwich.','A rock shaped like a potato. Not a key.','Nope. Dirt. Lots of dirt.']),2.4); return; }
+    else { say(pick(['Just a very old sandwich.','A rock shaped like a potato. Not a key.','Nope. Dirt. Lots of dirt.']),2.4); callout('Not here. Look at {i:R’s map} again: what’s drawn around the X?',4); } return; }
   if(it.kind==='m-door'){ it.done=true; SND.chime(); const gave=[]; S.gear=S.gear||{}; for(const k of ['rope','lantern','gloves']) if(!S.gear[k]){ S.gear[k]=1; gave.push(GEAR[k].name); } if(S.gear.rope) (world.vines||[]).forEach(v=>(v.ropes||[]).forEach(r=>r.visible=true)); if(S.gear.lantern) (world.darks||[]).forEach(d=>d.m.visible=false); save();
     seq([['fox','You','Little Fox','The door creaks open. Dust, a cot, a map of the stars pinned to the wall… and a logbook on the desk.'],
       ['fox','The logbook','Ranger Station','“Tower log. The bulb runs on three relays: one in the meadow, one up by the creek, one on Moonview Ledge. Switch all three. Then it needs something alive to glow. Fireflies work best.”'],
@@ -1663,7 +1663,7 @@ function missionTarget(){ const s=M.step, wob={x:P.x+Math.sin(T0)*3,z:P.z-3};
   if(s==='radio') return {x:TW.radio[0],z:TW.radio[1]};
   return wob; }
 function missionObjective(){ const s=M.step;
-  if(s==='map') return 'Find R’s buried key. Check the {i:map} (tap the Map chip)';
+  if(s==='map') return 'Find R’s buried key. Tap {i:R’s map} to look again';
   if(s==='station') return 'Unlock the {p:Ranger Station} past the {p:Poppy Meadow}';
   if(s==='relays'){ const n=Object.keys(M.relays).length; return 'Switch on the relay boxes ('+n+'/3): meadow, creek, Moonview Ledge'; }
   if(s==='climb') return 'Climb to the {p:Old Tower}. Watch for falling rocks!';
@@ -1671,7 +1671,6 @@ function missionObjective(){ const s=M.step;
   if(s==='radio') return 'Tune the {i:old radio}';
   return 'The tower is lit'; }
 function missionMeta(){ let m='<span class="chip" style="background:#5b52a8">Mission: The Old Tower</span>';
-  if(M.step==='map') m+='<span class="chip" style="cursor:pointer;background:#c9604d" onclick="missionShowMap()">Map</span>';
   if(M.clock!=null){ const c=Math.max(0,Math.ceil(M.clock)); m+='<span class="chip" style="background:'+(c<30?'#c9304e':'#2b2752')+'">Moonrise '+Math.floor(c/60)+':'+String(c%60).padStart(2,'0')+'</span><span class="chip">Jars '+(M.inJar)+'/3'+(M.jars?' (+'+M.jars+' carried)':'')+'</span>'; }
   m+='<span class="chip opt">Tries '+(3-P.faints)+'/3</span>'; return m; }
 function missionRespawn(){ if(M&&['lamp','radio'].includes(M.step)) return [TW.socket[0]-2,TW.socket[1]+3]; if(M&&M.step==='climb') return [ZB.nest.x,ZB.nest.z]; return [0,8]; }
@@ -2570,11 +2569,13 @@ function updateHUD(){
   else if(hunt){ const ph=hunt.phase; o=ph==='tracks'?'Inspect tracks ('+hunt.tracks+'/3), or explore':ph==='hunt'?'Find the '+BN()+' at '+ZB[hunt.lair||'creek'].name:ph==='fight'?'Hunt the '+BN():ph==='follow'?(B&&B.state==='sleep'?'It’s asleep. Sneak attack!':'Follow it to '+ZB[hunt.den||'nest'].name):ph==='finish'?'Capture it with a kitty trap, or finish it':ph==='carve'?'Carve the '+BN()+' ('+hunt.carves+'/3)':'Hunt complete'; }
   $('obj').innerHTML=fmt(o); if($('homeBtn')) $('homeBtn').style.display=mode==='camp'&&!decoMode?'':'none'; $('mini').style.display=mode==='hunt'?'':'none';
   $('side').classList.toggle('camp',mode==='camp'); $('notesBtn').classList.toggle('hl',!!(S.notesDone&&NOTES.some(n=>n.done())&&mode==='camp'&&false));
+  $('mapBtn').hidden=!(mode==='hunt'&&hunt&&hunt.mission&&M&&M.step==='map');
   const tb=$('topBtn'); tb.textContent=mode==='hunt'?(fleeArm>0?'Tap again to leave':'Return to camp'):(decoMode?'Done':'Decorate'); }
 let fleeArm=0;
 $('menuBtn').onclick=()=>{ $('side').classList.toggle('open'); }; addEventListener('contextmenu',e=>e.preventDefault());
 $('topBtn').onclick=()=>{ if(mode==='camp'){ toggleDeco(!decoMode); return; } if(hunt&&hunt.variant==='wilds'){ goCamp(); return; } if(hunt&&hunt.done) return; if(fleeArm>0){ fleeArm=0; hunt.done=true; goCamp(); } else { fleeArm=3; updateHUD(); } };
 if(IN_SET){ const hb=document.createElement('button'); hb.id='homeBtn'; hb.textContent='← Little Fox Stories'; hb.onclick=()=>{ location.href='index.html'; }; $('side').appendChild(hb); }
+$('mapBtn').onclick=()=>missionShowMap();
 $('notesBtn').onclick=()=>{ if(decoMode) return; showNotes(); };
 $('soundBtn').onclick=()=>{ SND.init(); SND.setMuted(!SND.muted); $('soundBtn').textContent='Sound: '+(SND.muted?'off':'on'); };
 const mini=$('mini'), mx=mini.getContext('2d');
@@ -2671,7 +2672,7 @@ requestAnimationFrame(t=>{ last=t; $('loading').style.display='none'; setTimeout
   frame(t); });
 document.addEventListener('visibilitychange',()=>{ last=performance.now(); });
 /* ---- update checker: tells her when a new version is live ---- */
-const BUILD='1796794842';
+const BUILD='1796795671';
 if(IN_SET&&BUILD){ const chk=()=>fetch('version.json?'+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{ if(j.v&&j.v!==BUILD&&!document.getElementById('updPill')){ const b=document.createElement('button'); b.id='updPill'; b.textContent='✨ A new update is ready · tap to reload'; b.style.cssText='position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 10px);transform:translateX(-50%);z-index:90;background:#5b52a8;color:#fff6e9;border:0;border-radius:999px;padding:10px 16px;font:800 13px/1 var(--ui);box-shadow:0 6px 18px rgba(0,0,0,.3)'; b.onclick=()=>{ try{ save(); }catch(e){} location.href='canyon.html?v='+j.v; }; document.body.appendChild(b); } }).catch(()=>{});
   setTimeout(chk,5000); setInterval(chk,180000); document.addEventListener('visibilitychange',()=>{ if(!document.hidden) chk(); }); }
 window.__fox={startMission,get M(){ return M; },missionInteract,todaysAsks,dayKey,closeSheet,guide:()=>dfTarget(),zoneAt:(x,z)=>zoneAt(x,z).id,get world(){ return world; },camera,renderer,startVista,LOOKS,MLOOKS,WONDERS,startWilds,playScene,get scene(){ return scene; },groundH,get cine(){ return cine; },endHunt,routeTo,goCamp,toggleDeco,press:k=>{ if(k==='jump') jumpQ=true; if(k==='act') actQ=true; if(k==='roll') rollQ=true; if(k==='coffee') coffeeQ=true; if(k==='use') interactQ=true; },move:(x,z)=>{ botMove=x===null?null:{x,z,m:Math.min(1,Math.hypot(x,z))}; },get ctx(){return ctxNow;},get tele(){return tele;},get S(){return S;},get P(){return P;},get B(){return B;},get hunt(){return hunt;},get mode(){return mode;},startHunt,talk,inter:()=>inter,findCtx,doInteract,damageBrute,feat,CH,ZB};
