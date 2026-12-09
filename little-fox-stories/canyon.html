@@ -1421,7 +1421,7 @@ function lanternTick(){ if(!fox) return; if(!lanternL){ lanternL=new THREE.Group
   const z=hunt&&REGID==='canyon'?feat(P.x,P.z).zone.id:null; lanternL.visible=!!(mode==='hunt'&&(S.gear||{}).lantern&&(hunt&&(hunt.night||hunt.rain)||z==='cave'||z==='grotto')); }
 function canyonTick(dt,T){ if(!hunt) return;
   if(!hunt._gates){ hunt._gates=1; (world.brambles||[]).forEach(w=>{ w.alive=true; w.hp=3; w.parts.forEach(pt=>{ pt.g.visible=true; pt.g.scale.setScalar(1); }); }); (world.darks||[]).forEach(d=>d.m.visible=!(S.gear||{}).lantern); (world.vines||[]).forEach(v=>(v.ropes||[]).forEach(r=>r.visible=!!(S.gear||{}).rope)); }
-  (world.falls||[]).forEach(f=>f(dt,T)); if(world.props&&world.props.blink) world.props.blink.material.opacity=Math.sin(T*3)>.3?.95:.15;
+  (world.falls||[]).forEach(f=>f(dt,T)); if(world.props&&world.props.blink) world.props.blink.material.opacity=Math.sin(T*3)>.3?.95:(S.flags.towerLit?.55:.15); if(S.flags.towerLit) world.props.blink.scale.setScalar(2.6);
   rainTick(dt); lanternTick();
   // nudge her when she walks up to a gate she can't pass yet
   for(const v of (world.vines||[])) if(v.need&&!(S.gear||{})[v.need]&&Math.hypot(P.x-v.x,P.z-v.z)<3) gearHint(v.need);
@@ -1554,13 +1554,167 @@ const TWISTS=[
   {id:'coffee',name:'Coffee Break',desc:'You start with 5 iced coffees.'},
   {id:'pricklet',name:'Pricklet Party',desc:'Extra little monsters, extra drops.'},
   {id:'fog',name:'Foggy Morning',desc:'Hard to see far. Listen for the roar.'}];
+/* =============== MISSION: LIGHT THE OLD TOWER (a puzzle chain) =============== */
+// The tower on top of the canyon used to blink every night so R could find his way home.
+// Chain: Pip's map -> dig the key -> Ranger Station -> 3 relays on 3 floors -> climb (falling rocks)
+//        -> moonrise clock + 3 firefly jars (each buys time) -> tune the radio to channel 7.
+const TOWER_STEPS=['map','station','relays','climb','lamp','radio','done'];
+const TW={dig:[[-56,-1],[-20,-8],[36,-24]], digOK:0, door:[52.4,-36.8],
+  relays:[{id:'r1',x:47,z:-22,name:'Poppy Meadow'},{id:'r2',x:-30,z:-60,name:'Kitty Creek'},{id:'r3',x:24,z:-78,name:'Moonview Ledge'}],
+  socket:[31.5,-140.5], radio:[36.5,-140.8], flies:[-8,-112], bramble:[10,-104], cave:[47.5,-104],
+  CLOCK0:150, JAR_ADD:40, CHANNEL:7};
+let M=null, mProgEl=null;
+function missionStart(addI){
+  M={step:'map',t0:hunt.t,stepT:0,relays:{},key:false,fuse:false,clock:null,jars:0,inJar:0,got:{},crank:null,rockT:2.5,rocks:[],flies:[],lights:[],fails:0,addI};
+  brute.root.visible=false; B.x=900; B.z=900; B.state='roam';
+  // dig mounds (only one has the key)
+  const mound=(ok)=>()=>{ const g=new THREE.Group(); const m=mesh(new THREE.SphereGeometry(.7,10,6),flat('#8a6a4c'),0,.05,0,g); m.scale.set(1.2,.35,1); for(let i=0;i<5;i++) mesh(new THREE.DodecahedronGeometry(.12,0),flat('#6e5240'),rand(-.6,.6),.15,rand(-.5,.5),g); const s=glowSprite(TEX.warm,1.4,.35); s.position.y=.4; g.add(s); g.userData.glow=s; return g; };
+  TW.dig.forEach(([x,z],i)=>addI({kind:'m-dig',ok:i===TW.digOK,x,z,r:2.2,act:'Dig',build:mound(i===TW.digOK)}));
+  addI({kind:'m-door',x:TW.door[0],z:TW.door[1],r:2.6,act:'Unlock',hidden:true,build:()=>{ const g=new THREE.Group(); const s=glowSprite(TEX.warm,2,.0); s.position.y=1; g.add(s); g.userData.glow=s; return g; }});
+  // relay boxes on three floors
+  for(const R of TW.relays) addI({kind:'m-relay',id:R.id,name:R.name,x:R.x,z:R.z,r:2.4,act:'Crank',hidden:true,build:()=>{ const g=new THREE.Group(); mesh(new THREE.BoxGeometry(.9,1.2,.6),toon('#6e7a86'),0,.6,0,g); mesh(new THREE.BoxGeometry(.95,.12,.65),toon('#4a525c'),0,1.25,0,g); const wh=mesh(new THREE.TorusGeometry(.28,.05,6,14),toon('#c9a56f'),0,.75,.34,g); g.userData.wheel=wh; const lamp=mesh(new THREE.SphereGeometry(.12,8,6),new THREE.MeshBasicMaterial({color:col('#a0303a')}),0,1.42,0,g); g.userData.lamp=lamp; const s=glowSprite(TEX.warm,1.8,.35); s.position.y=1.4; g.add(s); g.userData.glow=s; mesh(new THREE.CylinderGeometry(.05,.05,3.2,5),toon('#7a4d33'),.7,1.6,0,g); return g; }});
+  // the tower: a fuse socket and an old radio
+  addI({kind:'m-socket',x:TW.socket[0],z:TW.socket[1],r:2.3,act:'Install fuse',hidden:true,build:()=>{ const g=new THREE.Group(); mesh(new THREE.CylinderGeometry(.35,.45,1.1,8),toon('#8a8f98'),0,.55,0,g); const bulb=mesh(new THREE.SphereGeometry(.32,12,8),new THREE.MeshBasicMaterial({color:col('#4a4048')}),0,1.35,0,g); g.userData.bulb=bulb; const s=glowSprite(TEX.firefly,2.6,.15); s.position.y=1.35; g.add(s); g.userData.glow=s; return g; }});
+  addI({kind:'m-radio',x:TW.radio[0],z:TW.radio[1],r:2.3,act:'Tune radio',hidden:true,build:()=>{ const g=new THREE.Group(); mesh(new THREE.BoxGeometry(1,.6,.5),toon('#7a5a40'),0,.55,0,g); mesh(new THREE.BoxGeometry(.8,.4,.52),toon('#d9c09a'),0,.6,0,g); mesh(new THREE.CylinderGeometry(.08,.08,.18,10),toon('#2b2230'),.3,.62,.3,g).rotation.x=Math.PI/2; mesh(new THREE.CylinderGeometry(.02,.02,1.1,5),toon('#8a8f98'),-.35,1.35,0,g); mesh(new THREE.BoxGeometry(.25,.8,.25),toon('#5a4a40'),0,.12,0,g); const s=glowSprite(TEX.teal,2,.0); s.position.y=.9; g.add(s); g.userData.glow=s; return g; }});
+  // three lights on the tower's legs show progress from anywhere in the canyon
+  const tw=world.props&&world.props.tower; if(tw) for(let i=0;i<3;i++){ const s=glowSprite(TEX.warm,2.4,0); s.position.set(tw.x,tw.y+3+i*3,tw.z); world.scene.add(s); M.lights.push(s); }
+  hunt.night=true; hunt.rain=false; setSky(true); hunt.twist=null;
+  setTimeout(()=>{ SND.chime(); missionShowMap(true); },1400);
+}
+function missionAddLater(o){ M.addI(o); }
+const mStep=()=>M&&M.step;
+function setMStep(s){ M.step=s; M.stepT=0; updateHUD(); }
+function missionShowMap(first){
+  sheet('pip','Pip','Map maker','<p class="line">'+fmt(first?'Okay, so. The {p:Old Tower} at the top of the canyon is dark. It used to blink every night so {n:R} could find his way home. To fix it you need the {p:Ranger Station}, and R buried the station key. This is his old map. X marks it!':'R’s old map. X marks the key.')+'</p><canvas id="mapCv" width="320" height="220" style="width:100%;max-width:320px;display:block;margin:6px auto;border-radius:10px;background:#f4e6c8"></canvas><p class="line" style="font-size:13px;opacity:.8">'+fmt('Tip: tap the {i:Map} chip at the top any time to look again.')+'</p>',[{t:'Let’s go',fn:closeSheet}]);
+  const c=document.getElementById('mapCv'); if(!c) return; const g=c.getContext('2d'); g.lineCap='round'; g.lineJoin='round';
+  g.fillStyle='#f4e6c8'; g.fillRect(0,0,320,220); g.strokeStyle='rgba(90,60,40,.25)'; for(let i=0;i<40;i++){ g.beginPath(); g.moveTo(Math.random()*320,Math.random()*220); g.lineTo(Math.random()*320,Math.random()*220); g.lineWidth=.4; g.stroke(); }
+  g.strokeStyle='#5a4030'; g.lineWidth=3;
+  // two big stone arches
+  const arch=(x,y,w,h)=>{ g.beginPath(); g.moveTo(x,y); g.lineTo(x,y-h*.55); g.quadraticCurveTo(x+w/2,y-h*1.25,x+w,y-h*.55); g.lineTo(x+w,y); g.moveTo(x+w*.22,y); g.lineTo(x+w*.22,y-h*.45); g.quadraticCurveTo(x+w/2,y-h*.92,x+w*.78,y-h*.45); g.lineTo(x+w*.78,y); g.stroke(); };
+  arch(28,150,78,90); arch(120,128,64,72);
+  // a little tent and a campfire ring
+  g.beginPath(); g.moveTo(232,150); g.lineTo(262,98); g.lineTo(292,150); g.closePath(); g.stroke(); g.beginPath(); g.moveTo(262,98); g.lineTo(262,150); g.stroke();
+  for(let i=0;i<7;i++){ const a=i/7*6.28; g.beginPath(); g.arc(250+Math.cos(a)*14,186+Math.sin(a)*6,3,0,6.28); g.stroke(); }
+  // the X, between the arches and the tent
+  g.strokeStyle='#c9304e'; g.lineWidth=5; g.beginPath(); g.moveTo(195,160); g.lineTo(213,178); g.moveTo(213,160); g.lineTo(195,178); g.stroke();
+  g.fillStyle='#5a4030'; g.font='bold 15px Georgia'; g.fillText('the key!',176,204); g.font='italic 13px Georgia'; g.fillText('— R',282,24);
+}
+function missionInteract(it){
+  const S2=M; if(!S2) return;
+  if(it.kind==='m-dig'){ it.done=true; fadeOut(it); dust(it.x,it.z,8,3); SND.pop();
+    if(it.ok){ S2.key=true; SND.fanfare(); floatTxt('Found: Station key'); say('A key! Rusty, but a key.',2.4); callout('You found the {i:station key}! Now open the {p:Ranger Station} past the {p:Poppy Meadow}.',5); inter.forEach(o=>{ if(o.kind==='m-dig'&&!o.done){ o.done=true; fadeOut(o); } if(o.kind==='m-door') o.hidden=false; }); setMStep('station'); }
+    else say(pick(['Just a very old sandwich.','A rock shaped like a potato. Not a key.','Nope. Dirt. Lots of dirt.']),2.4); return; }
+  if(it.kind==='m-door'){ it.done=true; SND.chime(); const gave=[]; S.gear=S.gear||{}; for(const k of ['rope','lantern','gloves']) if(!S.gear[k]){ S.gear[k]=1; gave.push(GEAR[k].name); } if(S.gear.rope) (world.vines||[]).forEach(v=>(v.ropes||[]).forEach(r=>r.visible=true)); if(S.gear.lantern) (world.darks||[]).forEach(d=>d.m.visible=false); save();
+    seq([['fox','You','Little Fox','The door creaks open. Dust, a cot, a map of the stars pinned to the wall… and a logbook on the desk.'],
+      ['fox','The logbook','Ranger Station','“Tower log. The bulb runs on three relays: one in the meadow, one up by the creek, one on Moonview Ledge. Switch all three. Then it needs something alive to glow. Fireflies work best.”'],
+      ['fox','The logbook','Ranger Station','“The moon rises fast up there. Don’t dawdle. And the radio: channel 7. Always channel 7. —R”'],
+      ['fox','You','Little Fox','I’m taking the spare fuse'+(gave.length?', and this '+gave.join(' and ').toLowerCase():'')+'. Sorry, R.']],[{t:'Find the relays',fn:closeSheet}],['Got: {i:Tower fuse}'+(gave.length?' + '+gave.join(', '):''),'Next: switch on {s:3 relay boxes} on 3 floors']);
+    S2.fuse=true; inter.forEach(o=>{ if(o.kind==='m-relay') o.hidden=false; }); setMStep('relays'); return; }
+  if(it.kind==='m-relay'){ if(S2.relays[it.id]) return; S2.crank={it,t:0,x:P.x,z:P.z}; say('Turning the crank… hold still.',1.6); return; }
+  if(it.kind==='m-socket'){
+    if(S2.clock==null){ S2.clock=TW.CLOCK0; SND.chime(); shake=.2; it.act='Add firefly jars'; callout('Fuse in! Now the bulb needs {s:3 jars of fireflies}, and the moon is rising. Each jar you find buys more time.',6); say('Okay. Clock’s ticking.',2); missionSpawnJars(); updateHUD(); return; }
+    if(S2.jars>0){ S2.inJar+=S2.jars; S2.jars=0; SND.collect(); const b=it.m&&it.m.userData; if(b&&b.bulb){ b.bulb.material.color.copy(col(S2.inJar>=3?'#fff3c4':'#c9b45a')); b.glow.material.opacity=.25+S2.inJar*.22; }
+      if(S2.inJar>=3){ S2.clock=null; it.done=true; SND.fanfare(); callout('The bulb is glowing! One last thing: the {i:old radio}.',5); say('It’s glowing! It’s actually glowing!',2.4); inter.forEach(o=>{ if(o.kind==='m-radio') o.hidden=false; }); setMStep('radio'); }
+      else callout('Jars in the bulb: {s:'+S2.inJar+' of 3}. Go find more!',3.5); updateHUD(); } else say('I need firefly jars first.',2); it.done=false; return; }
+  if(it.kind==='m-jar'){ it.done=true; fadeOut(it); missionGotJar(it.src); return; }
+  if(it.kind==='m-radio'){ it.done=false; missionRadio(it); return; }
+}
+function missionGotJar(src){ if(M.got[src]) return; M.got[src]=1; M.jars++; M.clock=(M.clock||0)+TW.JAR_ADD; SND.fanfare(); floatTxt('Firefly jar! +'+TW.JAR_ADD+'s'); say(pick(['Got them! Hi, little lights.','A jar full of glow.','Fireflies secured.']),2); callout('Firefly jar! {s:+'+TW.JAR_ADD+' seconds}. Bring it to the bulb at the tower.',3.5); updateHUD(); }
+function missionSpawnJars(){
+  const jarM=()=>{ const g=new THREE.Group(); mesh(new THREE.CylinderGeometry(.22,.22,.45,12),new THREE.MeshStandardMaterial({color:col('#cfe8e0'),transparent:true,opacity:.45}),0,.25,0,g); mesh(new THREE.CylinderGeometry(.24,.24,.08,12),toon('#8a5a3c'),0,.5,0,g); const s=glowSprite(TEX.firefly,1.8,.9); s.position.y=.3; g.add(s); g.userData.glow=s; return g; };
+  // 1. a firefly chase in the Bramble Nest: catch 5
+  if(!M.got.flies){ M.flies=[]; for(let i=0;i<5;i++){ const s=glowSprite(TEX.firefly,1.1,.95); const x=TW.flies[0]+rand(-7,7), z=TW.flies[1]+rand(-7,7); s.position.set(x,groundH(x,z)+1,z); world.scene.add(s); M.flies.push({s,x,z,vx:0,vz:0,ph:rand(0,6),caught:false}); } }
+  // 2. a jar sealed inside a bramble thicket at the nest's edge: smash it open
+  if(!M.got.bramble){ const [cx,cz]=TW.bramble, bm=[flat('#6e5230'),flat('#8a6a3c'),flat('#5a7a3a')]; const wall={hp:4,alive:true,parts:[],x:cx,z:cz,mission:true};
+    for(let i=0;i<7;i++){ const a=i/7*6.28, x=cx+Math.cos(a)*1.9, z=cz+Math.sin(a)*1.9, g=new THREE.Group(); g.position.set(x,groundH(x,z),z); for(let k=0;k<5;k++){ const t=mesh(new THREE.TorusGeometry(.45+Math.random()*.4,.08,4,10),bm[k%3],rand(-.2,.2),.45+k*.25,rand(-.2,.2),g); t.rotation.set(rand(0,3),rand(0,3),rand(0,3)); } world.scene.add(g); wall.parts.push({x,z,r:1.1,g}); }
+    (world.brambles||(world.brambles=[])).push(wall); M.bramble=wall; missionAddLater({kind:'m-jar',src:'bramble',x:cx,z:cz,r:1.8,act:'Take jar',build:jarM}); }
+  // 3. a jar in the dark Hidden Hollow (needs the lantern)
+  if(!M.got.cave) missionAddLater({kind:'m-jar',src:'cave',x:TW.cave[0],z:TW.cave[1],r:2,act:'Take jar',build:jarM});
+}
+function missionReset(){ // the moon rose first: try the lamp step again from the tower
+  M.fails++; M.clock=null; M.jars=0; M.inJar=0; M.got={}; (M.flies||[]).forEach(f=>world.scene.remove(f.s)); M.flies=[];
+  if(M.bramble){ M.bramble.parts.forEach(pt=>world.scene.remove(pt.g)); world.brambles=world.brambles.filter(w=>w!==M.bramble); M.bramble=null; }
+  for(const o of inter){ if(o.kind==='m-jar'){ o.done=true; if(o.m) world.scene.remove(o.m); } if(o.kind==='m-socket'){ o.done=false; o.act='Install fuse'; if(o.m){ o.m.userData.bulb.material.color.copy(col('#4a4048')); o.m.userData.glow.material.opacity=.15; } } }
+  fade(()=>{ const [x,z]=TW.socket; P.x=x-2; P.z=z+3; P.y=null; P.climb=null; P.air=false; P.hp=P.maxhp; callout('The moon rose before the tower lit. Deep breath: try again from the tower. The jars are back where you found them.',6); say('Okay. Again. Faster.',2); });
+  updateHUD(); }
+function missionRadio(it){
+  let ch=0; const draw=()=>{ const d=document.getElementById('radCh'); if(d) d.textContent=ch.toFixed(1); };
+  sheet('fox','Old radio','The Old Tower','<p class="line">'+fmt('An old ranger radio, warm from the bulb. The dial is stuck between stations. Which channel?')+'</p><div style="display:flex;align-items:center;justify-content:center;gap:14px;margin:12px 0"><button id="radDn" class="alt" style="min-width:56px">−</button><div id="radCh" style="font:700 42px/1 Georgia,serif;min-width:90px;text-align:center;font-variant-numeric:tabular-nums">0.0</div><button id="radUp" class="alt" style="min-width:56px">+</button></div><p id="radMsg" class="line" style="text-align:center;opacity:.8">kssshhhh…</p>',[{t:'Walk away',cls:'alt',fn:closeSheet},{t:'Listen',fn:()=>{ if(Math.abs(ch-TW.CHANNEL)<.05){ closeSheet(); missionWin(); } else { SND.pop(); const m=document.getElementById('radMsg'); if(m) m.textContent=pick(['kssshhhh… only static.','…a weather report from very far away. Not it.','…a song about cows? Not it.','krrrk… nothing.']); } }}]);
+  const st=(d)=>{ ch=Math.round(clamp(ch+d,0,12)*2)/2; draw(); SND.pop(); };
+  document.getElementById('radDn').onclick=()=>st(-.5); document.getElementById('radUp').onclick=()=>st(.5); draw(); }
+function missionWin(){ const tw=world.props&&world.props.tower; const time=Math.round(hunt.t-M.t0); M.step='done'; S.flags.towerLit=1; const rec=(S.missions||(S.missions={})).tower||{}; const first=!rec.done; S.missions.tower={done:true,best:rec.best?Math.min(rec.best,time):time,runs:(rec.runs||0)+1}; save();
+  const gained=first?['core','core','horn','ore','ore']:['core','ore']; for(const k of gained) S.mats[k]=(S.mats[k]||0)+1; save();
+  let beam=null; if(tw){ beam=new THREE.Mesh(new THREE.ConeGeometry(4,40,16,1,true),new THREE.MeshBasicMaterial({color:col('#fff3c4'),transparent:true,opacity:.0,depthWrite:false,side:THREE.DoubleSide})); beam.position.set(tw.x,tw.y+tw.H+20,tw.z); beam.rotation.z=Math.PI/2.4; world.scene.add(beam); M.beam=beam; }
+  const T=tw||{x:34,z:-144,y:28,H:11};
+  playScene(null,()=>{ sheet('fox','The Old Tower','Mission complete','<p class="line">'+fmt('The tower is lit again, and it’ll keep blinking every night now. You can see it from anywhere in the canyon.')+'</p><div class="keycard"><span>'+fmt('{s:Mission time:} '+Math.floor(time/60)+'m '+(time%60)+'s'+(M.fails?' · '+M.fails+' moonrise'+(M.fails>1?'s':'')+' survived':''))+'</span><span>'+fmt('{s:Found:} '+gained.map(k=>MATS[k]).join(', '))+'</span></div>',[{t:'Back to camp',fn:()=>{ closeSheet(); hunt.done=true; goCamp(); }}]); },
+    {title:'The Old Tower',shots:[
+      {cut:1,cam:{at:[T.x-9,T.z+10],off:[0,T.H*.6,0]},look:{at:[T.x,T.z],off:[0,T.H+.5,0]},drift:[2,1,-2],move:0,hold:3.6,text:'Channel 7. The static clears. Then: a click, and the whole tower hums.',act(t){ if(beam){ beam.material.opacity=Math.min(.22,t*.12); beam.rotation.y=t*.6; } if(world.props&&world.props.blink) world.props.blink.material.opacity=1; if(t>1&&!this._f){ this._f=1; SND.fanfare(); shake=.25; } }},
+      {cut:1,cam:{at:[-6,-96],off:[0,6,0]},look:{at:[T.x,T.z],off:[0,T.H,0]},move:0,hold:5,who:'The radio',text:'“…if you’re hearing this, the tower’s lit. That means you climbed all the way up here. In the dark. With the moon chasing you.”',act(t){ if(beam){ beam.material.opacity=.22; beam.rotation.y=1.2+t*.6; } }},
+      {cut:1,cam:{at:[T.x-4,T.z+5],off:[0,2.2,0]},look:{at:[T.x+3,T.z-6],off:[0,4,0]},drift:[0,.6,0],move:0,hold:5.4,who:'The radio',text:'“I always kept a light on up here, so I’d find my way home. Now you know the way too. —Friendship 7”',act(t){ if(beam) beam.rotation.y=4+t*.6; }}]});
+}
+function missionTarget(){ const s=M.step, wob={x:P.x+Math.sin(T0)*3,z:P.z-3};
+  if(s==='map') return M.stepT>75?guideTo(TW.dig[TW.digOK][0],TW.dig[TW.digOK][1]):wob;
+  if(s==='station') return guideTo(TW.door[0],TW.door[1]);
+  if(s==='relays'){ let best=null,bd=1e9; for(const R of TW.relays){ if(M.relays[R.id]) continue; const d=Math.hypot(R.x-P.x,R.z-P.z); if(d<bd){ bd=d; best=R; } } return best?guideTo(best.x,best.z):wob; }
+  if(s==='climb') return guideTo(ZB.summit.x,ZB.summit.z);
+  if(s==='lamp'){ if(M.clock==null||M.jars>0&&(M.inJar+M.jars>=3||Math.hypot(P.x-TW.socket[0],P.z-TW.socket[1])<30)) return guideTo(TW.socket[0],TW.socket[1]);
+    const opts=[]; if(!M.got.flies) for(const f of M.flies) if(!f.caught) opts.push([f.x,f.z]); if(!M.got.bramble) opts.push(TW.bramble); if(!M.got.cave) opts.push(TW.cave);
+    let best=null,bd=1e9; for(const o of opts){ const d=Math.hypot(o[0]-P.x,o[1]-P.z); if(d<bd){ bd=d; best=o; } } return best?guideTo(best[0],best[1]):guideTo(TW.socket[0],TW.socket[1]); }
+  if(s==='radio') return {x:TW.radio[0],z:TW.radio[1]};
+  return wob; }
+function missionObjective(){ const s=M.step;
+  if(s==='map') return 'Find R’s buried key. Check the {i:map} (tap the Map chip)';
+  if(s==='station') return 'Unlock the {p:Ranger Station} past the {p:Poppy Meadow}';
+  if(s==='relays'){ const n=Object.keys(M.relays).length; return 'Switch on the relay boxes ('+n+'/3): meadow, creek, Moonview Ledge'; }
+  if(s==='climb') return 'Climb to the {p:Old Tower}. Watch for falling rocks!';
+  if(s==='lamp') return M.clock==null?'Install the fuse at the tower':M.jars>0?'Bring '+(M.jars>1?M.jars+' jars':'the jar')+' to the bulb':'Find firefly jars ('+M.inJar+'/3 in the bulb)';
+  if(s==='radio') return 'Tune the {i:old radio}';
+  return 'The tower is lit'; }
+function missionMeta(){ let m='<span class="chip" style="background:#5b52a8">Mission: The Old Tower</span>';
+  if(M.step==='map') m+='<span class="chip" style="cursor:pointer;background:#c9604d" onclick="missionShowMap()">Map</span>';
+  if(M.clock!=null){ const c=Math.max(0,Math.ceil(M.clock)); m+='<span class="chip" style="background:'+(c<30?'#c9304e':'#2b2752')+'">Moonrise '+Math.floor(c/60)+':'+String(c%60).padStart(2,'0')+'</span><span class="chip">Jars '+(M.inJar)+'/3'+(M.jars?' (+'+M.jars+' carried)':'')+'</span>'; }
+  m+='<span class="chip opt">Tries '+(3-P.faints)+'/3</span>'; return m; }
+function missionRespawn(){ if(M&&['lamp','radio'].includes(M.step)) return [TW.socket[0]-2,TW.socket[1]+3]; if(M&&M.step==='climb') return [ZB.nest.x,ZB.nest.z]; return [0,8]; }
+function vinePt(v,u){ const pts=v.path; let acc=0; for(let i=0;i<pts.length-1;i++){ const dl=pts[i].distanceTo(pts[i+1]); if(acc+dl>=u){ const k=(u-acc)/dl; return pts[i].clone().lerp(pts[i+1],k); } acc+=dl; } return pts[pts.length-1].clone(); }
+function missionTick(dt,T){ if(!M||hunt.done) return; M.stepT+=dt;
+  // HUD clock ticks once a second
+  if(M.clock!=null){ const before=Math.ceil(M.clock); M.clock-=dt; if(Math.ceil(M.clock)!==before) updateHUD(); if(M.clock<=10&&before>10) say('The moon is almost up!',2); if(M.clock<=0){ missionReset(); return; } }
+  // reaching the summit
+  if(M.step==='climb'&&Math.hypot(P.x-ZB.summit.x,P.z-ZB.summit.z)<ZB.summit.r+1&&groundH(P.x,P.z)>24){ SND.chime(); inter.forEach(o=>{ if(o.kind==='m-socket') o.hidden=false; }); callout('The top! The {p:Old Tower} hums in the wind. Install the {i:fuse} in the bulb housing.',5); say('Made it. Don’t look down. Okay I looked.',2.6); setMStep('lamp'); }
+  // cranking a relay: hold still
+  if(M.crank){ const c=M.crank, it=c.it, dI=Math.hypot(P.x-it.x,P.z-it.z), moving=Math.hypot(P.x-c.x,P.z-c.z)>.04; c.x=P.x; c.z=P.z;
+    if(dI>4.5){ M.crank=null; say('I walked away from the crank.',1.8); mProg(null); }
+    else if(moving){ mProg(c.t/2.6); if(!c.warned){ c.warned=1; say('Hold still to crank it!',1.4); } }
+    else { c.t+=dt; mProg(c.t/2.6); if(it.m) it.m.userData.wheel.rotation.z-=dt*8; if(c.t>=2.6){ M.crank=null; mProg(null); M.relays[it.id]=1; it.done=true; if(it.m){ it.m.userData.lamp.material.color.copy(col('#7fd67f')); it.m.userData.glow.material.opacity=.9; } SND.fanfare(); const n=Object.keys(M.relays).length; if(M.lights[n-1]) M.lights[n-1].material.opacity=.95;
+      if(n>=3){ callout('All three relays are on! Look up: the tower’s legs are glowing. Now {s:climb to the top}. Rocks fall on the rope wall, so time your climb.',6); say('Three for three!',2); setMStep('climb'); } else { callout('Relay '+n+' of 3 is on. Look up at the tower: one more light. '+(3-n)+' to go.',4); say(pick(['Click. One light on.','There we go.']),1.6); } updateHUD(); } } }
+  // falling rocks on the rope wall
+  const rv=(world.vines||[]).find(v=>v.need==='rope');
+  if(rv&&P.climb===rv){ M.rockT-=dt; if(M.rockT<=0){ M.rockT=rand(2.1,3.1); const u=Math.min(rv.len-.4,(P.cu||0)+rand(1.4,3.2)); const p=vinePt(rv,u); const ring=new THREE.Mesh(new THREE.RingGeometry(.6,.85,20),new THREE.MeshBasicMaterial({color:col('#e0485e'),transparent:true,opacity:.8,depthTest:false,side:THREE.DoubleSide})); ring.position.copy(p); ring.lookAt(p.x+rv.ux,p.y,p.z+rv.uz); ring.renderOrder=9; world.scene.add(ring); const rk=mesh(new THREE.DodecahedronGeometry(.55,0),flat('#9a6e5c'),p.x,p.y+9,p.z,world.scene); M.rocks.push({ring,rk,u,p,t:0}); SND.pop(); } }
+  for(let i=M.rocks.length-1;i>=0;i--){ const r=M.rocks[i]; r.t+=dt; const k=Math.min(1,r.t/1.15); r.rk.position.y=r.p.y+9*(1-k*k); r.rk.rotation.x+=dt*6; r.ring.material.opacity=.5+.4*Math.sin(r.t*18);
+    if(k>=1&&!r.hit){ r.hit=1; dust(r.p.x,r.p.z,6,3); if(P.climb===rv&&Math.abs((P.cu||0)-r.u)<1.35){ P.climb=null; P.air=true; P.vy=2; P.x-=rv.ux*1.2; P.z-=rv.uz*1.2; P.hp=Math.max(1,P.hp-12); shake=.4; SND.crash(); say(pick(['Ow! Rock!','Bonk.','Okay, that one hurt.']),1.8); if(!S.flags.rockTip){ S.flags.rockTip=1; callout('Knocked off! Watch the {s:red rings}: stop climbing until the rock passes, then go.',5); } } }
+    if(r.t>1.6){ world.scene.remove(r.ring); world.scene.remove(r.rk); M.rocks.splice(i,1); } }
+  if(P.climb!==rv&&M.rocks.length===0) M.rockT=Math.min(M.rockT,1.2);
+  // fireflies: they flit away when you get close; touch all five
+  if(M.flies.length&&!M.got.flies){ let left=0; for(const f of M.flies){ if(f.caught) continue; left++; const dx=f.x-P.x, dz=f.z-P.z, d=Math.hypot(dx,dz)||1;
+      if(d<1.4){ f.caught=true; world.scene.remove(f.s); SND.collect(); floatTxt('Firefly! '+(M.flies.filter(q=>q.caught).length)+'/5'); continue; }
+      if(d<4){ f.vx+=dx/d*dt*9; f.vz+=dz/d*dt*9; } f.vx+=Math.sin(T*1.7+f.ph)*dt*2; f.vz+=Math.cos(T*1.3+f.ph)*dt*2; f.vx*=.94; f.vz*=.94;
+      const nx=f.x+f.vx*dt, nz=f.z+f.vz*dt; if(Math.hypot(nx-ZB.nest.x,nz-ZB.nest.z)<ZB.nest.r-3){ f.x=nx; f.z=nz; } else { f.vx*=-1; f.vz*=-1; }
+      f.s.position.set(f.x,groundH(f.x,f.z)+1+Math.sin(T*3+f.ph)*.35,f.z); f.s.material.opacity=.6+.35*Math.sin(T*9+f.ph); }
+    if(!left){ missionGotJar('flies'); } }
+  if(M.beam) M.beam.rotation.y+=dt*.6; }
+function mProg(k){ if(!mProgEl){ mProgEl=document.createElement('div'); mProgEl.style.cssText='position:fixed;left:50%;bottom:calc(120px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);width:180px;height:12px;border-radius:999px;background:rgba(20,15,30,.55);overflow:hidden;z-index:30;pointer-events:none'; mProgEl.innerHTML='<div style="height:100%;width:0;background:#f2c14e;border-radius:999px"></div>'; document.body.appendChild(mProgEl); } mProgEl.style.display=k==null?'none':''; if(k!=null) mProgEl.firstElementChild.style.width=Math.min(100,k*100)+'%'; }
+function startMission(id){ if(id==='tower') startHunt('tower'); }
+
 function startHunt(variant){
+  const MIS=variant==='tower'?'tower':null;
   variant=['angry','wyrm'].includes(variant)?variant:'brute'; const RG=variant==='wyrm'?'mojave':'canyon', BK=variant==='wyrm'?'wyrm':'brute', FK=k=>BK==='wyrm'?k+'W':k, MOJ=RG==='mojave';
   closeSheet();
   fade(()=>{
     setScene('hunt',RG);
     const buff=S.buff; S.buff=null; save();
-    hunt={variant,t:0,tracks:0,noticed:false,retreated:false,phase:'tracks',carves:0,gained:[],finds:[],buff,zone:null,seen:{},kittyGift:false,done:false,shellBroke:false,hornsBroke:false};
+    if(M){ (M.flies||[]).forEach(f=>world.scene.remove(f.s)); (M.lights||[]).forEach(q=>world.scene.remove(q)); if(M.beam) world.scene.remove(M.beam); (M.rocks||[]).forEach(r=>{ world.scene.remove(r.ring); world.scene.remove(r.rk); }); M=null; } mProg(null);
+    if(world.brambles) world.brambles=world.brambles.filter(w=>{ if(w.mission){ w.parts.forEach(q=>world.scene.remove(q.g)); return false; } return true; });
+    hunt={variant,t:0,tracks:0,noticed:false,retreated:false,phase:'tracks',carves:0,gained:[],finds:[],buff,zone:null,seen:{},kittyGift:false,done:false,shellBroke:false,hornsBroke:false}; if(MIS) hunt.mission=MIS;
     P.maxhp=100+(buff==='latte'?25:buff==='special'?15:0); P.hp=P.maxhp; P.st=100; P.coffee=3; P.faints=0; P.state='idle'; P.inv=0;
     P.x=0; P.z=8; P.ang=Math.PI; P.downDone=false;
     // monster
@@ -1586,7 +1740,7 @@ function startHunt(variant){
     for(const it of inter) if(it.m) world.scene.remove(it.m); inter=[];
     const addI=(o)=>{ o.y=o.yy!=null?o.yy:CH(o.x,o.z); if(o.build){ o.m=o.build(); o.m.position.set(o.x,o.y,o.z); world.scene.add(o.m); } inter.push(o); };
     const trackM=()=>{ const g=new THREE.Group(); for(const [ox,oz,a] of [[-.5,.3,-.3],[.4,-.4,-.3]]){ const f=new THREE.Mesh(new THREE.CircleGeometry(.32,10),new THREE.MeshBasicMaterial({color:col('#5a3a28'),transparent:true,opacity:.6,depthWrite:false})); f.rotation.x=-Math.PI/2; f.position.set(ox,.06,oz); f.scale.set(.8,1.2,1); g.add(f); } const s=glowSprite(TEX.teal,1.8,.7); s.position.y=.4; g.add(s); g.userData.glow=s; return g; };
-    for(const [x,z] of (MOJ?[[-6,-12],[-30,-24],[-22,-52]]:(CANYON_TRACKS[hunt.lair]||CANYON_TRACKS.creek))) addI({kind:'track',x,z,r:2.4,act:'Inspect',build:trackM});
+    if(!MIS) for(const [x,z] of (MOJ?[[-6,-12],[-30,-24],[-22,-52]]:(CANYON_TRACKS[hunt.lair]||CANYON_TRACKS.creek))) addI({kind:'track',x,z,r:2.4,act:'Inspect',build:trackM});
     const herbM=()=>{ const g=new THREE.Group(); for(let i=0;i<5;i++){ const l=mesh(new THREE.SphereGeometry(.16,6,4),toon('#6fbf73'),Math.cos(i*1.3)*.2,.2+i*.04,Math.sin(i*1.3)*.2,g); l.scale.set(.6,1.4,.6); } const fl=mesh(new THREE.SphereGeometry(.1,6,4),new THREE.MeshBasicMaterial({color:col('#fff3c4')}),0,.5,0,g); const sp=glowSprite(TEX.warm,1.2,.5); sp.position.y=.6; g.add(sp); g.userData.glow=sp; return g; };
     for(const [x,z] of spots(MOJ?['joshua']:['creek'],MOJ?3:4)) addI({kind:'herb',x,z,r:2,act:'Gather',build:herbM});
     const oreM=()=>{ const g=new THREE.Group(); mesh(new THREE.DodecahedronGeometry(.6,0),flat('#7d7486'),0,.3,0,g); for(let i=0;i<4;i++){ const c=mesh(new THREE.OctahedronGeometry(.16),new THREE.MeshStandardMaterial({color:col('#f2c14e'),emissive:col('#5a3a08'),flatShading:true}),Math.cos(i*1.6)*.4,.5+Math.sin(i)*.1,Math.sin(i*1.6)*.4,g); } const sp=glowSprite(TEX.warm,1.6,.5); sp.position.y=.7; g.add(sp); g.userData.glow=sp; return g; };
@@ -1606,16 +1760,17 @@ function startHunt(variant){
     if(!MOJ&&!S.pages.includes('p1')) addI({kind:'page',id:'p1',x:51,z:-102,r:2.2,act:'Read',build:()=>{ const g=new THREE.Group(); const p=mesh(new THREE.PlaneGeometry(.5,.65),new THREE.MeshBasicMaterial({color:col('#f6e7c8'),side:THREE.DoubleSide}),0,.7,0,g); p.rotation.set(-.4,.3,.1); const s=glowSprite(TEX.warm,1.6,.8); s.position.y=.7; g.add(s); return g; }});
     if(!MOJ&&!S.decos.vase) addI({kind:'deco',id:'vase',x:47,z:-97,r:2,act:'Pick up',build:()=>makeDeco('vase')});
     if(!MOJ&&!S.decos.lamp) addI({kind:'deco',id:'lamp',x:-18,z:-131,r:2,act:'Pick up',build:()=>makeDeco('lamp')});
+    if(MIS) missionStart(addI);
     spawnMobs();
     if(trap){ world.scene.remove(trap.m); trap=null; }
     team.forEach((k,i)=>{ k.x=P.x-1.2+i*1.2; k.z=P.z+1.8; });
     camera.position.set(P.x,CH(P.x,P.z)+16,P.z+14); camLook.set(P.x,1,P.z);
-    if(hunt.twist||hunt.night||B.summon||B.regrow) setTimeout(()=>{ const lines=[]; if(hunt.night) lines.push('A moonlit hunt.'); if(B.spin&&!S.flags[FK('spinIntro')]) lines.push('The {m:'+BN()+'} learned a new move: the {s:'+(MOJ?'Sand Spin':'Bramble Spin')+'}!'); if(hunt.twist) lines.push('Hunt twist: {s:'+hunt.twist.name+'}. '+hunt.twist.desc); if(B.wary&&!S.flags[FK('waryIntro')]){ lines.push(MOJ?'It remembers the salt now. Bait it twice.':'It remembers the rocks now. Bait it twice.'); S.flags[FK('waryIntro')]=1; } if(B.summon&&!S.flags[FK('summonIntro')]){ lines.push('Word is it {s:calls for help} when its '+(MOJ?'armor':'shell')+' breaks.'); S.flags[FK('summonIntro')]=1; } if(B.regrow&&!S.flags[FK('regrowIntro')]){ lines.push('Careful: it can {s:regrow its '+(MOJ?'armor':'shell')+'} once now.'); S.flags[FK('regrowIntro')]=1; } if(B.spin) S.flags[FK('spinIntro')]=1; save(); callout(lines.join(' '),7); },9500);
+    if(!MIS&&(hunt.twist||hunt.night||B.summon||B.regrow)) setTimeout(()=>{ const lines=[]; if(hunt.night) lines.push('A moonlit hunt.'); if(B.spin&&!S.flags[FK('spinIntro')]) lines.push('The {m:'+BN()+'} learned a new move: the {s:'+(MOJ?'Sand Spin':'Bramble Spin')+'}!'); if(hunt.twist) lines.push('Hunt twist: {s:'+hunt.twist.name+'}. '+hunt.twist.desc); if(B.wary&&!S.flags[FK('waryIntro')]){ lines.push(MOJ?'It remembers the salt now. Bait it twice.':'It remembers the rocks now. Bait it twice.'); S.flags[FK('waryIntro')]=1; } if(B.summon&&!S.flags[FK('summonIntro')]){ lines.push('Word is it {s:calls for help} when its '+(MOJ?'armor':'shell')+' breaks.'); S.flags[FK('summonIntro')]=1; } if(B.regrow&&!S.flags[FK('regrowIntro')]){ lines.push('Careful: it can {s:regrow its '+(MOJ?'armor':'shell')+'} once now.'); S.flags[FK('regrowIntro')]=1; } if(B.spin) S.flags[FK('spinIntro')]=1; save(); callout(lines.join(' '),7); },9500);
     zoneToast(ZONES[0].name,REGIONS[RG].name); hunt.zone=ZONES[0].id; hunt.seen[ZONES[0].id]=1;
-    if(variant!=='angry'&&!sceneSeen(BK+'1')) setTimeout(()=>playScene(BK+'1'),MOJ&&!S.flags.mojIntro?12500:900);
+    if(!MIS&&variant!=='angry'&&!sceneSeen(BK+'1')) setTimeout(()=>playScene(BK+'1'),MOJ&&!S.flags.mojIntro?12500:900);
     if(MOJ&&!S.flags.mojIntro){ S.flags.mojIntro=1; save(); setTimeout(()=>startVista({x:-4,z:-62,title:'The Mojave',text:'Past the canyon, the land opens up. Hot wind, singing sand… and something huge swimming under it all. {n:R} came this way.',say:'Okay. Big desert.'},false,'Chapter 2'),1200); } SND.setMood('explore');
-    say(buff?'Coffee’d up. Let’s go.':'So much outside.',3);
-    setTimeout(()=>callout('Follow the {n:dragonfly} to the {i:tracks}. Tap Inspect.',4),1600);
+    say(MIS?'The tower’s dark. Let’s fix that.':buff?'Coffee’d up. Let’s go.':'So much outside.',3);
+    if(!MIS) setTimeout(()=>callout('Follow the {n:dragonfly} to the {i:tracks}. Tap Inspect.',4),1600);
   });
 }
 function endHunt(result){
@@ -1883,8 +2038,8 @@ function hurtP(dmg,ax,az){ if(P.inv>0||P.state==='roll'||P.state==='down') retur
   if(P.hp<=0){ P.hp=0; P.state='down'; P.t=0; P.downDone=false; say('Ow...',2); SND.sad(); } else if(Math.random()<.45) say(pick(['Ow ow ow!','Hey! Rude!','Foo’s are scary.','I said I don’t like outside!']),1.8);
   if(!hunt.kittyGift&&P.hp>0&&P.hp<P.maxhp*.35){ hunt.kittyGift=true; const k=team[0]; if(k){ inter.push({kind:'coffee',x:P.x+1.5,z:P.z+1.5,y:CH(P.x+1.5,P.z+1.5),r:1.6,auto:true,m:(()=>{ const g=glowSprite(TEX.warm,1.4,.9); g.position.set(P.x+1.5,CH(P.x+1.5,P.z+1.5)+.6,P.z+1.5); world.scene.add(g); return g; })()}); callout(KITTIES[k.id].name+' dropped you an iced coffee!',3); } }
   return true; }
-function faint(){ P.faints++; if(P.faints>=3){ endHunt('failed'); return; }
-  fade(()=>{ P.x=0; P.z=8; P.hp=P.maxhp; P.st=100; P.state='idle'; P.inv=1.5; team.forEach((k,i)=>{ k.x=P.x-1+i; k.z=P.z+1.5; }); if(B&&hunt.noticed&&['roam','chase','recover','windup','act','stun'].includes(B.state)){ if(B.state==='roam') setB('chase'); B.cd=Math.max(B.cd,3); } callout('The kitties carried you back to the trail. '+(3-P.faints)+' '+(3-P.faints===1?'try':'tries')+' left.'+(hunt.noticed&&B&&B.state==='chase'?' The {m:'+BN()+'} is coming for you!':''),5); say('Carried by kitties. Embarrassing.',3); }); }
+function faint(){ P.faints++; if(P.faints>=3){ if(hunt&&hunt.mission){ P.faints=0; } else { endHunt('failed'); return; } }
+  fade(()=>{ const rp=hunt&&hunt.mission?missionRespawn():[0,8]; P.x=rp[0]; P.z=rp[1]; P.y=null; P.climb=null; P.air=false; P.hp=P.maxhp; P.st=100; P.state='idle'; P.inv=1.5; team.forEach((k,i)=>{ k.x=P.x-1+i; k.z=P.z+1.5; }); if(B&&hunt.noticed&&['roam','chase','recover','windup','act','stun'].includes(B.state)){ if(B.state==='roam') setB('chase'); B.cd=Math.max(B.cd,3); } callout('The kitties carried you back to the trail. '+(3-P.faints)+' '+(3-P.faints===1?'try':'tries')+' left.'+(hunt.noticed&&B&&B.state==='chase'?' The {m:'+BN()+'} is coming for you!':''),5); say('Carried by kitties. Embarrassing.',3); }); }
 let botMove=null;
 function moveInput(){ if(botMove) return botMove;
   let x=(KEYS.KeyD||KEYS.ArrowRight?1:0)-(KEYS.KeyA||KEYS.ArrowLeft?1:0), y=(KEYS.KeyS||KEYS.ArrowDown?1:0)-(KEYS.KeyW||KEYS.ArrowUp?1:0);
@@ -2017,6 +2172,7 @@ function dfTarget(){
   if(mode==='camp'){ const j=camp.npcs[0]; return (!S.met.juniper||juniperHasNews())?{x:j.x,z:j.z}:{x:P.x+Math.sin(T0)*3,z:P.z-3}; }
   if(!hunt) return {x:P.x,z:P.z-4};
   if(hunt.variant==='wilds'){ let best=null,bd=1e9; for(const it of inter){ if(it.done||it.hidden||!['stone','wonder','daily'].includes(it.kind)) continue; if(it.kind==='stone'&&(S.wilds.stones||{})[it.id]) continue; const d=Math.hypot(it.x-P.x,it.z-P.z); if(d<bd){ bd=d; best=it; } } return best||{x:P.x+Math.sin(T0)*3,z:P.z-3}; }
+  if(hunt.mission&&M) return missionTarget();
   if(B&&['dead'].includes(B.state)) return {x:B.x,z:B.z};
   if(hunt.phase==='tracks'){ const t=inter.find(i=>i.kind==='track'&&!i.done); if(t) return REGID==='canyon'?guideTo(t.x,t.z):t; }
   if(REGID==='canyon'&&B&&!['dead','captured'].includes(B.state)&&(!hunt.noticed||['sleep','retreat','roam'].includes(B.state)||Math.hypot(B.x-P.x,B.z-P.z)>18)) return guideTo(B.x,B.z);
@@ -2046,6 +2202,7 @@ function doInteract(c){
   if(c.kind==='trap'){ const a=P.ang; trap={x:P.x+Math.sin(a)*1.8,z:P.z+Math.cos(a)*1.8,armed:true}; trap.m=makeTrap(); trap.m.position.set(trap.x,CH(trap.x,trap.z),trap.z); world.scene.add(trap.m); callout('Trap set! The kitties put a fish in it. Lure it over.',3.5); SND.pop(); SND.meow(); say('Here, buddy. Fishy fishy.',2.2); return; }
   if(c.kind==='pumpkin') return hwTreat(c);
   if(c.kind==='gear') return takeGear(c);
+  if(c.kind&&c.kind.startsWith('m-')) return missionInteract(c);
   if(hunt&&hunt.variant==='wilds'&&wildsInteract(c)) return;
   const it=c; it.done=true; if(['herb','ore','cherry','deco','page'].includes(it.kind)) SND.collect(); else SND.chime(); if(it.kind==='kitty') SND.meow();
   if(it.kind==='track'){ hunt.tracks++; fadeOut(it); if(hunt.tracks>=3){ S.flags.tracks=1; save(); }
@@ -2232,9 +2389,12 @@ function talk(id){
     const cardW=(rank('brute')>=2?'<div class="li"'+(goal.main==='wyrm'?' style="outline:2.5px solid var(--gold)"':'')+'>'+(goal.main==='wyrm'?'<span class="badge go" style="justify-self:start;width:max-content;margin:0 0 4px">Next up</span>':'')+'<b>The Dune Wyrm '+stars(rank('wyrm'))+' <span class="badge go">Chapter 2</span></b><span><b style="font-weight:900">'+Math.min(wins('wyrm'),5)+' of 5 wins · story '+scenesSeenN('wyrm')+' of 4</b> · The Mojave. It swims under the sand. Make its dive hit a white salt flat.</span><button id="qWyrm" class="gold">Hunt</button></div>':'<div class="li" style="opacity:.6"><b>??? Chapter 2 · The Mojave</b><span>Win '+Math.max(1,3-wins('brute'))+' more Tumblebrute hunt'+(3-wins('brute')===1?'':'s')+' to open it</span></div>');
     const cardX='<div class="li"'+(goal.main==='wilds'?' style="outline:2.5px solid var(--gold)"':'')+'>'+(goal.main==='wilds'?'<span class="badge go" style="justify-self:start;width:max-content;margin:0 0 4px">Next up</span>':'')+'<b>The Wilds</b><span>No monsters. Wonders, story stones, wisps · Moon Pearls '+pearls+' of 3</span><button id="qWilds" class="'+(goal.main==='wilds'?'gold':'alt')+'">Go</button></div>';
     const order=goal.main==='brute'?[cardB,cardW,cardX,cardA]:goal.main==='wyrm'?[cardW,cardX,cardB,cardA]:[cardX,cardW,cardB,cardA];
-    bountyToday().seen=true; save(); sheet('juniper','Old Juniper','Quest board','<div class="keycard" style="background:#2b2752;color:#fff6e9"><span>'+fmt('{s:Your story:} calm the monsters the moon wakes, find {i:R’s pages}, bring the moon back.<br>Hunter rank: <b>'+hunterRank().name+'</b> · '+hunterRank().next)+'</span></div><p class="line">'+fmt(goal.say)+'</p>'+(wins('brute')<5&&S.met.juniper?'<div class="keycard"><span>'+fmt('{s:Where the Tumblebrute is now:} '+BRUTE_WHERE[Math.min(4,wins('brute'))])+'</span></div>':'')+'<div class="keycard"><span>'+fmt(askDone('juniper')?'Today’s favor: done. Thank you. Come back tomorrow.':'{s:Today’s favor:} '+askText('juniper'))+'</span></div><div class="list">'+order.join('')+'</div>'+bountyHTML()+
+    bountyToday().seen=true; save(); sheet('juniper','Old Juniper','Quest board','<div class="keycard" style="background:#2b2752;color:#fff6e9"><span>'+fmt('{s:Your story:} calm the monsters the moon wakes, find {i:R’s pages}, bring the moon back.')+'</span><span>'+fmt('Hunter rank: {s:'+hunterRank().name+'} · '+hunterRank().next)+'</span></div><p class="line">'+fmt(goal.say)+'</p>'+(wins('brute')<5&&S.met.juniper?'<div class="keycard"><span>'+fmt('{s:Where the Tumblebrute is now:} '+BRUTE_WHERE[Math.min(4,wins('brute'))])+'</span></div>':'')+'<div class="keycard"><span>'+fmt(askDone('juniper')?'Today’s favor: done. Thank you. Come back tomorrow.':'{s:Today’s favor:} '+askText('juniper'))+'</span></div><div class="list">'+order.join('')+'</div>'+bountyHTML()+
       '<p class="line">'+fmt(S.buff?'You’ve got a '+({latte:'vanilla latte',matcha:'matcha',thai:'Thai tea',special:special().n.toLowerCase()}[S.buff])+' in hand. Good.':'Stop by {p:Mocha’s café} first. A coffee helps more than you’d think.')+'</p>',[{t:'Close',cls:'alt',fn:closeSheet}]);
     $('qGo').onclick=()=>startHunt('brute'); if($('qAngry')) $('qAngry').onclick=()=>startHunt('angry'); if($('qWyrm')) $('qWyrm').onclick=()=>startHunt('wyrm'); if($('qWilds')) $('qWilds').onclick=()=>startWilds();
+    if(wins('brute')>=1){ const mc=document.createElement('div'); mc.className='keycard'; mc.style.cssText='background:#3a2c5a;color:#fff6e9;display:grid;gap:8px'; const rec=(S.missions||{}).tower;
+      mc.innerHTML='<span>'+fmt('{s:Special mission: Light the Old Tower.} The tower at the top of the canyon has gone dark. A chain of puzzles, three floors of relays, and a race against moonrise.'+(rec&&rec.done?' · Done! Best time '+Math.floor(rec.best/60)+'m '+(rec.best%60)+'s':''))+'</span>'; const mb=document.createElement('button'); mb.className=rec&&rec.done?'alt':'gold'; mb.textContent=rec&&rec.done?'Play it again':'Start the mission'; mb.onclick=()=>startMission('tower'); mc.appendChild(mb);
+      const first=$('sheet').querySelector('.keycard'); if(first) first.after(mc); else $('sheet').querySelector('.opts').before(mc); }
     const nb=document.createElement('button'); nb.textContent='Field notes'; nb.className='alt'; nb.onclick=showNotes; $('sheet').querySelector('.opts').prepend(nb); return; }
   if(id==='pip'){ talkPip(); return; }
   if(id==='gate'){ startWilds(); return; }
@@ -2401,11 +2561,12 @@ let fadeEl=null; function fade(cb){ if(!fadeEl){ fadeEl=document.createElement('
 function updateHUD(){
   const hpPct=Math.max(0,P.hp/P.maxhp*100); $('hpBar').firstElementChild.style.width=hpPct+'%'; $('hpBar').classList.toggle('low',hpPct<30); $('stBar').firstElementChild.style.width=P.st+'%';
   $('bars').style.display=mode==='hunt'?'':'none'; $('coffeeBtn').style.display=mode==='hunt'?'':'none'; $('rollBtn').style.display=mode==='hunt'?'':'none';
-  let meta=''; if(mode==='hunt'&&hunt&&hunt.variant==='wilds'){ const n=wildsN(); meta+='<span class="chip">Wonders '+n.wonders+'/'+WONDERS.length+'</span><span class="chip">Stories '+n.stones+'/'+STONES.length+'</span><span class="chip">Wisps '+n.wisps+'/'+WISPS.length+'</span><span class="chip" style="background:#5b52a8">'+dailyWonder().name+'</span>'; } else if(mode==='hunt'){ meta+='<span class="chip opt">Coffee ×'+P.coffee+'</span><span class="chip">Tries '+(3-P.faints)+'/3</span><span class="chip opt">Bounties '+bountiesDone()+'/3</span>'+(hunt&&hunt.twist?'<span class="chip">'+hunt.twist.name+'</span>':'')+(hunt&&!hunt.done&&S.pip.st==='active'&&pipErrand()&&pipErrand().reg===REGID?'<span class="chip" style="background:#5b52a8">Pip: '+pipErrand().short+'</span>':''); meta+='<span class="chip opt">Secrets '+(REGID==='mojave'?(MSECRETS.length-mSecretsLeft())+'/'+MSECRETS.length:(secretsTotal-secretsLeft())+'/'+secretsTotal)+'</span>'; if(hunt&&hunt.buff) meta+='<span class="chip">'+{latte:'Latte +HP',matcha:'Matcha +ST',thai:'Thai tea +ATK'}[hunt.buff]+'</span>'; }
+  let meta=''; if(mode==='hunt'&&hunt&&hunt.variant==='wilds'){ const n=wildsN(); meta+='<span class="chip">Wonders '+n.wonders+'/'+WONDERS.length+'</span><span class="chip">Stories '+n.stones+'/'+STONES.length+'</span><span class="chip">Wisps '+n.wisps+'/'+WISPS.length+'</span><span class="chip" style="background:#5b52a8">'+dailyWonder().name+'</span>'; } else if(mode==='hunt'&&hunt&&hunt.mission&&M){ meta+=missionMeta(); } else if(mode==='hunt'){ meta+='<span class="chip opt">Coffee ×'+P.coffee+'</span><span class="chip">Tries '+(3-P.faints)+'/3</span><span class="chip opt">Bounties '+bountiesDone()+'/3</span>'+(hunt&&hunt.twist?'<span class="chip">'+hunt.twist.name+'</span>':'')+(hunt&&!hunt.done&&S.pip.st==='active'&&pipErrand()&&pipErrand().reg===REGID?'<span class="chip" style="background:#5b52a8">Pip: '+pipErrand().short+'</span>':''); meta+='<span class="chip opt">Secrets '+(REGID==='mojave'?(MSECRETS.length-mSecretsLeft())+'/'+MSECRETS.length:(secretsTotal-secretsLeft())+'/'+secretsTotal)+'</span>'; if(hunt&&hunt.buff) meta+='<span class="chip">'+{latte:'Latte +HP',matcha:'Matcha +ST',thai:'Thai tea +ATK'}[hunt.buff]+'</span>'; }
   else { meta+='<span class="chip" style="background:#5b52a8">★ '+hunterRank().name+'</span><span class="chip opt">'+WEAPONS[S.weapon].name+'</span>'; if(S.buff) meta+='<span class="chip">'+{latte:'Latte ready',matcha:'Matcha ready',thai:'Thai tea ready',special:'Special ready'}[S.buff]+'</span>'; }
   $('meta').innerHTML=meta; $('coffeeN').textContent=P.coffee;
   let o=''; if(mode==='camp'){ const nx=NOTES.find(n=>!n.done()&&!['hunt','capture','shell','horns','tracks'].includes(n.id)&&(n.id!=='cafe'||!S.buff)); o=decoMode?'Decorating your camp':(!S.met.juniper?'Talk to Old Juniper at the quest board':!S.hunts.brute?'Talk to Juniper to start the hunt':bountiesDone()<3?'Today’s bounties '+bountiesDone()+'/3 · see {n:Old Juniper}':nx?'Next: '+(nx.secret?nx.hint:nx.t):'Talk to Juniper to hunt again'); }
   else if(hunt&&hunt.variant==='wilds'){ o='Explore the Wilds · tap '+(wildsN().stones<STONES.length?'glowing {i:story stones}':'the {i:Far Gate}')+' and catch {i:wisps}'; }
+  else if(hunt&&hunt.mission&&M){ o=missionObjective(); }
   else if(hunt){ const ph=hunt.phase; o=ph==='tracks'?'Inspect tracks ('+hunt.tracks+'/3), or explore':ph==='hunt'?'Find the '+BN()+' at '+ZB[hunt.lair||'creek'].name:ph==='fight'?'Hunt the '+BN():ph==='follow'?(B&&B.state==='sleep'?'It’s asleep. Sneak attack!':'Follow it to '+ZB[hunt.den||'nest'].name):ph==='finish'?'Capture it with a kitty trap, or finish it':ph==='carve'?'Carve the '+BN()+' ('+hunt.carves+'/3)':'Hunt complete'; }
   $('obj').innerHTML=fmt(o); if($('homeBtn')) $('homeBtn').style.display=mode==='camp'&&!decoMode?'':'none'; $('mini').style.display=mode==='hunt'?'':'none';
   $('side').classList.toggle('camp',mode==='camp'); $('notesBtn').classList.toggle('hl',!!(S.notesDone&&NOTES.some(n=>n.done())&&mode==='camp'&&false));
@@ -2458,7 +2619,7 @@ function frame(now){ const rdt=Math.min(.05,(now-last)/1000); last=now; T+=rdt; 
   updatePlayer(dt,T);
   if(mode==='camp'&&!S.flags.opening&&!scene&&!window.__noScenes&&!/scene=/.test(location.search)&&$('sheet').hidden&&!decoMode&&!dressMode&&T>1.2){ S.flags.opening=1; playScene('opening'); }
   if(isHW()){ if(mode==='camp'){ hwWorld(); if(!S.flags.hw2026) hwGift(); } else if(hunt&&!hunt.done) hwHunt(); } if(world.hwAnim) world.hwAnim(rdt,T);
-  if(mode==='hunt'){ if(!scene) hunt.t+=dt; updateBrute(dt,T); if(!scene) updateMobs(dt,T);
+  if(mode==='hunt'){ if(!scene) hunt.t+=dt; if(hunt.mission) missionTick(dt,T); else updateBrute(dt,T); if(!scene) updateMobs(dt,T);
     if(hunt&&hunt.variant==='wilds') updateWilds(dt,T);
     if(REGID==='canyon') canyonTick(dt,T);
     if(world.tumble) world.tumble.forEach(t=>{ t.x+=t.sp*dt; if(t.x>70) t.x=-85; t.g.position.set(t.x,CH(t.x,t.z)+.5+Math.abs(Math.sin(T*3+t.z))*.5,t.z); t.g.rotation.z-=t.sp*dt*1.8; });
@@ -2510,9 +2671,9 @@ requestAnimationFrame(t=>{ last=t; $('loading').style.display='none'; setTimeout
   frame(t); });
 document.addEventListener('visibilitychange',()=>{ last=performance.now(); });
 /* ---- update checker: tells her when a new version is live ---- */
-const BUILD='1793686655';
+const BUILD='1796794842';
 if(IN_SET&&BUILD){ const chk=()=>fetch('version.json?'+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{ if(j.v&&j.v!==BUILD&&!document.getElementById('updPill')){ const b=document.createElement('button'); b.id='updPill'; b.textContent='✨ A new update is ready · tap to reload'; b.style.cssText='position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 10px);transform:translateX(-50%);z-index:90;background:#5b52a8;color:#fff6e9;border:0;border-radius:999px;padding:10px 16px;font:800 13px/1 var(--ui);box-shadow:0 6px 18px rgba(0,0,0,.3)'; b.onclick=()=>{ try{ save(); }catch(e){} location.href='canyon.html?v='+j.v; }; document.body.appendChild(b); } }).catch(()=>{});
   setTimeout(chk,5000); setInterval(chk,180000); document.addEventListener('visibilitychange',()=>{ if(!document.hidden) chk(); }); }
-window.__fox={todaysAsks,dayKey,closeSheet,guide:()=>dfTarget(),zoneAt:(x,z)=>zoneAt(x,z).id,get world(){ return world; },camera,renderer,startVista,LOOKS,MLOOKS,WONDERS,startWilds,playScene,get scene(){ return scene; },groundH,get cine(){ return cine; },endHunt,routeTo,goCamp,toggleDeco,press:k=>{ if(k==='jump') jumpQ=true; if(k==='act') actQ=true; if(k==='roll') rollQ=true; if(k==='coffee') coffeeQ=true; if(k==='use') interactQ=true; },move:(x,z)=>{ botMove=x===null?null:{x,z,m:Math.min(1,Math.hypot(x,z))}; },get ctx(){return ctxNow;},get tele(){return tele;},get S(){return S;},get P(){return P;},get B(){return B;},get hunt(){return hunt;},get mode(){return mode;},startHunt,talk,inter:()=>inter,findCtx,doInteract,damageBrute,feat,CH,ZB};
+window.__fox={startMission,get M(){ return M; },missionInteract,todaysAsks,dayKey,closeSheet,guide:()=>dfTarget(),zoneAt:(x,z)=>zoneAt(x,z).id,get world(){ return world; },camera,renderer,startVista,LOOKS,MLOOKS,WONDERS,startWilds,playScene,get scene(){ return scene; },groundH,get cine(){ return cine; },endHunt,routeTo,goCamp,toggleDeco,press:k=>{ if(k==='jump') jumpQ=true; if(k==='act') actQ=true; if(k==='roll') rollQ=true; if(k==='coffee') coffeeQ=true; if(k==='use') interactQ=true; },move:(x,z)=>{ botMove=x===null?null:{x,z,m:Math.min(1,Math.hypot(x,z))}; },get ctx(){return ctxNow;},get tele(){return tele;},get S(){return S;},get P(){return P;},get B(){return B;},get hunt(){return hunt;},get mode(){return mode;},startHunt,talk,inter:()=>inter,findCtx,doInteract,damageBrute,feat,CH,ZB};
 })();
 </script>
