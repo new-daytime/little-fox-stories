@@ -969,6 +969,7 @@ const MOODS={
   explore:{beat:60/64,chords:[[50,53,57,60,64],[46,50,53,57,62],[48,52,55,59,62],[45,48,52,55,60]],pluck:.04,hat:0,kick:0,bass:.06},
   tense:{beat:60/112,chords:[[45,48,52,55],[44,47,50,53],[45,48,52,55],[41,45,48,52]],pluck:.035,hat:.012,kick:.12,bass:.1,tick:.05},
   urgent:{beat:60/150,chords:[[45,48,51,54],[44,47,50,53],[43,46,49,52],[44,47,50,53]],pluck:.045,hat:.02,kick:.2,bass:.12,tick:.09,heart:.22},
+  hush:{beat:60/46,chords:[[33,40,45],[32,39,44],[33,40,45],[29,36,41]],pluck:.012,hat:0,kick:0,bass:.05},
   fight:{beat:60/118,chords:[[45,48,52,57],[41,45,48,53],[43,47,50,55],[40,44,47,52]],pluck:.05,hat:.018,kick:.22,bass:.09}};
 const SND={ctx:null,muted:false,step:0,nextT:0,mood:'camp',want:'camp',
   init(){ if(this.ctx){ if(this.ctx.state!=='running') this.ctx.resume(); return; } const AC=window.AudioContext||window.webkitAudioContext; if(!AC) return; const c=this.ctx=new AC();
@@ -1720,234 +1721,323 @@ function missionTick(dt,T){ if(hunt.mission==='story1') return s1Tick(dt,T); if(
 function mProg(k){ if(!mProgEl){ mProgEl=document.createElement('div'); mProgEl.style.cssText='position:fixed;left:50%;bottom:calc(120px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);width:180px;height:12px;border-radius:999px;background:rgba(20,15,30,.55);overflow:hidden;z-index:30;pointer-events:none'; mProgEl.innerHTML='<div style="height:100%;width:0;background:#f2c14e;border-radius:999px"></div>'; document.body.appendChild(mProgEl); } mProgEl.style.display=k==null?'none':''; if(k!=null) mProgEl.firstElementChild.style.width=Math.min(100,k*100)+'%'; }
 function startMission(id){ if(id==='tower') startHunt('tower'); }
 
-/* =============== CAMPAIGN 1.0 · STORY 1: THE LONG NIGHT =============== */
+/* =============== CAMPAIGN 1.0 · STORY 1: THE LONG NIGHT (v2: one-way route) =============== */
 // Hidden test build (story.html). Her live game (canyon.html) never loads this.
-// Story 1 = chapters 1-3 as one run in the canyon ('story1'), chapter 4 = the nest fight ('s1nest').
-const S1N=['','The Trail','Fog in the Meadow','The Arch Gate','The Nest'];
-const S1={note:[3,-5], gloves:[-50,-4], gate:[-64,-17], hushed:[52,-38], stone1:[52,-38], pondA:[-56.5,-76], pondB:[-68.5,-84], shack:[-53,-87], flies:[-16,-46], stone3:[-41,-81.5]};
-function SST(){ return S.story||(S.story={letter:0,ch:1,stones:0,case:[],gifts:{},beats:0,runs:0}); }
-HINTS.sungate=['This rock is sealed shut. Something has to open it.','Sealed. The arches might have the answer.'];
+// Route: trail -> arches (winch) -> creek -> pond -> grotto -> ledge -> carved-sun gate -> nest. Things close behind her.
+const S1N=['','The Trail','Fog on the Water','The Ledge','The Nest'];
+const S1Q=['','Who is R, and how did he know I was coming?','Why did it take the stone… and then leave it behind?','Who left a coffee ring that was still wet?',''];
+const S1QUIP={trail:'Outside. Ugh. Okay. Outside.',arches:'Big rocks. Very big rocks. Hi, rocks.',creek:'Wet paws. My least favorite kind of paws.',pond:'Dragonflies! …Okay, that’s actually cute.',grotto:'So dark. I don’t like this. I don’t like this.',ledge:'Don’t look down. …I looked down.',cave:'Hello? Please don’t be a foo.',meadow:'Poppies everywhere. Achoo.',nest:'This is a very big nest.'};
+const S1={note:[3,-5], kitty:[-26,-4.5], gloves:[-50,-4], shack:[34,-78], cave:[48,-101], flies:[-34,-66]};
+const S1PATH=(a,b,t,o)=>{ const A=ZB[a],B2=ZB[b], dx=B2.x-A.x, dz=B2.z-A.z, L=Math.hypot(dx,dz), px=-dz/L, pz=dx/L; return [A.x+dx*t+px*(o||0),A.z+dz*t+pz*(o||0)]; };
+function SST(){ return S.story||(S.story={letter:0,ch:1,stones:0,case:[],gifts:{},beats:0,runs:0,bag:[],notes:[],kits:0}); }
+HINTS.sungate=['This rock is sealed shut. Something has to open it.','Sealed. The carved sun on the ledge might open it.'];
+HINTS.winch=['Too slick to climb. That old winch could drop a rope.','The winch. Crank it to drop the rope.'];
 // ---- the restart: carry the beta rewards over, start the story fresh ----
 (function s1Migrate(){ const st=SST(); if(st.migrated) return; st.migrated=1;
   try{ const old=JSON.parse(localStorage.getItem('foxCampaign1')||'null'); if(old){ for(const k of ['owned','weapon','kittyCape','capeOn','tee','hat','glasses','pack','bow','decos','placed','kitties','pets','looks','mats','seen','cafeUses','hunts','clues','photos','popup','met']) if(old[k]!=null) S[k]=JSON.parse(JSON.stringify(old[k])); st.beta={weapons:(old.owned||[]).length,kitties:(old.kitties||[]).length,mats:Object.values(old.mats||{}).reduce((a,b)=>a+b,0),wins:Object.values(old.hunts||{}).reduce((a,h)=>a+(h.clears||0)+(h.captures||0),0)}; } }catch(e){}
   S.gear={}; S.flags=S.flags||{}; S.flags.opening=1; S.met=S.met||{}; save(); })();
+(function(){ const st=SST(); st.bag=st.bag||[]; st.notes=st.notes||[]; if(st.kits==null) st.kits=0; if(!st.v2){ st.v2=1; if(st.ch>1){ st.ch=1; st.stones=0; st.bag=[]; st.beats=0; st.kits=0; S.gear={}; } save(); } })();
 function s1Letter(){ const st=SST(), b=st.beta;
-  const rw=b?['Your '+b.weapons+' weapon'+(b.weapons===1?'':'s')+' and every outfit','Your '+b.kitties+' kitt'+(b.kitties===1?'y':'ies'),b.mats+' crafting materials','Your hunter record ('+b.wins+' wins)']:['Everything you collected'];
+  const rw=b?['Your '+b.weapons+' weapon'+(b.weapons===1?'':'s')+' and every outfit','Your '+b.kitties+' kitt'+(b.kitties===1?'y':'ies')+' (they’ll wait at camp)',b.mats+' crafting materials','Your hunter record ('+b.wins+' wins)']:['Everything you collected'];
   sheet('fox','A letter','Before you begin','<div class="s1letter"><p>Thank you for testing this world with me.</p><p>Everything until now was practice: the maps, the hunts, the little monsters. You played all of it, and it helped.</p><p>Your rewards are saved and waiting at camp:</p><ul>'+rw.map(r=>'<li>'+esc(r)+'</li>').join('')+'</ul><p>Now the real story begins.</p><p class="s1big">Built for a reader.<br>10 stories. 40 chapters.<br>One question: <b>who is R?</b></p></div>',
     [{t:'Begin the story',cls:'gold',fn:()=>{ st.letter=1; S.flags.opening=0; save(); closeSheet(); }}]); }
 setTimeout(()=>{ if(!SST().letter&&mode==='camp') s1Letter(); },1400);
 (function(){ const c=document.createElement('style'); c.textContent='.s1letter{font:600 17px/1.4 var(--hand,Georgia)} .s1letter p{margin:.4em 0} .s1letter ul{margin:.2em 0 .6em 1.1em;padding:0} .s1big{margin-top:.8em!important;padding:10px 12px;border-radius:12px;background:#2b2752;color:#fff6e9;text-align:center;font:700 18px/1.35 Georgia,serif}'+
-  '#s1title{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;z-index:40;opacity:0;transition:opacity .8s;background:radial-gradient(rgba(20,15,35,.55),rgba(20,15,35,0) 70%)} #s1title.on{opacity:1} #s1title small{font:800 14px/1 Nunito,sans-serif;letter-spacing:.2em;text-transform:uppercase;color:#f2c14e} #s1title b{font:700 40px/1.1 Georgia,serif;color:#fff6e9;text-shadow:0 2px 12px rgba(0,0,0,.6);text-align:center;padding:0 20px}'+
+  '#s1title{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;z-index:40;opacity:0;transition:opacity .8s;background:radial-gradient(rgba(20,15,35,.55),rgba(20,15,35,0) 70%)} #s1title.on{opacity:1} #s1title small{font:800 14px/1 Nunito,sans-serif;letter-spacing:.2em;text-transform:uppercase;color:#f2c14e} #s1title b{font:700 40px/1.1 Georgia,serif;color:#fff6e9;text-shadow:0 2px 12px rgba(0,0,0,.6);text-align:center;padding:0 20px} #s1title i{margin-top:10px;font:italic 600 18px/1.3 Georgia,serif;color:#f6e7c8;max-width:80vw;text-align:center}'+
   '#s1dark{position:fixed;inset:0;pointer-events:none;z-index:6;opacity:0;transition:opacity .6s;background:radial-gradient(circle at 50% 58%,rgba(8,6,14,0) 12%,rgba(8,6,14,.97) 46%)} #s1dark.lit{background:radial-gradient(circle at 50% 58%,rgba(8,6,14,0) 30%,rgba(8,6,14,.75) 75%)}'+
-  '.s1stones{display:flex;gap:14px;justify-content:center;margin:12px 0} .s1stones button{width:84px;height:84px;border-radius:50%;padding:0;background:#c9a77a;border:3px solid #7a5a40;display:flex;align-items:center;justify-content:center} .s1stones svg{transition:transform .25s}';
+  '.s1stones{display:flex;gap:14px;justify-content:center;margin:12px 0} .s1stones button{width:84px;height:84px;border-radius:50%;padding:0;background:#c9a77a;border:3px solid #7a5a40;display:flex;align-items:center;justify-content:center} .s1stones svg{transition:transform .25s}'+
+  '#s1card{position:fixed;left:50%;top:42%;z-index:45;pointer-events:none;transform:translate(-50%,-50%) scale(.4);opacity:0;transition:transform .45s cubic-bezier(.2,1.4,.4,1),opacity .3s,left .6s ease-in,top .6s ease-in;background:#fff6e9;border:3px solid #2b2752;border-radius:18px;padding:14px 18px 12px;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.35);min-width:180px}'+
+  '#s1card.on{opacity:1;transform:translate(-50%,-50%) scale(1)} #s1card.fly{transform:translate(-50%,-50%) scale(.15);opacity:.2} #s1card small{display:block;font:800 11px/1 Nunito,sans-serif;letter-spacing:.18em;text-transform:uppercase;color:#c9604d;margin-bottom:6px} #s1card b{display:block;font:700 22px/1.15 Georgia,serif;color:#2b2752;margin-top:4px}'+
+  '#s1bag{position:fixed;left:12px;top:186px;z-index:20;width:50px;height:50px;border-radius:50%;border:2px solid #2b2752;background:#fff6e9;padding:0;display:none;align-items:center;justify-content:center;box-shadow:0 3px 10px rgba(0,0,0,.25)} #s1bag.on{display:flex} #s1bag span{position:absolute;right:-4px;top:-4px;background:#c9604d;color:#fff;border-radius:999px;font:800 11px/1 Nunito,sans-serif;padding:3px 6px} #s1bag.bump{animation:s1bump .5s}'+
+  '@keyframes s1bump{40%{transform:scale(1.3)}} .s1grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px;margin:8px 0} .s1it{background:#fff;border:2px solid #e6d6bd;border-radius:12px;padding:8px;text-align:center;font:700 13px/1.25 Nunito,sans-serif;color:#2b2752} .s1it p{margin:4px 0 0;font:600 13px/1.3 var(--hand,Georgia);color:#5b4a62} .s1note{background:#fff3c4;border-radius:10px;padding:8px 10px;margin:6px 0;font:600 15px/1.35 Georgia,serif}'+
+  '#callout{max-width:min(420px,78vw)!important} #callout.story{font-size:15px!important}';
   document.head.appendChild(c); })();
-function s1Title(n,name){ let el=document.getElementById('s1title'); if(!el){ el=document.createElement('div'); el.id='s1title'; document.body.appendChild(el); } el.innerHTML='<small>Story 1 · Chapter '+n+'</small><b>'+esc(name)+'</b>'; el.classList.add('on'); SND.chime(); setTimeout(()=>el.classList.remove('on'),3200); }
+function s1Title(n,name,q){ let el=document.getElementById('s1title'); if(!el){ el=document.createElement('div'); el.id='s1title'; document.body.appendChild(el); } el.innerHTML='<small>Story 1 · Chapter '+n+'</small><b>'+esc(name)+'</b>'+(q?'<i>'+esc(q)+'</i>':''); el.classList.add('on'); SND.chime(); setTimeout(()=>el.classList.remove('on'),q?4200:3200); }
 function s1Dark(k,lit){ let el=document.getElementById('s1dark'); if(!el){ el=document.createElement('div'); el.id='s1dark'; document.body.appendChild(el); } el.style.opacity=k; el.classList.toggle('lit',!!lit); }
 function s1Case(t){ const st=SST(); if(!st.case.includes(t)){ st.case.push(t); save(); } }
-
+// ---- what she found: pictures, a card that flies into the bag, and the bag itself ----
+const S1ICON={
+  gloves:'<svg viewBox="0 0 64 64" width="72" height="72"><path d="M14 30 Q14 14 22 14 L22 30 M22 22 Q22 10 28 10 Q32 10 32 20 L32 30 M32 18 Q34 10 38 12 Q42 14 40 30" fill="none" stroke="#7a4d33" stroke-width="4" stroke-linecap="round"/><path d="M12 28 L42 28 Q48 30 46 44 L44 54 L16 54 Q10 44 12 28Z" fill="#c9844e" stroke="#7a4d33" stroke-width="3"/><rect x="16" y="46" width="28" height="6" fill="#7a4d33"/></svg>',
+  note:'<svg viewBox="0 0 64 64" width="72" height="72"><rect x="12" y="8" width="40" height="48" rx="3" fill="#fff6e0" stroke="#8a7a70" stroke-width="3" transform="rotate(-6 32 32)"/><g stroke="#8a7a70" stroke-width="2.5"><line x1="18" y1="20" x2="44" y2="17"/><line x1="18" y1="28" x2="45" y2="25"/><line x1="19" y1="36" x2="42" y2="33"/></g><text x="40" y="52" font-family="Georgia" font-weight="bold" font-size="13" fill="#c9604d">R</text></svg>',
+  stone:'<svg viewBox="0 0 64 64" width="72" height="72"><circle cx="32" cy="32" r="24" fill="#e8c98a" stroke="#7a5a40" stroke-width="3"/><path d="M32 10 L40 28 L24 28Z" fill="#f2a640"/><circle cx="32" cy="36" r="5" fill="#7a5a40"/></svg>',
+  lantern:'<svg viewBox="0 0 64 64" width="72" height="72"><path d="M24 10 Q32 2 40 10" fill="none" stroke="#5a4a40" stroke-width="3"/><rect x="20" y="14" width="24" height="6" fill="#5a4a40"/><rect x="22" y="20" width="20" height="28" rx="4" fill="#fff3c4" stroke="#5a4a40" stroke-width="3"/><circle cx="32" cy="34" r="6" fill="#f2a640"/><rect x="18" y="48" width="28" height="6" fill="#5a4a40"/></svg>',
+  kitty:'<svg viewBox="0 0 64 64" width="72" height="72"><path d="M14 22 L18 8 L28 18 M50 22 L46 8 L36 18" fill="#f2a65a" stroke="#7a4d33" stroke-width="3"/><circle cx="32" cy="34" r="20" fill="#f2a65a" stroke="#7a4d33" stroke-width="3"/><circle cx="25" cy="32" r="3" fill="#2b2230"/><circle cx="39" cy="32" r="3" fill="#2b2230"/><path d="M29 40 L35 40 L32 43Z" fill="#e0607a"/></svg>',
+  ring:'<svg viewBox="0 0 64 64" width="72" height="72"><rect x="6" y="24" width="52" height="30" rx="4" fill="#a07a58"/><ellipse cx="32" cy="36" rx="13" ry="6" fill="none" stroke="#5a3a28" stroke-width="3"/><ellipse cx="32" cy="36" rx="13" ry="6" fill="none" stroke="#8fd0ff" stroke-width="1.2" opacity=".8"/></svg>',
+  jar:'<svg viewBox="0 0 64 64" width="72" height="72"><rect x="18" y="12" width="28" height="8" rx="2" fill="#8a5a3c"/><rect x="16" y="20" width="32" height="34" rx="6" fill="#cfe8e0" stroke="#7a9a90" stroke-width="3"/><g fill="#e8ff9a"><circle cx="26" cy="34" r="3"/><circle cx="36" cy="28" r="2.5"/><circle cx="34" cy="44" r="3"/></g></svg>',
+  frost:'<svg viewBox="0 0 64 64" width="72" height="72"><g stroke="#8fd0ff" stroke-width="3" stroke-linecap="round"><line x1="32" y1="8" x2="32" y2="56"/><line x1="11" y1="20" x2="53" y2="44"/><line x1="11" y1="44" x2="53" y2="20"/></g><circle cx="32" cy="32" r="5" fill="#dff3ff"/></svg>',
+  lost:'<svg viewBox="0 0 64 64" width="72" height="72"><circle cx="32" cy="32" r="24" fill="#e8c98a" opacity=".35" stroke="#7a5a40" stroke-width="3" stroke-dasharray="5 5"/><text x="32" y="42" text-anchor="middle" font-family="Georgia" font-size="28" fill="#c9304e">?</text></svg>'};
+function s1BagBtn(){ let b=document.getElementById('s1bag'); if(!b){ b=document.createElement('button'); b.id='s1bag'; b.setAttribute('aria-label','Your bag'); b.innerHTML='<svg viewBox="0 0 64 64" width="32" height="32"><path d="M20 22 Q20 8 32 8 Q44 8 44 22" fill="none" stroke="#2b2752" stroke-width="4"/><path d="M10 22 L54 22 L50 56 L14 56Z" fill="#c9844e" stroke="#2b2752" stroke-width="3"/><rect x="26" y="30" width="12" height="8" rx="2" fill="#2b2752"/></svg><span>0</span>'; b.onclick=e=>{ e.stopPropagation(); s1OpenBag(); }; b.addEventListener('pointerdown',e=>e.stopPropagation()); document.body.appendChild(b); }
+  const st=SST(); b.querySelector('span').textContent=st.bag.length+st.case.length; b.classList.toggle('on',!scene&&((mode==='hunt'&&!!hunt&&(hunt.mission==='story1'||!!hunt.story4))||(mode==='camp'&&!!st.letter))); return b; }
+function s1Card(icon,eyebrow,name,cb){ let el=document.getElementById('s1card'); if(!el){ el=document.createElement('div'); el.id='s1card'; document.body.appendChild(el); }
+  el.className=''; el.style.left='50%'; el.style.top='42%'; el.innerHTML='<small>'+esc(eyebrow)+'</small>'+(S1ICON[icon]||'')+'<b>'+esc(name)+'</b>'; requestAnimationFrame(()=>el.classList.add('on')); SND.fanfare();
+  setTimeout(()=>{ const b=s1BagBtn().getBoundingClientRect(); el.classList.add('fly'); el.style.left=(b.left+b.width/2||40)+'px'; el.style.top=(b.top+b.height/2||150)+'px'; },1700);
+  setTimeout(()=>{ el.className=''; const bb=s1BagBtn(); bb.classList.remove('bump'); void bb.offsetWidth; bb.classList.add('bump'); SND.pop(); cb&&cb(); },2350); }
+function s1Got(k,name,line){ const st=SST(); if(!st.bag.some(b=>b.k===k&&b.name===name)) st.bag.push({k,name,line}); save(); s1Card(k,'You found',name); }
+function s1Clue(text,icon,name){ s1Case(text); s1Card(icon||'frost','New clue',name||'Case file'); }
+function s1OpenBag(){ const st=SST(); const items=st.bag.map(b=>'<div class="s1it">'+(S1ICON[b.k]||'')+'<div>'+esc(b.name)+'</div><p>'+esc(b.line||'')+'</p></div>').join('')||'<p class="line">Nothing yet.</p>';
+  const notes=(st.notes||[]).map(n=>'<div class="s1note">'+esc(n)+'</div>').join(''); const cl=st.case.map(c=>'<div class="s1note" style="background:#e8eef8">'+esc(c)+'</div>').join('');
+  sheet('fox','Your bag','Story 1 · The Long Night','<div class="s1grid">'+items+'</div>'+(notes?'<p class="eyebrow" style="margin:8px 0 0">R’s notes</p>'+notes:'')+(cl?'<p class="eyebrow" style="margin:8px 0 0">Case file</p>'+cl:''),[{t:'Close',cls:'alt',fn:closeSheet}]); }
+// ---- a short close-up of the thing she just touched (the camera moves until nothing blocks it) ----
+const s1Ray=new THREE.Raycaster();
+function s1ClearCam(cx,cz,cy,lx,lz,ly){ const tgt=new THREE.Vector3(lx,ly,lz); let cam=new THREE.Vector3(cx,cy,cz); const objs=[]; world.scene.traverse(o=>{ if(o.isMesh&&o.visible&&!(o.material&&o.material.transparent&&o.material.opacity<.5)) objs.push(o); }); const skip=new Set(); fox.root.traverse(o=>skip.add(o));
+  for(let k=0;k<7;k++){ const d=cam.clone().sub(tgt), L=d.length(); s1Ray.set(tgt,d.clone().normalize()); s1Ray.far=L-.3; s1Ray.near=.9; const hit=s1Ray.intersectObjects(objs,false).find(h=>!skip.has(h.object)); if(!hit) break; const a=Math.atan2(d.x,d.z)+.6, r=Math.max(3,L*.85); cam.set(lx+Math.sin(a)*r,Math.max(cy,ly)+1.2*(k+1),lz+Math.cos(a)*r); cam.y=Math.max(cam.y,groundH(cam.x,cam.z)+1.2); }
+  return [cam.x,cam.z,cam.y]; }
+function s1Close(x,z,yOff,text,who,cb){ const y=groundH(x,z)+(yOff||.6), a=Math.atan2(P.x-x,P.z-z)||0; const c=s1ClearCam(x+Math.sin(a)*3.2,z+Math.cos(a)*3.2,y+1.6,x,z,y);
+  playScene(null,cb,{title:'',shots:[{cut:1,cam:{at:()=>c},look:{at:()=>[x,z,y]},drift:[.25,.1,-.25],move:0,hold:2.6,text,who:who||''}]}); }
 // ---- models ----
-function makeHushed(){ const g=new THREE.Group(); const coat=toon('#6b6a72'), dark=toon('#3e3d45'), mask=new THREE.MeshToonMaterial({color:col('#f2f0ea'),gradientMap:gradTex,emissive:col('#2a2a30')});
-  const c=mesh(new THREE.CylinderGeometry(.42,.95,2.9,10),coat,0,1.45,0,g); mesh(new THREE.CylinderGeometry(.5,.44,.5,10),dark,0,2.75,0,g); // coat + collar
-  const head=new THREE.Group(); head.position.y=3.35; g.add(head); const m=mesh(new THREE.SphereGeometry(.36,16,12),mask,0,0,0,head); m.scale.set(.9,1.25,.85); // smooth mask, no face
-  mesh(new THREE.CylinderGeometry(.48,.48,.05,16),dark,0,.28,0,head); mesh(new THREE.CylinderGeometry(.3,.33,.38,14),dark,0,.48,0,head); // hat
+function makeHushed(){ const g=new THREE.Group(); const coat=toon('#45444e'), dark=toon('#24232a'), mask=new THREE.MeshToonMaterial({color:col('#f7f5ef'),gradientMap:gradTex,emissive:col('#3a3a44')});
+  mesh(new THREE.CylinderGeometry(.42,.95,2.9,10),coat,0,1.45,0,g); mesh(new THREE.CylinderGeometry(.5,.44,.5,10),dark,0,2.75,0,g);
+  const head=new THREE.Group(); head.position.y=3.35; g.add(head); const m=mesh(new THREE.SphereGeometry(.36,16,12),mask,0,0,0,head); m.scale.set(.9,1.25,.85);
+  mesh(new THREE.CylinderGeometry(.48,.48,.05,16),dark,0,.28,0,head); mesh(new THREE.CylinderGeometry(.3,.33,.38,14),dark,0,.48,0,head);
   const arm=new THREE.Group(); arm.position.set(.48,2.6,0); g.add(arm); mesh(new THREE.CylinderGeometry(.12,.1,1.4,6),coat,0,-.7,0,arm); mesh(new THREE.SphereGeometry(.12,8,6),toon('#d9d6cf'),0,-1.42,0,arm);
   const arm2=new THREE.Group(); arm2.position.set(-.48,2.6,0); g.add(arm2); mesh(new THREE.CylinderGeometry(.12,.1,1.4,6),coat,0,-.7,0,arm2);
   const frost=new THREE.Mesh(new THREE.CircleGeometry(2.2,24),new THREE.MeshBasicMaterial({color:col('#dff3ff'),transparent:true,opacity:.0,depthWrite:false})); frost.rotation.x=-Math.PI/2; frost.position.y=.05; g.add(frost);
-  g.userData={arm,head,frost,mats:[coat,dark,mask]}; g.traverse(o=>{ if(o.material){ o.material=o.material.clone(); o.material.transparent=true; } }); return g; }
-function hushedFade(g,a){ g.traverse(o=>{ if(o.material&&o!==g.userData.frost) o.material.opacity=a; }); }
-function makeSunStone(){ const g=new THREE.Group(); const s=mesh(new THREE.CylinderGeometry(.42,.48,.28,12),flat('#e8c98a'),0,.5,0,g); s.rotation.x=Math.PI/2; const d=mesh(new THREE.CircleGeometry(.2,12),new THREE.MeshBasicMaterial({color:col('#f2a640')}),0,.5,.15,g); const sp=glowSprite(TEX.warm,2,.7); sp.position.y=.6; g.add(sp); g.userData.glow=sp; return g; }
-function makeNote(){ const g=new THREE.Group(); mesh(new THREE.CylinderGeometry(.08,.1,1.6,6),toon('#7a5a40'),0,.8,0,g); mesh(new THREE.BoxGeometry(.9,.6,.08),toon('#a07a58'),0,1.5,0,g); const n=mesh(new THREE.PlaneGeometry(.42,.5),new THREE.MeshBasicMaterial({color:col('#fff6e0'),side:THREE.DoubleSide}),.1,1.5,.05,g); n.rotation.z=.08; const sp=glowSprite(TEX.warm,1.4,.5); sp.position.y=1.6; g.add(sp); g.userData.glow=sp; return g; }
-function makeSunGate(){ const g=new THREE.Group(); mesh(new THREE.BoxGeometry(3.4,3.6,.7),flat('#c98f6a'),0,1.8,0,g); const sun=mesh(new THREE.CylinderGeometry(.62,.62,.1,18),new THREE.MeshStandardMaterial({color:col('#d9a77a'),emissive:col('#000000'),flatShading:true}),0,2.5,.38,g); sun.rotation.x=Math.PI/2;
-  for(let i=0;i<10;i++){ const a=i/10*Math.PI*2; const r=mesh(new THREE.BoxGeometry(.12,.42,.08),sun.material,Math.cos(a)*.95,2.5+Math.sin(a)*.95,.38,g); r.rotation.z=a-Math.PI/2; }
-  const slots=[]; for(let i=0;i<3;i++){ const x=(i-1)*.95; mesh(new THREE.BoxGeometry(.7,.7,.1),toon('#5a3e30'),x,.95,.37,g); const st=makeSunStone(); st.scale.setScalar(.85); st.position.set(x,.52,.16); st.visible=false; g.add(st); slots.push(st); }
-  const sp=glowSprite(TEX.warm,4,.0); sp.position.set(0,2.5,.6); g.add(sp); g.userData={sun,slots,glow:sp}; return g; }
+  const mist=glowSprite(TEX.white,6,.0); mist.position.y=2; mist.material.color=col('#b8c4d8'); g.add(mist);
+  g.userData={arm,head,frost,mist}; g.traverse(o=>{ if(o.material&&o!==frost&&o!==mist){ o.material=o.material.clone(); o.material.transparent=true; } }); g.scale.setScalar(1.35); return g; }
+function hushedFade(g,a){ g.traverse(o=>{ if(o.material&&o!==g.userData.frost&&o!==g.userData.mist) o.material.opacity=a; }); if(g.userData.mist) g.userData.mist.material.opacity=a*.35; }
+function makeSunStone(){ const g=new THREE.Group(); const s=mesh(new THREE.CylinderGeometry(.42,.48,.28,12),flat('#e8c98a'),0,.5,0,g); s.rotation.x=Math.PI/2; mesh(new THREE.CircleGeometry(.2,12),new THREE.MeshBasicMaterial({color:col('#f2a640')}),0,.5,.15,g); const sp=glowSprite(TEX.warm,2.4,.8); sp.position.y=.6; g.add(sp); g.userData.glow=sp; return g; }
+function makeNote(){ const g=new THREE.Group(); mesh(new THREE.CylinderGeometry(.08,.1,1.6,6),toon('#7a5a40'),0,.8,0,g); mesh(new THREE.BoxGeometry(.9,.6,.08),toon('#a07a58'),0,1.5,0,g); const n=mesh(new THREE.PlaneGeometry(.42,.5),new THREE.MeshBasicMaterial({color:col('#fff6e0'),side:THREE.DoubleSide}),.1,1.5,.05,g); n.rotation.z=.08; const sp=glowSprite(TEX.warm,1.6,.6); sp.position.y=1.6; g.add(sp); g.userData.glow=sp; return g; }
+function makeSunGate(){ const g=new THREE.Group(); mesh(new THREE.BoxGeometry(6.4,4.4,.9),flat('#c98f6a'),0,2.2,0,g); const sun=mesh(new THREE.CylinderGeometry(.72,.72,.1,18),new THREE.MeshStandardMaterial({color:col('#d9a77a'),emissive:col('#000000'),flatShading:true}),0,3.1,.48,g); sun.rotation.x=Math.PI/2;
+  for(let i=0;i<10;i++){ const a=i/10*Math.PI*2; const r=mesh(new THREE.BoxGeometry(.14,.48,.08),sun.material,Math.cos(a)*1.08,3.1+Math.sin(a)*1.08,.48,g); r.rotation.z=a-Math.PI/2; }
+  const slots=[]; for(let i=0;i<3;i++){ const x=(i-1)*1.1; mesh(new THREE.BoxGeometry(.8,.8,.1),toon('#5a3e30'),x,1.2,.47,g); const st=makeSunStone(); st.scale.setScalar(.9); st.position.set(x,.75,.2); st.visible=false; g.add(st); slots.push(st); }
+  const sp=glowSprite(TEX.warm,5,.0); sp.position.set(0,3.1,.7); g.add(sp); g.userData={sun,slots,glow:sp}; return g; }
 function makeShack(){ const g=new THREE.Group(); mesh(new THREE.BoxGeometry(3,2.1,2.4),toon('#8a6a4e'),0,1.05,0,g); const roof=mesh(new THREE.ConeGeometry(2.3,1.1,4),toon('#5a4a40'),0,2.6,0,g); roof.rotation.y=Math.PI/4; mesh(new THREE.BoxGeometry(.8,1.4,.06),toon('#3e2e26'),0,.7,1.22,g);
-  mesh(new THREE.BoxGeometry(1.2,.08,.7),toon('#a07a58'),1.9,.8,.6,g); mesh(new THREE.TorusGeometry(.4,.06,6,14),toon('#c9a56f'),1.9,.92,.6,g).rotation.x=Math.PI/2; const ring=mesh(new THREE.RingGeometry(.1,.14,14),new THREE.MeshBasicMaterial({color:col('#5a3a28')}),1.75,.85,.45,g); ring.rotation.x=-Math.PI/2; return g; }
+  mesh(new THREE.BoxGeometry(1.4,.08,.8),toon('#a07a58'),2.1,.8,.6,g); for(const [x,z] of [[1.5,.3],[2.7,.3],[1.5,.9],[2.7,.9]]) mesh(new THREE.BoxGeometry(.08,.8,.08),toon('#7a5a40'),x,.4,z,g);
+  const ring=mesh(new THREE.RingGeometry(.12,.17,16),new THREE.MeshBasicMaterial({color:col('#5a3a28')}),2.0,.85,.6,g); ring.rotation.x=-Math.PI/2; mesh(new THREE.TorusGeometry(.4,.07,6,14),toon('#b98a4e'),2.55,.9,.55,g).rotation.x=Math.PI/2; return g; }
 function makeSeed(){ const g=new THREE.Group(); mesh(new THREE.SphereGeometry(.45,14,10),new THREE.MeshBasicMaterial({color:col('#fff3c4')}),0,.9,0,g); const sp=glowSprite(TEX.warm,4,.5); sp.position.y=.9; g.add(sp); g.userData.glow=sp; return g; }
+function makeWinch(){ const g=new THREE.Group(); mesh(new THREE.BoxGeometry(1.4,.3,1),toon('#6e5240'),0,.15,0,g); for(const x of [-.55,.55]) mesh(new THREE.BoxGeometry(.18,1.3,.18),toon('#6e5240'),x,.8,0,g); const drum=mesh(new THREE.CylinderGeometry(.35,.35,1,10),toon('#b98a4e'),0,1.2,0,g); drum.rotation.z=Math.PI/2; const wh=mesh(new THREE.TorusGeometry(.38,.06,6,14),toon('#8a8f98'),.7,1.2,0,g); wh.rotation.y=Math.PI/2; const sp=glowSprite(TEX.warm,2,.5); sp.position.y=1.6; g.add(sp); g.userData={wheel:wh,drum,glow:sp}; return g; }
+function makeBoulders(){ const g=new THREE.Group(); for(let i=0;i<4;i++){ const r=mesh(new THREE.DodecahedronGeometry(1.1+Math.random()*.6,0),flat(['#9a6e5c','#b07c5e','#8a6a52'][i%3]),rand(-.6,.6),.9+i*.3,rand(-.6,.6),g); r.rotation.set(rand(0,3),rand(0,3),0); } return g; }
 
-// ---- chapters 1-3 (one run) ----
+// ---- blockers: things that close behind her ----
+function s1Block(a,b,t,offs,r){ const [cx,cz]=S1PATH(a,b,t); const A=ZB[a],B2=ZB[b], L=Math.hypot(B2.x-A.x,B2.z-A.z), px=-(B2.z-A.z)/L, pz=(B2.x-A.x)/L; const out=[];
+  for(const o of offs){ const x=cx+px*o, z=cz+pz*o; const rk={x,z,r:r||2.3,top:groundH(x,z)+6,s1:1}; world.rocks.push(rk); M.blocks.push(rk); out.push(rk); const m=makeBoulders(); m.position.set(x,groundH(x,z),z); s1Obj(m); rk.m=m; } return out; }
+function s1Unblock(list){ for(const rk of list){ world.rocks=world.rocks.filter(k=>k!==rk); if(rk.m){ world.scene.remove(rk.m); } } }
+function s1Kitties(n){ // rebuild the kitty team with n kitties (story mode keeps the rest at camp)
+  for(const k of team) world.scene.remove(k.g);
+  team=S.kitties.slice(0,n).map((id,i)=>{ const c=makeCat(KITTIES[id].c); addCape(c); c.cape.visible=S.capeOn&&S.kittyCape; c.g.scale.setScalar(1.15); world.scene.add(c.g); return Object.assign(c,{id,x:P.x-1-i,z:P.z+1.5,ang:0,t:Math.random()*5,mode:'follow',cd:2+i,tx:0,tz:0}); }); }
+
+// ---- chapters 1-3 (one run, one way) ----
 function s1Add(o){ M.addI(o); return inter[inter.length-1]; }
 function s1Obj(o){ world.scene.add(o); M.objs.push(o); return o; }
+function s1Quiet(){ try{ calloutQ.length=0; calloutT=0; $('callout').classList.remove('on','story'); }catch(e){} }
+function s1Step(s,text){ s1Quiet(); setMStep(s); M.cue=1.2; SND.chime(); if(dfly&&dfly.g) for(let i=0;i<8;i++) puff(dfly.g.position.x,dfly.g.position.y,dfly.g.position.z,TEX.teal,.35,rand(-2,2),rand(-1,2),rand(-2,2),.7,0); if(text) setTimeout(()=>callout(text,4.5),400); }
+function s1Vine(a,b){ return (world.vines||[]).find(v=>v.p&&((v.p.a===a&&v.p.b===b)||(v.p.a===b&&v.p.b===a))); }
+function s1NestVine(){ return s1Vine('creek','nest'); }
 function s1Start(addI){ const st=SST(); const ch=Math.min(3,st.ch||1);
-  M={story:1,ch,step:'',t0:hunt.t,stepT:0,addI,objs:[],flies:[],lights:[],rocks:[],stones:st.stones||0,light:0,cp:[0,8],stoneP:[],got:{}};
+  M={story:1,ch,step:'',t0:hunt.t,stepT:0,addI,objs:[],flies:[],lights:[],rocks:[],blocks:[],stones:ch>=3?2:0,light:0,cp:[0,8],got:{},cue:0,quip:{}};
   brute.root.visible=false; B.x=900; B.z=900; B.state='roam';
-  hunt.rain=false; hunt.twist=null; hunt.night=false; setSky(false,ch>=2); SND.setMood('explore');
-  const nv=s1NestVine(); if(nv&&!S.gear.sungate) nv.need='sungate';
-  // the carved sun gate at the arches is always there
-  M.gate=s1Add({kind:'m-s1gate',x:S1.gate[0],z:S1.gate[1],r:3,act:'Look',build:makeSunGate});
-  setTimeout(()=>{ M.gate.m&&(M.gate.m.rotation.y=Math.atan2(0-S1.gate[0],0-S1.gate[1])); for(let i=0;i<3;i++) M.gate.m.userData.slots[i].visible=false; },0);
+  hunt.rain=false; hunt.twist=null; hunt.night=false; setSky(false,true); SND.setMood('explore');
+  s1Kitties(ch>=2?Math.max(1,st.kits||1):0);
+  const nv=s1NestVine(); if(nv) nv.need='sungate';
+  const av=s1Vine('arches','creek'); if(av) av.need=ch>=2?null:'winch';
+  if(ch>=2){ S.gear.gloves=1; } if(ch>=3){ S.gear.rope=1; }
+  // always sealed in the story: the rockslide shortcut and the meadow shortcut
+  s1Block('trail','creek',.45,[-4.2,-1.4,1.4,4.2],2.4); s1Block('meadow','ledge',.5,[-2.6,0,2.6]);
+  // the carved-sun gate seals the path from the ledge to the nest
+  const [gx,gz]=S1PATH('ledge','nest',.2); M.gateP=[gx,gz]; M.gate=s1Add({kind:'m-s1gate',x:gx,z:gz,r:3.4,act:'Look at the carved sun',build:makeSunGate}); M.gate.m.rotation.y=Math.atan2(ZB.ledge.x-gx,ZB.ledge.z-gz);
+  M.gateBlocks=s1Block('ledge','nest',.235,[-3,0,3],2); M.gateBlocks.forEach(k=>{ k.m.visible=false; });
+  if(ch>=2) s1Block('arches','creek',.64,[-2.8,0,2.8]);
+  if(ch>=3) s1Block('creek','ledge',.66,[-2.6,0,2.6]);
+  const start=ch===1?[0,8]:ch===2?S1PATH('arches','creek',.74):S1PATH('creek','ledge',.62); P.x=start[0]; P.z=start[1]; P.y=null; team.forEach((k,i)=>{ k.x=P.x-1+i; k.z=P.z+1.5; });
   s1Chapter(ch,true); }
-function s1Chapter(ch,first){ const st=SST(); M.ch=ch; st.ch=Math.max(st.ch||1,ch); save(); s1Title(ch,S1N[ch]);
-  if(ch===1){ M.cp=[0,8]; s1Add({kind:'m-s1note',x:S1.note[0],z:S1.note[1],r:2.4,act:'Read',build:makeNote}); setMStep('note');
-    setTimeout(()=>{ say('It’s so quiet. Even the birds are asleep.',3); },3600); setTimeout(()=>callout('Something is pinned to the {p:trail sign}. Go read it.',4),5200); }
-  if(ch===2){ setSky(false,true); M.cp=[22,-14]; s1MeadowSetup(); setMStep('meadow'); SND.setMood('tense');
-    setTimeout(()=>{ say('Fog. In the middle of the day?',2.6); callout('The fog came in fast. Head for the {p:Poppy Meadow}. Something is standing out there.',5); },3600); }
-  if(ch===3){ setSky(false,true); M.cp=[-16,-38]; s1FliesSetup(); setMStep('flies'); SND.setMood('explore');
-    setTimeout(()=>callout('The last {i:sun stone} is in the grotto {p:Behind the Falls}, and it’s pitch dark in there. Catch {s:5 fireflies} at {p:Kitty Creek} for light.',6),3600); }
-  if(!first) updateHUD(); }
-function s1NestVine(){ return (world.vines||[]).find(v=>v.p&&((v.p.a==='creek'&&v.p.b==='nest')||(v.p.a==='nest'&&v.p.b==='creek'))); }
-function s1MeadowSetup(){
-  // fireflies over the meadow go dark one by one
-  for(let i=0;i<9;i++){ const x=ZB.meadow.x+rand(-12,12), z=ZB.meadow.z+rand(-10,10); const s=glowSprite(TEX.firefly,1,.9); s.position.set(x,groundH(x,z)+1.2,z); s1Obj(s); M.flies.push({s,dark:3+i*1.6,x,z,ph:rand(0,6),deco:1}); }
-  const h=makeHushed(); const [hx,hz]=S1.hushed; h.position.set(hx,groundH(hx,hz),hz); h.rotation.y=Math.atan2(0-hx,0-hz); s1Obj(h); M.hushed={g:h,a:1,gone:false}; }
-function s1PondSetup(){ const [ax,az]=S1.pondA, [bx,bz]=S1.pondB, P0=ZB.pond; const wy=CH(P0.x+9,P0.z)+.35; M.wy=wy;
-  const w=new THREE.Mesh(new THREE.CircleGeometry(7.6,36),new THREE.MeshStandardMaterial({color:col('#7fb8c8'),transparent:true,opacity:.82,roughness:.1,metalness:.15})); w.rotation.x=-Math.PI/2; w.position.set(P0.x,wy,P0.z); s1Obj(w);
-  M.water={x:P0.x,z:P0.z,r:7.4,y:wy}; (world.water||(world.water=[])).push(M.water);
-  M.plats=[]; for(const t of [.2,.4,.6,.8]){ const x=lerp(ax,bx,t)+(t===.4||t===.8?1.1:-.8), z=lerp(az,bz,t); const m=mesh(new THREE.CylinderGeometry(.95,1.05,.7,9),flat('#9a948a'),x,wy,z); s1Obj(m); const p={x,z,r:1.05,top:wy+.38,base:wy+.38,m,t:0,sink:1}; world.plats.push(p); M.plats.push(p); }
-  const isl=mesh(new THREE.CylinderGeometry(1.9,2.1,.8,10),flat('#6f8a5a'),bx,wy,bz); s1Obj(isl); for(let i=0;i<7;i++){ const r=mesh(new THREE.CylinderGeometry(.04,.05,1.4,4),toon('#5a7a3a'),bx+rand(-1.5,1.5),wy+1,bz+rand(-1.5,1.5)); s1Obj(r); }
-  const ip={x:bx,z:bz,r:2,top:wy+.42}; world.plats.push(ip); M.plats.push(ip);
-  M.stone2=s1Add({kind:'m-s1stone',n:2,x:bx,z:bz,yy:wy+.42,r:2,act:'Take',build:makeSunStone});
-  // the dragonfly hovers over the next stone
-  M.cp=[ax+3,az+1]; }
-function s1FliesSetup(){ M.flies=[]; for(let i=0;i<5;i++){ const s=glowSprite(TEX.firefly,1.1,.95); const x=S1.flies[0]+rand(-7,7), z=S1.flies[1]+rand(-6,6); s.position.set(x,groundH(x,z)+1,z); s1Obj(s); M.flies.push({s,x,z,vx:0,vz:0,ph:rand(0,6),caught:false}); } }
-function s1GrottoSetup(){ if(M.boss) return; const [x,z]=S1.stone3; M.stone3=s1Add({kind:'m-s1stone',n:3,x,z,r:2,act:'Take',build:makeSunStone}); M.stone3.locked=1;
-  const b=addMob('crab',x+1.5,z+1.8); b.hp=b.maxhp=b.hp*4.5; b.o.g.scale.setScalar(1.8); b.T=Object.assign({},b.T,{dmg:b.T.dmg*1.5,name:'Grotto Crab'}); b.boss=1; M.boss=b; }
+function s1Chapter(ch,first){ s1Quiet(); const st=SST(); M.ch=ch; st.ch=Math.max(st.ch||1,ch); save(); s1Title(ch,S1N[ch]); updateHUD();
+  if(ch===1){ M.cp=[0,8]; M.noteI=s1Add({kind:'m-s1note',x:S1.note[0],z:S1.note[1],r:2.4,act:'Read the note',build:makeNote}); s1Step('note');
+    setTimeout(()=>say('It’s so quiet. Even the birds are asleep.',3),3800); setTimeout(()=>callout('You’re on your own out here. Something is pinned to the {p:trail sign}.',4.5),5400); }
+  if(ch===2){ M.cp=S1PATH('arches','creek',.74); s1PondSetup(); s1Step('pond'); SND.setMood('tense');
+    setTimeout(()=>{ say('The fog’s thicker up here.',2.4); callout('A sun stone glints on a little island in {p:Dragonfly Pond}, below the creek. Follow the {n:dragonfly}.',5); },4200); }
+  if(ch===3){ M.cp=S1PATH('creek','ledge',.62); s1Step('climbL'); SND.setMood('explore');
+    setTimeout(()=>callout('The frost trail goes up the cliff to {p:Moonview Ledge}. Climb.',4.5),4200); } }
+// ch1: the scared kitty in the brambles
+function s1KittySetup(){ const [cx,cz]=S1.kitty, bm=[flat('#6e5230'),flat('#8a6a3c'),flat('#5a7a3a')]; const wall={hp:4,alive:true,parts:[],x:cx,z:cz,mission:true,s1:1};
+  for(let i=0;i<7;i++){ const a=i/7*6.28, x=cx+Math.cos(a)*1.9, z=cz+Math.sin(a)*1.9, g=new THREE.Group(); g.position.set(x,groundH(x,z),z); for(let k=0;k<5;k++){ const t=mesh(new THREE.TorusGeometry(.45+Math.random()*.4,.08,4,10),bm[k%3],rand(-.2,.2),.45+k*.25,rand(-.2,.2),g); t.rotation.set(rand(0,3),rand(0,3),rand(0,3)); } world.scene.add(g); M.objs.push(g); wall.parts.push({x,z,r:1.1,g}); }
+  (world.brambles||(world.brambles=[])).push(wall); M.bramble=wall;
+  const id=S.kitties[0]||'ginger'; const c=makeCat(KITTIES[id].c); c.g.position.set(cx,groundH(cx,cz),cz); c.g.scale.setScalar(1.15); s1Obj(c.g); M.kcat=c; }
+function s1PondSetup(){ const C=ZB.pond, wy=CH(C.x+10,C.z)+.35; M.wy=wy; const R=8.8;
+  const w=new THREE.Mesh(new THREE.CircleGeometry(R+.3,40),new THREE.MeshStandardMaterial({color:col('#6fa8bc'),transparent:true,opacity:.86,roughness:.1,metalness:.15})); w.rotation.x=-Math.PI/2; w.position.set(C.x,wy,C.z); s1Obj(w);
+  M.water={x:C.x,z:C.z,r:R,y:wy}; (world.water||(world.water=[])).push(M.water);
+  const ent=S1PATH('creek','pond',.9); const dx=ent[0]-C.x, dz=ent[1]-C.z, dl=Math.hypot(dx,dz), ux=dx/dl, uz=dz/dl; M.pondDir=[ux,uz];
+  M.plats=[]; [7.2,4.7,2.2,-.3].forEach((d,i)=>{ const o=(i%2?1:-1)*.6, x=C.x+ux*d-uz*o, z=C.z+uz*d+ux*o; const m=mesh(new THREE.CylinderGeometry(.95,1.05,.7,9),flat('#9a948a'),x,wy,z); s1Obj(m); const p={x,z,r:1.05,top:wy+.38,base:wy+.38,m,t:0,sink:1}; world.plats.push(p); M.plats.push(p); });
+  const ix=C.x-ux*3.4, iz=C.z-uz*3.4; const isl=mesh(new THREE.CylinderGeometry(1.7,1.9,.8,10),flat('#6f8a5a'),ix,wy,iz); s1Obj(isl); for(let i=0;i<7;i++){ s1Obj(mesh(new THREE.CylinderGeometry(.04,.05,1.4,4),toon('#5a7a3a'),ix+rand(-1.3,1.3),wy+1,iz+rand(-1.3,1.3))); }
+  const ip={x:ix,z:iz,r:1.8,top:wy+.42}; world.plats.push(ip); M.plats.push(ip); M.island=[ix,iz];
+  M.shore=[C.x+ux*(R+1.6),C.z+uz*(R+1.6)];
+  M.stoneA=s1Add({kind:'m-s1stone',n:1,x:ix,z:iz,yy:wy+.42,r:2,act:'Take the sun stone',build:makeSunStone}); }
+function s1FliesSetup(){ M.flies.forEach(f=>f.s&&world.scene.remove(f.s)); M.flies=[]; for(let i=0;i<5;i++){ const s=glowSprite(TEX.firefly,1.1,.95); const x=S1.flies[0]+rand(-6,6), z=S1.flies[1]+rand(-5,5); s.position.set(x,groundH(x,z)+1,z); s1Obj(s); M.flies.push({s,x,z,vx:0,vz:0,ph:rand(0,6),caught:false}); } }
+function s1GrottoSetup(){ if(M.boss) return; const x=ZB.grotto.x-1, z=ZB.grotto.z-1.5;
+  M.stoneB=s1Add({kind:'m-s1stone',n:2,x,z,r:2,act:'Take both stones',build:()=>{ const g=new THREE.Group(); const a=makeSunStone(), b=makeSunStone(); a.position.x=-.5; b.position.x=.5; g.add(a,b); g.userData.glow=a.userData.glow; return g; }}); M.stoneB.locked=1;
+  const b=addMob('crab',x+1.6,z+1.6); b.hp=b.maxhp=b.hp*6; b.o.g.scale.setScalar(1.9); b.T=Object.assign({},b.T,{dmg:b.T.dmg*1.8,spd:b.T.spd*1.2,name:'Grotto Crab'}); b.boss=1; M.boss=b; }
 function s1Interact(it){ const st=SST();
-  if(it.kind==='m-s1note'){ it.done=true; seq([
-      ['fox','A note on the trail sign','In R’s handwriting','“The creek rose last night. Take the high trail to the arches, and don’t stop at the water. —R”'],
-      ['fox','You','Little Fox','The creek rose last night…? Pip just said that this morning.'],
-      ['fox','You','Little Fox','So whoever R is, he wrote this today.']],[{t:'Go to the arches',fn:closeSheet}],['Next: the {p:Sandstone Arches}']);
-    s1Case('R’s note: “The creek rose last night.” Written today?'); M.cp=[-30,-4];
-    M.glovesI=s1Add({kind:'m-s1gloves',x:S1.gloves[0],z:S1.gloves[1],r:2.4,act:'Take',build:()=>{ const g=gearModel('gloves'); const n=makeNote(); n.position.set(1,0,0); n.scale.setScalar(.7); g.add(n); return g; }}); setMStep('gloves'); return; }
-  if(it.kind==='m-s1gloves'){ it.done=true; fadeOut(it); S.gear.gloves=1; save(); SND.fanfare(); floatTxt('Got: Climbing gloves');
-    seq([['fox','A note, tied to the gloves','—R','“You’ll need these. The rocks are sharper than they look.”'],['fox','You','Little Fox','He knew I’d come here. How did he know?']],[{t:'Okay',fn:()=>{ closeSheet(); callout('Behind the arches there’s a {p:carved stone} with a sun on it. Go look.',4); }}],['Got: {i:Climbing gloves}','You can climb slick rock now']); setMStep('gate'); return; }
+  if(it.kind==='m-s1note'){ it.done=true; const t='“The creek rose last night. Take the high trail to the arches, and don’t stop at the water. —R”'; st.notes.push(t); save();
+    s1Close(it.x,it.z,1.5,t,'A note on the trail sign',()=>{ s1Got('note','R’s first note','“The creek rose last night.” Pip said that this morning. So R wrote this today.'); setTimeout(()=>{ say('He wrote this today. He’s close.',2.6); s1KittySetup(); s1Step('kitty','Something is crying in the brambles on the way to the arches.'); },2500); }); return; }
+  if(it.kind==='m-s1kitty'){ it.done=true; st.kits=1; save(); if(M.kcat) world.scene.remove(M.kcat.g); s1Kitties(1); SND.meow();
+    s1Close(it.x,it.z,.5,'A little kitty, shaking. It climbs right onto your shoulder and won’t let go.','',()=>{ s1Got('kitty',KITTIES[S.kitties[0]||'ginger'].name,'Your first kitty. It fights the little monsters with you now.'); setTimeout(()=>{ say('Okay. Okay. You can come. Just don’t tell anyone I’m scared too.',3); M.glovesI=s1Add({kind:'m-s1gloves',x:S1.gloves[0],z:S1.gloves[1],r:2.4,act:'Take the gloves',build:()=>{ const g=gearModel('gloves'); const n=makeNote(); n.position.set(1,0,0); n.scale.setScalar(.7); g.add(n); return g; }}); s1Step('gloves','Something is waiting under the {p:Sandstone Arches}.'); },2500); }); return; }
+  if(it.kind==='m-s1gloves'){ it.done=true; fadeOut(it); S.gear.gloves=1; const t='“You’ll need these. The rocks are sharper than they look. —R”'; st.notes.push(t); save();
+    s1Close(it.x,it.z,.5,t,'A note, tied to a pair of gloves',()=>{ s1Got('gloves','Climbing gloves','Slick rock is no problem now.'); setTimeout(()=>{ say('He knew I’d come here. How did he know?',2.6); const v=s1Vine('arches','creek'); const wx=v?v.x-v.ux*3+v.uz*2.5:-46, wz=v?v.z-v.uz*3-v.ux*2.5:-26; M.winchI=s1Add({kind:'m-s1winch',x:wx,z:wz,r:2.6,act:'Crank the winch',build:makeWinch}); M.winch={t:0}; s1Step('winch','The cliff up to the creek is too slick. That old {i:winch} could drop a rope… but it will make noise.'); },2500); }); return; }
+  if(it.kind==='m-s1winch'){ if(M.winch.done) return; it.done=false; M.crank={it,x:P.x,z:P.z}; if(!M.winch.started){ M.winch.started=1; M.waveT=2; SND.setMood('urgent'); say('This is going to be loud.',2); callout('The winch screams. Things in the fog heard it. {s:Hold still to crank}, fight when they come.',5); } return; }
   if(it.kind==='m-s1gate'){ it.done=false;
-    if(M.step==='gate'){ s1GateIntro(); return; }
-    if(M.step==='set'){ s1Puzzle(); return; }
-    sheet('fox','The carved sun','Sandstone Arches','<p class="line">'+fmt(M.stones>=3?'All three stones. Time to set them.':'Three empty slots under a carved sun. '+(M.stones?'You have {s:'+M.stones+' of 3} sun stones.':'They need {s:sun stones}.'))+'</p>',[{t:'Okay',fn:closeSheet}]); return; }
-  if(it.kind==='m-s1stone'){ if(it.locked){ say('That crab is guarding it!',2); return; } it.done=true; fadeOut(it); M.stones=Math.max(M.stones,it.n); SND.fanfare(); floatTxt('Sun stone '+it.n+' of 3');
-    if(it.n===1){ say('It’s freezing. In summer.',2.4); s1Case('Frost on the meadow grass, in summer. Where the gray figure stood.'); s1PondSetup(); setMStep('pond'); callout('Sun stone {s:1 of 3}. The {n:dragonfly} wants you to follow it to {p:Dragonfly Pond}.',5); }
-    if(it.n===2){ say('Got it! Now back across.',2); M.shackI=s1Add({kind:'m-s1shack',x:S1.shack[0]+1.9,z:S1.shack[1]+1.4,r:2.4,act:'Look',build:()=>new THREE.Group()}); s1Obj((()=>{ const g=makeShack(); g.position.set(S1.shack[0],groundH(...S1.shack),S1.shack[1]); g.rotation.y=.6; return g; })()); setMStep('shack'); callout('Sun stone {s:2 of 3}. There’s a little {p:shack} by the pond. The door is open.',5); }
-    if(it.n===3){ SND.chime(); say('Three! I have all three!',2.4); M.cp=[-30,-12]; setMStep('set'); callout('All three {i:sun stones}! Take them back to the {p:carved sun} at the arches.',5); }
-    updateHUD(); return; }
-  if(it.kind==='m-s1shack'){ it.done=true; S.gear.rope=1; save(); SND.chime();
-    seq([['fox','You','Little Fox','A cot. A rope coiled by the door. And on the table… a coffee ring. Still wet.'],['fox','You','Little Fox','Someone was just here.'],['fox','You','Little Fox','I’m taking the rope. Sorry, whoever you are.']],[{t:'End of chapter',cls:'gold',fn:()=>{ closeSheet(); s1ChapterDone(2); }}],['Got: {i:Climbing rope}','Clue: a {s:fresh coffee ring}']);
-    s1Case('A coffee ring at the pond shack. Still wet.'); return; } }
-function s1GateIntro(){ const g=M.gate.m; const gx=S1.gate[0], gz=S1.gate[1];
-  playScene(null,()=>{ s1ChapterDone(1); },{title:'The Carved Sun',shots:[
-    {cut:1,cam:{at:()=>[gx+3.5,gz+5.5,groundH(gx,gz)+2.4]},look:{at:()=>[gx,gz,groundH(gx,gz)+1.6]},drift:[-1,0,-.6],move:0,hold:4,text:'A sun, carved into the rock. Three empty slots under it.'},
-    {cut:1,cam:{at:()=>[gx+.6,gz+2.2,groundH(gx,gz)+1.1]},look:{at:()=>[gx,gz,groundH(gx,gz)+.95]},drift:[-1.2,0,0],move:0,hold:4,text:'Something round goes here. Something that holds light.',act(t){ if(g) g.userData.glow.material.opacity=.15+.1*Math.sin(t*3); }},
-    {cut:1,cam:{at:()=>[gx-8,gz+10,groundH(gx,gz)+7]},look:{at:()=>[ZB.meadow.x,ZB.meadow.z,groundH(ZB.meadow.x,ZB.meadow.z)]},drift:[0,1,0],move:0,hold:4,who:'You',text:'Not yet. I don’t even know what I’m looking for.'}]}); }
-function s1ChapterDone(n){ const st=SST(); for(const g of hunt.gained) S.mats[g]=(S.mats[g]||0)+1; hunt.gained=[]; st.ch=Math.max(st.ch,n+1); if(n===2) st.stones=Math.max(st.stones||0,2); save(); SND.fanfare();
-  const next=n+1; sheet('fox','Chapter '+n+' complete',S1N[n],'<p class="line">'+fmt(['','Gloves found. A sealed gate with three empty slots. And a man named R who knows you’re coming.','Two sun stones. A gray figure with no face. And a coffee ring that was still wet.','',''][n])+'</p><div class="keycard"><span>'+fmt('{s:Next:} Chapter '+next+' · '+S1N[next])+'</span><span>'+fmt('What you gathered is safe in your bag.')+'</span></div>',
+    if(M.stones>=3&&M.step==='gate'){ s1Puzzle(); return; }
+    sheet('fox','The carved sun','Moonview Ledge','<p class="line">'+fmt('A carved sun, sealing the path to the {p:Bramble Nest}. Three empty slots. '+(M.stones?'You have {s:'+M.stones+' of 3} sun stones.':'They need {s:sun stones}.'))+'</p>',[{t:'Okay',fn:closeSheet}]); return; }
+  if(it.kind==='m-s1stone'){ if(it.locked){ say('That crab won’t let me near it!',2); return; } it.done=true; fadeOut(it);
+    if(it.n===1){ M.stones=1; s1Got('stone','Sun stone','Round, warm, glowing faintly. It fits a slot somewhere.'); updateHUD(); setTimeout(()=>{ say('Got it! Now back across, fast.',2); s1Step('back','Hop back across the stones to the shore.'); },2400); }
+    if(it.n===2){ M.stones=2; s1Got('stone','Two sun stones','The stolen one, and a second one the crab was hoarding.'); updateHUD(); setTimeout(()=>{ say('Got you back. Both of you.',2); s1ChapterDone(2); },2600); }
+    if(it.n===3){ M.stones=3; s1Got('stone','The third sun stone','It was in the dark, waiting. Three of three.'); updateHUD(); setTimeout(()=>s1Step('gate','All three stones. Back to the {p:carved sun} on the ledge.'),2400); }
+    return; }
+  if(it.kind==='m-s1shack'){ it.done=true; S.gear.rope=1; S.gear.lantern=1; save(); (world.darks||[]).forEach(d=>d.m.visible=false);
+    s1Close(S1.shack[0]+2,S1.shack[1]+.6,.85,'A cot, a rope, an old lantern. And on the table, a coffee ring. Still wet.','',()=>{ s1Clue('A coffee ring at the ledge shack. Still wet.','ring','A wet coffee ring'); setTimeout(()=>{ s1Got('lantern','Old lantern','Dark places aren’t scary with a light.'); setTimeout(()=>{ say('Someone was just here. I’m taking the lantern. Sorry, whoever you are.',3); M.stoneC=s1Add({kind:'m-s1stone',n:3,x:S1.cave[0],z:S1.cave[1],r:2,act:'Take the sun stone',build:makeSunStone}); s1Step('cave','Something glints in the {p:Hidden Hollow}. It’s pitch dark, but you have a lantern now.'); },2500); },2500); }); return; } }
+function s1HushedSteal(){ const [sx,sz]=M.shore, [ux,uz]=M.pondDir; const hx=sx+ux*6-uz*2, hz=sz+uz*6+ux*2; const h=makeHushed(); h.position.set(hx,groundH(hx,hz),hz); h.rotation.y=Math.atan2(P.x-hx,P.z-hz); hushedFade(h,0); s1Obj(h); M.hushed={g:h,x:hx,z:hz};
+  SND.setMood('hush'); SND.whoosh(); setSky(true,true);
+  const c=s1ClearCam(P.x+(P.x-hx)*.35+2,P.z+(P.z-hz)*.35+2,groundH(P.x,P.z)+3,hx,hz,groundH(hx,hz)+3.6), c2=s1ClearCam(hx+Math.sin(h.rotation.y)*3.4,hz+Math.cos(h.rotation.y)*3.4,groundH(hx,hz)+4.2,hx,hz,groundH(hx,hz)+4.4);
+  playScene(null,()=>{ setSky(false,true); M.stones=0; updateHUD(); s1Card('lost','It took your','Sun stone'); s1Case('A gray figure with no face took the sun stone. Frost where it stood.');
+    for(let i=1;i<=9;i++){ const k=i/9, x=lerp(hx,ZB.grotto.x,k), z=lerp(hz,ZB.grotto.z+4,k); const m=new THREE.Mesh(new THREE.CircleGeometry(.5,12),new THREE.MeshBasicMaterial({color:col('#dff3ff'),transparent:true,opacity:.85,depthWrite:false})); m.rotation.x=-Math.PI/2; m.position.set(x,groundH(x,z)+.06,z); s1Obj(m); }
+    setTimeout(()=>{ SND.setMood('tense'); say('It took it! Frost footprints… they go up toward the falls.',3); s1FliesSetup(); s1Step('flies','The frost leads up {p:Behind the Falls}, and it’s pitch dark up there. Catch {s:5 fireflies} for light first.'); M.cp=S1PATH('creek','pond',.4); },2600); },
+    {title:'',shots:[
+      {cut:1,cam:{at:()=>c},look:{at:()=>[hx,hz,groundH(hx,hz)+3.6]},drift:[0,.2,-.4],move:0,hold:3.6,text:'It was standing right behind you the whole time.',act(t){ hushedFade(h,Math.min(1,t*.8)); h.userData.frost.material.opacity=Math.min(.8,t*.5); }},
+      {cut:1,cam:{at:()=>c2},look:{at:()=>[hx,hz,groundH(hx,hz)+4.4]},move:0,hold:3.6,text:'No face. Just a smooth white mask. It holds out one gloved hand…',act(t){ hushedFade(h,1); h.userData.arm.rotation.x=-Math.min(1.4,t*.8); }},
+      {cut:1,cam:{at:()=>c},look:{at:()=>[hx,hz,groundH(hx,hz)+3]},move:0,hold:3.4,text:'…and the sun stone floats out of your bag and into the fog.',act(t){ const k=Math.max(0,1-t*.5); hushedFade(h,k); if(t>.3&&!this._w){ this._w=1; SND.whoosh(); shake=.15; } }}]}); }
+function s1GateIntroSeen(){ const [gx,gz]=M.gateP, y=groundH(gx,gz); const c=s1ClearCam(gx+(ZB.ledge.x-gx)*.35,gz+(ZB.ledge.z-gz)*.35,y+3,gx,gz,y+2.2), c2=s1ClearCam(gx+(ZB.ledge.x-gx)*.12,gz+(ZB.ledge.z-gz)*.12,y+1.4,gx,gz,y+1.2);
+  playScene(null,()=>{ s1Step('shack','There’s a little {p:shack} at the edge of the ledge. The door is open.'); },{title:'The Carved Sun',shots:[
+    {cut:1,cam:{at:()=>c},look:{at:()=>[gx,gz,y+2.4]},drift:[0,.2,-.5],move:0,hold:4,text:'A wall of rock seals the path to the nest. A sun is carved into it, with three empty slots.'},
+    {cut:1,cam:{at:()=>c2},look:{at:()=>[gx,gz,y+1.2]},move:0,hold:3.6,who:'You',text:'Sun stones. I have two. Where’s the third?',act(t){ const g=M.gate.m; g.userData.glow.material.opacity=.15+.1*Math.sin(t*3); }}]}); }
+function s1ChapterDone(n){ const st=SST(); for(const g of hunt.gained) S.mats[g]=(S.mats[g]||0)+1; hunt.gained=[]; st.ch=Math.max(st.ch,n+1); save(); SND.fanfare(); SND.setMood('camp');
+  const next=n+1; sheet('fox','Chapter '+n+' complete',S1N[n],'<p class="line" style="font-style:italic">'+fmt(S1Q[n])+'</p><div class="keycard"><span>'+fmt('{s:Next:} Chapter '+next+' · '+S1N[next])+'</span><span>'+fmt('What you gathered is safe in your bag.')+'</span></div>',
     [{t:'Back to camp',cls:'alt',fn:()=>{ closeSheet(); hunt.done=true; goCamp(); }},{t:'Keep going',cls:'gold',fn:()=>{ closeSheet(); s1Chapter(next); }}]); }
 function s1Puzzle(){ const g=M.gate.m; g.userData.slots.forEach(s=>s.visible=true); let rot=M.rot||(M.rot=[1+Math.floor(Math.random()*3),2,1+Math.floor(Math.random()*3)]);
   const draw=()=>{ const el=document.getElementById('s1st'); if(!el) return; el.innerHTML=rot.map((r,i)=>'<button data-i="'+i+'" aria-label="Turn stone '+(i+1)+'"><svg width="64" height="64" viewBox="0 0 64 64" style="transform:rotate('+(r*90)+'deg)"><circle cx="32" cy="32" r="28" fill="#e8c98a" stroke="#7a5a40" stroke-width="3"/><path d="M32 6 L41 28 L23 28 Z" fill="#f2a640"/><circle cx="32" cy="36" r="5" fill="#7a5a40"/></svg></button>').join('');
     el.querySelectorAll('button').forEach(b=>b.onclick=()=>{ const i=+b.dataset.i; rot[i]=(rot[i]+1)%4; SND.grind(); draw(); if(rot.every(r=>r===0)){ setTimeout(()=>{ closeSheet(); s1GateOpen(); },500); } }); };
-  sheet('fox','The carved sun','Sandstone Arches','<p class="line">'+fmt('The stones click into the slots. Each one has a little {s:gold notch}. Turn every notch toward the {s:carved sun} above.')+'</p><div style="text-align:center;font-size:34px;line-height:1;color:#d98a2b">☀</div><div class="s1stones" id="s1st"></div>',[{t:'Step back',cls:'alt',fn:closeSheet}]); draw(); }
-function s1GateOpen(){ const g=M.gate.m, gx=S1.gate[0], gz=S1.gate[1], nv=s1NestVine(); S.gear.sungate=1; if(nv) nv.need='gloves'; const st=SST(); st.stones=3; st.ch=4; for(const q of hunt.gained) S.mats[q]=(S.mats[q]||0)+1; hunt.gained=[]; save();
-  const beam=new THREE.Mesh(new THREE.CylinderGeometry(.5,.5,60,10,1,true),new THREE.MeshBasicMaterial({color:col('#fff3c4'),transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide}));
-  const y=groundH(gx,gz)+2.5; beam.position.set(gx+26,y+3,gz+8); beam.lookAt(gx,y,gz); beam.rotateX(Math.PI/2); s1Obj(beam);
-  const vx=nv?nv.x:ZB.creek.x, vz=nv?nv.z:ZB.creek.z-14;
-  playScene(null,()=>{ seq([['juniper','Old Juniper','On the radio','…little one? The whole canyon just lit up. How did you know to do that?'],['fox','You','Little Fox','R told me.'],['juniper','Old Juniper','On the radio','…'],['juniper','Old Juniper','On the radio','Be careful up there.']],[{t:'Chapter 4: The Nest',cls:'gold',fn:()=>{ closeSheet(); hunt.done=true; startHunt('s1nest'); }},{t:'Back to camp',cls:'alt',fn:()=>{ closeSheet(); hunt.done=true; goCamp(); }}],['Chapter 3 complete','The way to the {p:Bramble Nest} is open']); s1Case('Juniper went quiet when I said R’s name.'); },
-    {title:'The Arch Gate',shots:[
-      {cut:1,cam:{at:()=>[gx+4,gz+6,groundH(gx,gz)+2]},look:{at:()=>[gx,gz,groundH(gx,gz)+1.4]},drift:[-.6,0,-.4],move:0,hold:3.4,text:'The last stone turns. Click.',act(t){ if(t>.6&&!this._c){ this._c=1; SND.clunk(); shake=.15; } }},
-      {cut:1,cam:{at:()=>[gx+14,gz+18,groundH(gx,gz)+9]},look:{at:()=>[gx,gz,groundH(gx,gz)+2]},drift:[0,1,-1],move:0,hold:4.6,text:'Light pours through every arch at once.',act(t){ beam.material.opacity=Math.min(.55,t*.4); if(g){ g.userData.glow.material.opacity=Math.min(1,t*.5); g.userData.sun.material.emissive.setRGB(Math.min(1,t*.5),Math.min(.7,t*.35),.1); } if(t>.8&&!this._f){ this._f=1; SND.fanfare(); SND.hum(3); } }},
-      {cut:1,cam:{at:()=>[vx+8,vz+9,groundH(vx,vz)+6]},look:{at:()=>[vx,vz,groundH(vx,vz)+5]},drift:[0,.5,0],move:0,hold:4.2,text:'Up the creek, the cliff splits open.',act(t){ if(t>.5&&!this._r){ this._r=1; SND.rumble(); SND.crash(); shake=.5; } if(t>.5&&Math.random()<.5) dust(vx+rand(-2,2),vz+rand(-2,2),3,4); }}]}); }
+  sheet('fox','The carved sun','Moonview Ledge','<p class="line">'+fmt('The stones click into the slots. Each has a little {s:gold notch}. Turn every notch toward the {s:carved sun} above.')+'</p><div style="text-align:center;font-size:34px;line-height:1;color:#d98a2b">☀</div><div class="s1stones" id="s1st"></div>',[{t:'Step back',cls:'alt',fn:closeSheet}]); draw(); }
+function s1GateOpen(){ const g=M.gate.m, [gx,gz]=M.gateP, y=groundH(gx,gz); const st=SST(); st.stones=3; for(const q of hunt.gained) S.mats[q]=(S.mats[q]||0)+1; hunt.gained=[]; save();
+  const c=s1ClearCam(gx+(ZB.ledge.x-gx)*.4+3,gz+(ZB.ledge.z-gz)*.4,y+4,gx,gz,y+2.2), c3=s1ClearCam(gx-6,gz+8,y+7,gx,gz,y);
+  playScene(null,()=>{ M.gateOpen={t:0,need:22}; s1Step('hold'); SND.setMood('urgent'); M.waveT=1.5; callout('The gate is grinding open, slowly, and the fog is pouring in. {s:Hold the ledge} until it opens!',5); say('Come on, come on, come on…',2); },
+    {title:'The Carved Sun',shots:[
+      {cut:1,cam:{at:()=>c},look:{at:()=>[gx,gz,y+2.4]},move:0,hold:3.4,text:'The last stone turns. Click.',act(t){ if(t>.6&&!this._c){ this._c=1; SND.clunk(); shake=.15; } }},
+      {cut:1,cam:{at:()=>c},look:{at:()=>[gx,gz,y+3]},drift:[0,.6,-.6],move:0,hold:4,text:'The carved sun lights up from the inside…',act(t){ g.userData.glow.material.opacity=Math.min(1,t*.5); g.userData.sun.material.emissive.setRGB(Math.min(1,t*.5),Math.min(.7,t*.35),.1); if(t>.8&&!this._f){ this._f=1; SND.hum(3); } }},
+      {cut:1,cam:{at:()=>c3},look:{at:()=>[gx,gz,y+1]},move:0,hold:3.6,text:'…and the whole wall starts to sink into the ground. Slowly. Too slowly.',act(t){ if(t>.4&&!this._r){ this._r=1; SND.rumble(); SND.grind(); shake=.3; } if(Math.random()<.4) dust(gx+rand(-3,3),gz+rand(-1,1),2,3); }}]}); }
+function s1GateDone(){ const g=M.gate.m; M.gateOpen=null; s1Unblock(M.gateBlocks); g.visible=false; M.gate.done=true; dust(M.gateP[0],M.gateP[1],18,5); SND.crash(); SND.fanfare(); shake=.4; SND.setMood('tense');
+  mobs.forEach(m=>{ if(m.s1){ m.state='gone'; m.o.g.visible=false; m.tg.visible=false; } });
+  seq([['juniper','Old Juniper','On the radio','…little one? The whole canyon just lit up. How did you know to do that?'],['fox','You','Little Fox','R told me.'],['juniper','Old Juniper','On the radio','…'],['juniper','Old Juniper','On the radio','Be careful up there. And don’t stop. The fog’s right behind you.']],
+    [{t:'Into the nest',cls:'gold',fn:()=>{ closeSheet(); const st=SST(); st.ch=4; save(); s1Case('Juniper went quiet when I said R’s name.'); hunt.done=true; startHunt('s1nest'); }}]); }
 function s1Target(){ const s=M.step, wob={x:P.x+Math.sin(T0)*3,z:P.z-3};
-  if(s==='note') return guideTo(...S1.note); if(s==='gloves') return guideTo(...S1.gloves); if(s==='gate'||s==='set') return guideTo(...S1.gate);
-  if(s==='meadow'||s==='stone1') return guideTo(...S1.hushed);
-  if(s==='pond'){ if(zoneAt(P.x,P.z).id!=='pond') return guideTo(...S1.pondA); const ps=(M.plats||[]).filter(p=>p.sink); let best=null; for(const p of ps){ if(P.plat===p) continue; if(!best||Math.hypot(p.x-S1.pondB[0],p.z-S1.pondB[1])>Math.hypot(P.x-S1.pondB[0],P.z-S1.pondB[1])){} } const ahead=ps.find(p=>Math.hypot(p.x-S1.pondB[0],p.z-S1.pondB[1])<Math.hypot(P.x-S1.pondB[0],P.z-S1.pondB[1])-1); return ahead?{x:ahead.x,z:ahead.z}:{x:S1.pondB[0],z:S1.pondB[1]}; }
-  if(s==='shack') return guideTo(S1.shack[0]+1.9,S1.shack[1]+1.4);
+  { const near={kitty:S1.kitty,kittyFree:S1.kitty,flies:S1.flies,cave:S1.cave,shack:S1.shack}[s]; if(near&&Math.hypot(P.x-near[0],P.z-near[1])<16) return wob; } // close enough: she finds it herself
+  if(s==='note') return guideTo(...S1.note); if(s==='kitty'||s==='kittyFree') return guideTo(...S1.kitty); if(s==='gloves') return guideTo(...S1.gloves); if(s==='winch'&&M.winchI) return guideTo(M.winchI.x,M.winchI.z);
+  if(s==='climb'){ const v=s1Vine('arches','creek'); return v?guideTo(v.x,v.z):guideTo(ZB.creek.x,ZB.creek.z); }
+  if(s==='pond'){ if(Math.hypot(P.x-ZB.pond.x,P.z-ZB.pond.z)>ZB.pond.r+2) return guideTo(...M.shore); const ahead=(M.plats||[]).filter(p=>p.sink).find(p=>Math.hypot(p.x-M.island[0],p.z-M.island[1])<Math.hypot(P.x-M.island[0],P.z-M.island[1])-1); return ahead?{x:ahead.x,z:ahead.z}:{x:M.island[0],z:M.island[1]}; }
+  if(s==='back'){ const ahead=(M.plats||[]).filter(p=>p.sink).find(p=>Math.hypot(p.x-M.shore[0],p.z-M.shore[1])<Math.hypot(P.x-M.shore[0],P.z-M.shore[1])-1); return ahead?{x:ahead.x,z:ahead.z}:{x:M.shore[0],z:M.shore[1]}; }
   if(s==='flies'){ let best=null,bd=1e9; for(const f of M.flies) if(!f.caught){ const d=Math.hypot(f.x-P.x,f.z-P.z); if(d<bd){ bd=d; best=f; } } return best?guideTo(best.x,best.z):wob; }
-  if(s==='grotto') return guideTo(...S1.stone3);
-  return wob; }
+  if(s==='grotto') return guideTo(ZB.grotto.x,ZB.grotto.z);
+  if(s==='climbL') return guideTo(ZB.ledge.x,ZB.ledge.z); if(s==='shack') return guideTo(S1.shack[0]+2,S1.shack[1]+1.5); if(s==='cave') return guideTo(...S1.cave);
+  if(s==='gate'||s==='hold') return guideTo(...M.gateP); return wob; }
 function s1Objective(){ const s=M.step;
-  return {note:'Read the note on the {p:trail sign}',gloves:'Go to the {p:Sandstone Arches}',gate:'Look at the {p:carved sun} behind the arches',meadow:'Something is standing in the {p:Poppy Meadow}',stone1:'Take the {i:sun stone}',pond:'Hop the stones to the reeds. They {s:sink}, so keep moving',shack:'Look inside the {p:pond shack}',
-    flies:'Catch {s:fireflies} at the creek ('+M.flies.filter(f=>f.caught).length+'/5)',grotto:M.light>0?'Climb into the grotto {p:Behind the Falls}':'Too dark. Catch more {s:fireflies}',set:'Set the stones in the {p:carved sun}'}[s]||''; }
+  return {note:'Read the note on the {p:trail sign}',kitty:'Something is crying in the brambles. {s:Smash them}',kittyFree:'Pick up the kitty',gloves:'Go to the {p:Sandstone Arches}',winch:M.crank?'Hold still and crank. Fight when they come':'Crank the {i:winch} by the cliff',climb:'Climb the rope up to {p:Kitty Creek}',
+    pond:'Hop the stones to the island. They {s:sink}, so keep moving',back:'Hop back to shore',flies:'Catch {s:fireflies} by the falls ('+M.flies.filter(f=>f.caught).length+'/5)',grotto:M.light>0?'Climb into the grotto {p:Behind the Falls}':'Too dark. Catch more {s:fireflies}',
+    climbL:'Climb to {p:Moonview Ledge}',shack:'Look inside the {p:shack}',cave:'Find the glint in the {p:Hidden Hollow}',gate:'Set the stones in the {p:carved sun}',hold:'Hold the ledge until the gate opens'}[s]||''; }
 function s1Meta(){ let m='<span class="chip" style="background:#5b52a8">Story 1 · Ch. '+M.ch+'</span><span class="chip">Sun stones '+M.stones+'/3</span>';
-  if(M.ch===3&&M.step!=='set'){ const c=Math.max(0,Math.ceil(M.light)); m+='<span class="chip" style="background:'+(c&&c<15?'#c9304e':'#2b2752')+'">Light '+(c?c+'s':'out')+'</span>'; }
+  if(M.winch&&M.winch.started&&!M.winch.done) m+='<span class="chip" style="background:#c9604d">Winch '+Math.round(M.winch.t/14*100)+'%</span>';
+  if(M.gateOpen) m+='<span class="chip" style="background:#c9604d">Gate '+Math.round(M.gateOpen.t/M.gateOpen.need*100)+'%</span>';
+  if(M.ch===2&&['grotto','flies'].includes(M.step)&&M.light>0){ const c=Math.ceil(M.light); m+='<span class="chip" style="background:'+(c<15?'#c9304e':'#2b2752')+'">Light '+c+'s</span>'; }
   m+='<span class="chip opt">Tries '+(3-P.faints)+'/3</span>'; return m; }
 function s1Respawn(){ return M.cp||[0,8]; }
-function s1Fail(){ const lost=hunt.gained.splice(0,Math.ceil(hunt.gained.length/2)); SND.sad&&SND.sad(); hunt.done=true;
+function s1Fail(){ const lost=hunt.gained.splice(0,Math.ceil(hunt.gained.length/2)); SND.sad&&SND.sad(); hunt.done=true; s1Dark(0);
   sheet('fox','Three faints','Chapter '+M.ch+' · '+S1N[M.ch],'<p class="line">'+fmt('The kitties dragged you back to the start of the chapter.'+(lost.length?' You dropped {s:'+lost.length+'} thing'+(lost.length>1?'s':'')+' you gathered on the way.':''))+'</p>',[{t:'Back to camp',cls:'alt',fn:()=>{ closeSheet(); goCamp(); }},{t:'Try again',cls:'gold',fn:()=>{ closeSheet(); startHunt('story1'); }}]); }
+function s1Wave(n,near){ for(let i=0;i<n;i++){ const a=rand(0,6.28), x=near[0]+Math.cos(a)*rand(9,12), z=near[1]+Math.sin(a)*rand(9,12); const m=addMob(Math.random()<.3?'crab':'pricklet',x,z); m.s1=1; m.state='chase'; m.hx=near[0]; m.hz=near[1]; for(let k=0;k<4;k++) puff(x,groundH(x,z)+1,z,TEX.white,1.2,rand(-1,1),rand(0,1),rand(-1,1),.8,0); } }
 function s1Tick(dt,T){ if(!M||hunt.done) return; M.stepT+=dt; const s=M.step;
-  // ch2: meadow fireflies go out one by one; the figure
-  for(const f of M.flies) if(f.deco){ f.dark-=dt; f.s.material.opacity=f.dark>0?.6+.3*Math.sin(T*6+f.ph):Math.max(0,f.s.material.opacity-dt*.8); }
-  if(M.hushed&&!M.hushed.gone){ const h=M.hushed, d=Math.hypot(P.x-S1.hushed[0],P.z-S1.hushed[1]); h.g.rotation.y=angLerp(h.g.rotation.y,Math.atan2(P.x-S1.hushed[0],P.z-S1.hushed[1]),dt*1.5);
-    if(d<26&&!h.seen){ h.seen=1; SND.setMood('urgent'); say('…Hello?',2); callout('There’s someone standing in the fog. Tall. Gray. Not moving.',4); }
-    if(d<9){ h.gone=true; h.fade=1; SND.whoosh(); shake=.1; say('It’s gone. It was right there.',2.6); setMStep('stone1'); M.cp=[S1.hushed[0]-8,S1.hushed[1]+6]; SND.setMood('tense');
-      M.stone1=s1Add({kind:'m-s1stone',n:1,x:S1.stone1[0],z:S1.stone1[1],r:2,act:'Take',build:makeSunStone}); } }
-  if(M.hushed&&M.hushed.gone&&M.hushed.fade>0){ const h=M.hushed; h.fade-=dt*.9; hushedFade(h.g,Math.max(0,h.fade)); h.g.userData.frost.material.opacity=.75*(1-Math.max(0,h.fade)); h.g.position.y+=dt*.4; }
-  if(M.hushed&&s==='meadow'){ const d=Math.hypot(P.x-S1.hushed[0],P.z-S1.hushed[1]); if(d<16){ P.hp=Math.max(1,P.hp-dt*3); if(!M.coldSaid){ M.coldSaid=1; say('So cold…',1.8); } } }
+  // the fox talks to herself when she reaches a new place
+  { const z=zoneAt(P.x,P.z); if(z&&!M.quip[z.id]&&Math.hypot(P.x-z.x,P.z-z.z)<z.r&&S1QUIP[z.id]&&M.stepT>2){ M.quip[z.id]=1; say(S1QUIP[z.id],2.6); } }
+  // items glint and chime when she gets close (so she spots them herself)
+  for(const it of inter){ if(it.done||!it.kind.startsWith('m-s1')||!it.m) continue; const d=Math.hypot(P.x-it.x,P.z-it.z); const gl=it.m.userData&&it.m.userData.glow; if(gl) gl.material.opacity=(d<14?.55:.3)+.3*Math.sin(T*4+it.x);
+    if(d<11&&!it.glinted){ it.glinted=1; SND.chime(); for(let i=0;i<10;i++) puff(it.x,groundH(it.x,it.z)+1.2,it.z,TEX.warm,.4,rand(-1.5,1.5),rand(.5,2.5),rand(-1.5,1.5),.9,0); } }
+  // the dragonfly cue: a glow when there's somewhere new to go
+  if(M.cue>0){ M.cue-=dt; if(dfly&&dfly.g&&Math.random()<.5) puff(dfly.g.position.x,dfly.g.position.y,dfly.g.position.z,TEX.teal,.3,rand(-1,1),rand(-.5,1),rand(-1,1),.5,0); }
+  // ch1: kitty in the brambles
+  if(s==='kitty'&&M.bramble&&!M.bramble.alive&&!M.kittyI){ M.kittyI=s1Add({kind:'m-s1kitty',x:S1.kitty[0],z:S1.kitty[1],r:2.4,act:'Pick up the kitty',build:()=>new THREE.Group()}); s1Step('kittyFree'); SND.meow(); say('Oh! Hi. Hi, little one. You’re shaking.',2.6); }
+  if(M.kcat&&!M.kittyI){ M.kcat.g.rotation.z=Math.sin(T*20)*.05; }
+  // ch1: the winch (hold still to crank; waves come out of the fog)
+  if(M.crank){ const c=M.crank, it=c.it, dI=Math.hypot(P.x-it.x,P.z-it.z), moving=Math.hypot(P.x-c.x,P.z-c.z)>.04; c.x=P.x; c.z=P.z;
+    if(dI>4.5){ M.crank=null; mProg(null); }
+    else if(!moving&&P.state==='idle'){ M.winch.t+=dt; mProg(M.winch.t/14); if(it.m){ it.m.userData.wheel.rotation.x-=dt*8; it.m.userData.drum.rotation.x-=dt*4; } c.g=(c.g||0)-dt; if(c.g<=0){ c.g=.22; SND.grind(); } }
+    else mProg(M.winch.t/14);
+    if(M.winch.t>=14){ M.crank=null; mProg(null); M.winch.done=1; it.done=true; const av=s1Vine('arches','creek'); if(av){ av.need=null; (av.ropes||[]).forEach(r=>r.visible=true); } SND.clunk(); SND.fanfare(); SND.setMood('explore'); mobs.forEach(m=>{ if(m.s1&&m.state!=='dead'){ m.state='gone'; m.o.g.visible=false; m.tg.visible=false; } });
+      s1Close(av?av.x:it.x,av?av.z:it.z,3,'The rope drops down the cliff with a thunk. The fog creatures scatter.','',()=>{ say('Ha! We did it. …I did it. You helped.',2.6); s1Step('climb','Climb the rope up to {p:Kitty Creek}.'); }); } }
+  if(M.winch&&M.winch.started&&!M.winch.done){ M.waveT-=dt; if(M.waveT<=0){ M.waveT=6.5; if(mobs.filter(m=>m.s1&&m.state!=='dead'&&m.state!=='gone').length<5){ s1Wave(2,[M.winchI.x,M.winchI.z]); SND.warn(); } } }
+  if(s==='climb'&&Math.hypot(P.x-ZB.creek.x,P.z-ZB.creek.z)<ZB.creek.r&&groundH(P.x,P.z)>6&&!P.climb){ M.step='ch1done'; s1Block('arches','creek',.64,[-2.8,0,2.8]); SND.crash(); shake=.5; say('Whoa! The cliff behind me just came down!',2.6); setTimeout(()=>s1ChapterDone(1),1800); }
   // ch2: sinking stepping stones + falling in
-  if(M.plats) for(const p of M.plats){ if(!p.sink) continue; if(P.plat===p){ p.t+=dt; if(p.t>.7){ p.top=Math.max(M.wy-.7,p.base-(p.t-.7)*1.2); if(p.t<.75) SND.pop(); } } else { p.t=Math.max(0,p.t-dt*.6); p.top=Math.min(p.base,p.top+dt*.9); } p.m.position.y=p.top-.38; }
-  if(M.water&&P.swim&&Math.hypot(P.x-M.water.x,P.z-M.water.z)<M.water.r&&!M.splash){ M.splash=1; SND.crash(); say('Splash!',1.4); setTimeout(()=>fade(()=>{ M.splash=0; const [ax,az]=S1.pondA; P.x=ax+2.5; P.z=az+1; P.y=null; P.swim=false; P.air=false; P.hp=Math.max(1,P.hp-8); if(!S.flags.s1pondTip){ S.flags.s1pondTip=1; callout('The stones {s:sink} when you stand on them. Jump to the next one {s:right away}.',5); } }),700); }
-  // ch3: fireflies for light, then the dark grotto
-  if(M.ch===3){ if(M.light>0){ const b=Math.ceil(M.light); M.light-=dt; if(Math.ceil(M.light)!==b) updateHUD(); if(M.light<=0){ M.light=0; say('My jar went dark!',2); callout('The fireflies flew off. Catch more at the creek.',4); s1FliesSetup(); setMStep('flies'); } }
+  if(M.plats) for(const p of M.plats){ if(!p.sink) continue; if(P.plat===p){ p.t+=dt; if(p.t>1.3){ p.top=Math.max(M.wy-1.1,p.base-(p.t-1.3)*.9); } } else { p.t=Math.max(0,p.t-dt*.5); p.top=Math.min(p.base,p.top+dt*.7); } p.m.position.y=p.top-.38; p.m.rotation.z=P.plat===p&&p.t>.9?Math.sin(T*30)*.03:0; }
+  if(M.water&&P.swim&&Math.hypot(P.x-M.water.x,P.z-M.water.z)<M.water.r&&!M.splash){ M.splash=1; SND.crash(); say('Splash! Ugh. Wet fox.',1.6); setTimeout(()=>fade(()=>{ M.splash=0; const back=s==='back'?M.island:M.shore; P.x=back[0]; P.z=back[1]; P.y=null; P.swim=false; P.air=false; P.hp=Math.max(1,P.hp-8); if(!S.flags.s1pondTip2){ S.flags.s1pondTip2=1; callout('The stones {s:sink} a second after you land. Jump to the next one right away.',5); } }),600); }
+  if(s==='back'&&Math.hypot(P.x-M.shore[0],P.z-M.shore[1])<3&&!P.plat){ M.step='steal'; s1HushedSteal(); }
+  // ch2: fireflies for light, then the dark grotto
+  if(M.ch===2&&['flies','grotto'].includes(s)){ if(M.light>0){ const b=Math.ceil(M.light); M.light-=dt; if(Math.ceil(M.light)!==b) updateHUD(); if(M.light<=0){ M.light=0; say('My jar went dark!',2); callout('The fireflies flew off. Catch more by the falls.',4); s1FliesSetup(); s1Step('flies'); } }
     if(s==='flies'&&M.flies.length){ let left=0; for(const f of M.flies){ if(f.caught) continue; left++; const dx=f.x-P.x, dz=f.z-P.z, d=Math.hypot(dx,dz)||1;
         if(d<1.5){ f.caught=true; world.scene.remove(f.s); SND.collect(); floatTxt('Firefly! '+M.flies.filter(q=>q.caught).length+'/5'); updateHUD(); continue; }
-        if(d<4){ f.vx+=dx/d*dt*9; f.vz+=dz/d*dt*9; } f.vx+=Math.sin(T*1.7+f.ph)*dt*2; f.vz+=Math.cos(T*1.3+f.ph)*dt*2; f.vx*=.94; f.vz*=.94; const nx=f.x+f.vx*dt, nz=f.z+f.vz*dt; if(Math.hypot(nx-S1.flies[0],nz-S1.flies[1])<11){ f.x=nx; f.z=nz; } else { f.vx*=-1; f.vz*=-1; } f.s.position.set(f.x,groundH(f.x,f.z)+1+Math.sin(T*3+f.ph)*.35,f.z); }
-      if(!left){ M.flies=[]; M.light=80; SND.fanfare(); say('A jar full of light!',2); callout('A jar of fireflies: {s:80 seconds} of light. Climb up to the grotto {p:Behind the Falls}, fast.',5); s1GrottoSetup(); setMStep('grotto'); M.cp=[-30,-62]; } }
-    const inG=Math.hypot(P.x-ZB.grotto.x,P.z-ZB.grotto.z)<ZB.grotto.r+3;
-    s1Dark(inG?(M.light>0?.9:1):0,M.light>0);
-    if(inG&&M.light<=0){ M.swarmT=(M.swarmT||0)-dt; if(M.swarmT<=0){ M.swarmT=5; if(mobs.filter(m=>m.s1).length<3){ const m=addMob('pricklet',P.x+rand(-3,3),P.z+rand(-3,3)); m.s1=1; m.state='chase'; } say('Too dark! Something’s in here!',2); } }
-    if(M.boss&&M.stone3&&M.stone3.locked&&(M.boss.hp<=0||!mobs.includes(M.boss)||M.boss.state==='gone')){ M.stone3.locked=0; SND.chime(); callout('The crab scuttled off. Grab the {i:sun stone}!',3.5); } }
-  else s1Dark(0); }
-// ---- chapter 4: the nest (a story-flavored Tumblebrute hunt) ----
+        if(d<4){ f.vx+=dx/d*dt*9; f.vz+=dz/d*dt*9; } f.vx+=Math.sin(T*1.7+f.ph)*dt*2; f.vz+=Math.cos(T*1.3+f.ph)*dt*2; f.vx*=.94; f.vz*=.94; const nx=f.x+f.vx*dt, nz=f.z+f.vz*dt; if(Math.hypot(nx-S1.flies[0],nz-S1.flies[1])<10){ f.x=nx; f.z=nz; } else { f.vx*=-1; f.vz*=-1; } f.s.position.set(f.x,groundH(f.x,f.z)+1+Math.sin(T*3+f.ph)*.35,f.z); }
+      if(!left){ M.flies=[]; M.light=90; s1Got('jar','Firefly jar','90 seconds of light. Go!'); s1GrottoSetup(); setTimeout(()=>{ say('Hi, little lights. Please don’t leave.',2.4); s1Step('grotto','Climb up {p:Behind the Falls}, fast. The light won’t last.'); },2400); M.cp=S1PATH('creek','grotto',.3); } } }
+  { const inG=Math.hypot(P.x-ZB.grotto.x,P.z-ZB.grotto.z)<ZB.grotto.r+3, inC=Math.hypot(P.x-ZB.cave.x,P.z-ZB.cave.z)<ZB.cave.r+2;
+    if(M.ch===2){ s1Dark(inG?(M.light>0?.9:1):0,M.light>0);
+      if(inG&&M.light<=0){ M.swarmT=(M.swarmT||0)-dt; if(M.swarmT<=0){ M.swarmT=5; if(mobs.filter(m=>m.s1&&m.state!=='gone').length<3){ const m=addMob('pricklet',P.x+rand(-3,3),P.z+rand(-3,3)); m.s1=1; m.state='chase'; } say('Too dark! Something’s in here!',2); } }
+      if(M.boss&&M.stoneB&&M.stoneB.locked&&(M.boss.hp<=0||!mobs.includes(M.boss)||M.boss.state==='gone'||M.boss.state==='dead')){ M.stoneB.locked=0; SND.chime(); callout('The crab scuttled off into the dark. Grab the stones!',3.5); } }
+    else s1Dark(inC&&M.ch===3?.85:0,true); }
+  // ch3: reaching the ledge closes the cliff behind; the gate; holding the ledge while it opens
+  if(s==='climbL'&&Math.hypot(P.x-ZB.ledge.x,P.z-ZB.ledge.z)<ZB.ledge.r&&groundH(P.x,P.z)>16&&!P.climb){ M.step='gateSeen'; s1Block('creek','ledge',.66,[-2.6,0,2.6]); SND.crash(); shake=.4; say('The cliff collapsed behind me. Only forward now.',2.8);
+    M.shackI=s1Add({kind:'m-s1shack',x:S1.shack[0]+2,z:S1.shack[1]+1.5,r:2.6,act:'Look inside',build:()=>new THREE.Group()}); s1Obj((()=>{ const g=makeShack(); g.position.set(S1.shack[0],groundH(...S1.shack),S1.shack[1]); return g; })()); M.cp=[ZB.ledge.x,ZB.ledge.z]; setTimeout(s1GateIntroSeen,1600); }
+  if(M.gateOpen){ M.gateOpen.t+=dt; const g=M.gate.m; g.position.y=M.gate.y-M.gateOpen.t/M.gateOpen.need*4.2; if(Math.random()<.2) dust(M.gateP[0]+rand(-3,3),M.gateP[1],1,2);
+    M.waveT-=dt; if(M.waveT<=0){ M.waveT=5; if(mobs.filter(m=>m.s1&&m.state!=='dead'&&m.state!=='gone').length<6){ s1Wave(3,[P.x,P.z]); SND.warn(); } }
+    const sec=Math.floor(M.gateOpen.t); if(sec%3===0&&!M.gateOpen['r'+sec]){ M.gateOpen['r'+sec]=1; SND.rumble(); updateHUD(); }
+    if(M.gateOpen.t>=M.gateOpen.need) s1GateDone(); } }
+// ---- chapter 4: the nest (story Tumblebrute fight, fog wall behind her) ----
 let S4=null;
-function s1NestStart(addI){ const v=s1NestVine(); S.gear.sungate=1; if(v){ v.need='gloves'; P.x=v.x-v.ux*5; P.z=v.z-v.uz*5; P.ang=Math.atan2(v.ux,v.uz); } else { P.x=ZB.creek.x; P.z=ZB.creek.z-10; }
-  S4={rockT:3,rocks:[],objs:[],fogT:0,crys:[],dark:false,v};
+function s1NestStart(addI){ S.gear.sungate=1; const st=SST(); s1Kitties(Math.max(1,st.kits||1)); const [sx,sz]=S1PATH('ledge','nest',.3); P.x=sx; P.z=sz; P.ang=Math.atan2(ZB.nest.x-sx,ZB.nest.z-sz); team.forEach((k,i)=>{ k.x=P.x-1+i; k.z=P.z+1.5; });
+  S4={rocks:[],objs:[],fog:.12};
   const seed=makeSeed(); seed.position.set(ZB.nest.x,groundH(ZB.nest.x,ZB.nest.z),ZB.nest.z); world.scene.add(seed); S4.objs.push(seed); S4.seed=seed;
-  for(let i=0;i<4;i++){ const a=i/4*Math.PI*2+.4, x=ZB.nest.x+Math.cos(a)*11, z=ZB.nest.z+Math.sin(a)*11; const g=new THREE.Group(); const c=mesh(new THREE.OctahedronGeometry(.55),new THREE.MeshStandardMaterial({color:col('#fff3c4'),emissive:col('#a08030'),flatShading:true}),0,1,0,g); c.scale.y=1.6; const sp=glowSprite(TEX.warm,3,.8); sp.position.y=1; g.add(sp); g.position.set(x,groundH(x,z),z); world.scene.add(g); S4.objs.push(g); S4.crys.push({x,z,g,c,sp,k:1}); }
-  hunt.tracks=3; hunt.phase='hunt'; bruteArrive();
-  SND.setMood('tense'); setTimeout(()=>{ s1Title(4,S1N[4]); },400); setTimeout(()=>callout('Climb to the {p:Bramble Nest}. The fog is coming up behind you, so don’t stop.',5),3800); }
-function s1NestTick(dt,T){ if(!S4||hunt.done) return; const rv=S4.v;
-  // falling rocks on the nest climb
-  if(rv&&P.climb===rv){ S4.rockT-=dt; if(S4.rockT<=0){ S4.rockT=rand(2.2,3.2); const u=Math.min(rv.len-.4,(P.cu||0)+rand(1.4,3.2)); const p=vinePt(rv,u); const ring=new THREE.Mesh(new THREE.RingGeometry(.6,.85,20),new THREE.MeshBasicMaterial({color:col('#e0485e'),transparent:true,opacity:.8,depthTest:false,side:THREE.DoubleSide})); ring.position.copy(p); ring.lookAt(p.x+rv.ux,p.y,p.z+rv.uz); ring.renderOrder=9; world.scene.add(ring); const rk=mesh(new THREE.DodecahedronGeometry(.55,0),flat('#9a6e5c'),p.x,p.y+9,p.z,world.scene); S4.rocks.push({ring,rk,u,p,t:0}); SND.rumble(); SND.warn(); } }
-  for(let i=S4.rocks.length-1;i>=0;i--){ const r=S4.rocks[i]; r.t+=dt; const k=Math.min(1,r.t/1.15); r.rk.position.y=r.p.y+9*(1-k*k); r.ring.material.opacity=.5+.4*Math.sin(r.t*18);
-    if(k>=1&&!r.hit){ r.hit=1; dust(r.p.x,r.p.z,6,3); SND.crash(); if(P.climb===rv&&Math.abs((P.cu||0)-r.u)<1.35){ P.climb=null; P.air=true; P.vy=2; P.x-=rv.ux*1.2; P.z-=rv.uz*1.2; P.hp=Math.max(1,P.hp-12); shake=.4; say(pick(['Ow! Rock!','Bonk.']),1.6); if(!S.flags.rockTip){ S.flags.rockTip=1; callout('Knocked off! Watch the {s:red rings}: wait for the rock, then climb. You can grab back on.',5); } } }
-    if(r.t>1.6){ world.scene.remove(r.ring); world.scene.remove(r.rk); S4.rocks.splice(i,1); } }
-  // the fog follows her up: cold below the nest after a while
-  const atNest=Math.hypot(P.x-ZB.nest.x,P.z-ZB.nest.z)<ZB.nest.r+2;
-  if(!atNest&&!hunt.noticed){ S4.fogT+=dt; if(S4.fogT>40){ P.hp=Math.max(1,P.hp-dt*3); if(!S4.fogSaid){ S4.fogSaid=1; say('The fog caught up. So cold.',2); callout('The fog is here. {s:Keep climbing!}',3); } } }
-  if(atNest&&!S4.arrived){ S4.arrived=1; SND.setMood('fight'); callout('The {m:Tumblebrute} is curled around a glowing {i:seed}, swiping at the fog. Calm it. Hit the {s:glow crystals} to keep the light up.',7); }
-  // glow crystals: they fade during the fight; hit them to relight
-  if(hunt.noticed){ let lit=0; for(const c of S4.crys){ c.k=Math.max(0,c.k-dt/38); if(P.state==='attack'&&Math.hypot(P.x-c.x,P.z-c.z)<2.8&&c.k<.9){ c.k=1; SND.chime(); floatTxt('Relit!'); } c.sp.material.opacity=.1+c.k*.8; c.c.material.emissive.setRGB(.6*c.k,.5*c.k,.2*c.k); if(c.k>.05) lit++; }
-    if(!lit&&!S4.dark){ S4.dark=true; B.dmgMul*=1.25; setSky(true,true); callout('The fog swallowed the nest! Hit the {s:glow crystals} to push it back.',4); }
-    if(lit&&S4.dark){ S4.dark=false; B.dmgMul/=1.25; setSky(false,true); } }
-  if(S4.seed){ S4.seed.userData.glow.material.opacity=.4+.2*Math.sin(T*2); } }
-function s1NestCleanup(){ if(!S4) return; S4.objs.forEach(o=>world.scene.remove(o)); S4.rocks.forEach(r=>{ world.scene.remove(r.ring); world.scene.remove(r.rk); }); S4=null; }
-function s1Cleanup(){ if(M&&M.story){ (M.objs||[]).forEach(o=>world.scene.remove(o)); if(M.water&&world.water) world.water=world.water.filter(w=>w!==M.water); if(M.plats&&world.plats) world.plats=world.plats.filter(p=>!M.plats.includes(p)); s1Dark(0); } s1NestCleanup(); }
+  const fw=new THREE.Group(); for(let i=0;i<16;i++){ const sp=glowSprite(TEX.white,rand(7,11),.6); sp.material.color=col('#8a94a6'); sp.material.blending=THREE.NormalBlending; sp.position.set(rand(-8,8),rand(1,6),rand(-1.5,1.5)); fw.add(sp); } world.scene.add(fw); S4.objs.push(fw); S4.fw=fw;
+  hunt.tracks=3; hunt.phase='hunt';
+  SND.setMood('tense'); setTimeout(()=>s1Title(4,S1N[4]),400); setTimeout(()=>{ say('Run. Run run run.',2); callout('Run for the {p:Bramble Nest}. The fog wall is right behind you, and it’s freezing.',5); },4200); }
+function s1NestTick(dt,T){ if(!S4||hunt.done) return;
+  const A=ZB.ledge, N=ZB.nest, L=Math.hypot(N.x-A.x,N.z-A.z), ux=(N.x-A.x)/L, uz=(N.z-A.z)/L; const pt=((P.x-A.x)*ux+(P.z-A.z)*uz)/L;
+  if(hunt.t>5&&!hunt.noticed) S4.fog=Math.min(.74,S4.fog+dt*.012); const fx=A.x+ux*L*S4.fog, fz=A.z+uz*L*S4.fog; S4.fw.position.set(fx,groundH(fx,fz),fz); S4.fw.rotation.y=Math.atan2(ux,uz)+Math.PI/2;
+  S4.fw.children.forEach((s,i)=>{ s.position.y=1+((T*.6+i*.37)%1)*6; });
+  if(pt<S4.fog+.02&&!hunt.noticed){ P.hp=Math.max(1,P.hp-dt*7); if(!S4.cold){ S4.cold=1; say('So cold! Keep moving!',1.8); SND.warn(); } } else S4.cold=0;
+  const atNest=Math.hypot(P.x-N.x,P.z-N.z)<N.r+2; if(atNest&&!S4.arrived){ S4.arrived=1; SND.setMood('fight'); callout('The {m:Tumblebrute} is curled around a glowing {i:seed}, swiping at the fog. It’s terrified. Calm it down.',6); }
+  if(S4.seed) S4.seed.userData.glow.material.opacity=.4+.2*Math.sin(T*2); }
+function s1NestCleanup(){ if(!S4) return; S4.objs.forEach(o=>world.scene.remove(o)); S4=null; }
+function s1Cleanup(){ if(M&&M.story){ (M.objs||[]).forEach(o=>world.scene.remove(o)); if(M.water&&world.water) world.water=world.water.filter(w=>w!==M.water); if(M.plats&&world.plats) world.plats=world.plats.filter(p=>!M.plats.includes(p)); if(M.blocks) s1Unblock(M.blocks); if(world.brambles) world.brambles=world.brambles.filter(w=>!w.s1); s1Dark(0); const av=s1Vine('arches','creek'); if(av) av.need=null; const nv=s1NestVine(); if(nv) nv.need='gloves'; } s1NestCleanup(); }
 function s1Ending(done){ const st=SST(); st.ch=5; st.radioGone=1; st.gifts.roll=1; save(); s1Case('The radio was taken. A frost ring where it sat.'); s1Case('Gray figures. No faces. They came with the fog.');
   const nx=ZB.nest.x, nz=ZB.nest.z, gy=groundH(nx,nz); const hs=[]; for(let i=0;i<3;i++){ const h=makeHushed(); const a=-.5+i*.5, x=nx+Math.cos(a+1.2)*19, z=nz-Math.sin(a+1.2)*19; h.position.set(x,groundH(x,z)+.5,z); h.rotation.y=Math.atan2(nx-x,nz-z); hushedFade(h,0); world.scene.add(h); hs.push(h); }
   for(const m of mobs){ m.state='gone'; m.o.g.visible=false; m.tg.visible=false; } hideTele&&hideTele(); $('pad').style.display='none';
+  const c1=s1ClearCam(nx+6,nz+8,gy+3,nx,nz,gy+1), h1=hs[1].position, c2=s1ClearCam(nx-4,nz+12,gy+4,h1.x,h1.z,h1.y+3), c3=s1ClearCam(h1.x+(nx-h1.x)*.2,h1.z+(nz-h1.z)*.2,h1.y+4.2,h1.x,h1.z,h1.y+4.2), c5=s1ClearCam(nx+10,nz+16,gy+9,nx,nz,gy+1);
   playScene(null,()=>{ hs.forEach(h=>world.scene.remove(h)); setSky(false); done(); },{title:'The Long Night',shots:[
-    {cut:1,cam:{at:()=>[nx+6,nz+8,gy+3]},look:{at:()=>[nx,nz,gy+1]},drift:[-1,.4,-.6],move:0,hold:4.4,text:'The seed flares. The fog pulls back, like it got burned.',act(t){ if(S4&&S4.seed){ const k=Math.min(1,t/1.5); S4.seed.userData.glow.scale.setScalar(4+k*14); S4.seed.userData.glow.material.opacity=.5+k*.5; } if(t>.6&&!this._f){ this._f=1; SND.fanfare(); setSky(false,false); shake=.2; } }},
-    {cut:1,cam:{at:()=>[nx-4,nz+12,gy+4]},look:{at:()=>[hs[1].position.x,hs[1].position.z,hs[1].position.y+2.5]},drift:[0,.3,-.5],move:0,hold:4.6,text:'On the ridge, three of them. Watching.',textAt:1.4,act(t){ hs.forEach((h,i)=>hushedFade(h,Math.min(1,Math.max(0,(t-.3*i)*.7)))); if(t>.4&&!this._m){ this._m=1; SND.setMood('urgent'); } }},
-    {cut:1,cam:{at:()=>[hs[1].position.x+3,hs[1].position.z+4,hs[1].position.y+3.2]},look:{at:()=>[hs[1].position.x,hs[1].position.z,hs[1].position.y+3]},move:0,hold:4,text:'One of them raises a gloved hand… toward camp.',act(t){ hs.forEach(h=>hushedFade(h,1)); const a=hs[1].userData.arm; a.rotation.x=-Math.min(1.6,t*.9); }},
+    {cut:1,cam:{at:()=>c1},look:{at:()=>[nx,nz,gy+1]},drift:[-1,.4,-.6],move:0,hold:4.4,text:'The Tumblebrute curls around the seed. The seed flares, and the fog burns away.',act(t){ if(S4&&S4.seed){ const k=Math.min(1,t/1.5); S4.seed.userData.glow.scale.setScalar(4+k*14); S4.seed.userData.glow.material.opacity=.5+k*.5; } if(S4&&S4.fw) S4.fw.visible=t<.8; if(t>.6&&!this._f){ this._f=1; SND.fanfare(); setSky(false,false); shake=.2; } }},
+    {cut:1,cam:{at:()=>c2},look:{at:()=>[h1.x,h1.z,h1.y+3]},drift:[0,.3,-.5],move:0,hold:4.6,text:'On the ridge, three of them. Watching.',textAt:1.4,act(t){ hs.forEach((h,i)=>hushedFade(h,Math.min(1,Math.max(0,(t-.3*i)*.7)))); if(t>.3&&!this._m){ this._m=1; SND.setMood('hush'); } }},
+    {cut:1,cam:{at:()=>c3},look:{at:()=>[h1.x,h1.z,h1.y+4]},move:0,hold:4,text:'One of them raises a gloved hand… toward camp.',act(t){ hs.forEach(h=>hushedFade(h,1)); hs[1].userData.arm.rotation.x=-Math.min(1.6,t*.9); }},
     {cut:1,cam:{at:()=>[9,7,CH(9,7)+4]},look:{at:()=>[S1.note[0],S1.note[1],CH(...S1.note)+1.2]},drift:[0,.3,-1],move:0,hold:4.8,who:'Back at camp',text:'Juniper’s radio frosted over. Its little light went out.',start(){ setSky(true,true); },act(t){ hs.forEach(h=>hushedFade(h,0)); if(t>.8&&!this._w){ this._w=1; SND.whoosh(); } }},
-    {cut:1,cam:{at:()=>[nx+10,nz+16,gy+9]},look:{at:()=>[nx,nz,gy+1]},drift:[0,2,2],move:0,hold:5,text:'Story 1 complete. The radio is gone. Someone wanted it badly.',start(){ setSky(false,false);  $('scT').innerHTML='<span class="big">STORY 1 COMPLETE</span><small>The Long Night</small>'; }}]}); }
+    {cut:1,cam:{at:()=>c5},look:{at:()=>[nx,nz,gy+1]},drift:[0,2,2],move:0,hold:5,text:'Story 1 complete. The radio is gone. Someone wanted it badly.',start(){ setSky(false,false); SND.setMood('camp'); $('scT').innerHTML='<span class="big">STORY 1 COMPLETE</span><small>The Long Night</small>'; }}]}); }
 // ---- camp: Juniper's story board, the beats after Story 1 ----
 function storyBoard(){ const st=SST(), ch=st.ch||1;
   if(ch>=5&&!st.beats){ s1CampBeats(); return; }
   const rows=[1,2,3,4].map(n=>'<span>'+(ch>n?'✓ ':ch===n?'▸ ':'· ')+fmt((ch===n?'{s:':'')+'Chapter '+n+' · '+S1N[n]+(ch===n?'}':''))+'</span>').join('');
   if(ch>=5){ sheet('juniper','Old Juniper','Camp ranger','<p class="line">'+fmt('The radio’s gone. Whoever took it walked right through camp, and none of us heard a thing.')+'</p><div class="keycard">'+rows+'<span>'+fmt('{s:Story 2 · The Drowned Light} is being written.')+'</span></div>',[{t:'Close',cls:'alt',fn:closeSheet},{t:'Replay Chapter 4',fn:()=>startHunt('s1nest')}]); return; }
-  const say0=['','Something’s wrong out there, little one. Start with the trail.','The fog’s still in the meadow. I don’t like it. Go carefully.','Pip says it’s pitch black Behind the Falls. Take light.','The nest. That’s where the trouble is. Climb fast.'][ch];
+  const say0=['','Something’s wrong out there, little one. Start with the trail. Go alone, the kitties are too scared to leave camp.','The fog’s down on the water now. Pip says the pond’s gone strange.','The ledge. Nobody’s been up there in years. Be careful.','The nest. That’s where the trouble is. Run, don’t stop.'][ch];
   sheet('juniper','Old Juniper','Story 1 · The Long Night','<p class="line">'+fmt(say0)+'</p><div class="keycard">'+rows+'</div><p style="margin:6px 0 0;font:700 15px/1.3 var(--hand);opacity:.75">'+fmt('Three faints and the chapter starts over.')+'</p>',[{t:'Not yet',cls:'alt',fn:closeSheet},{t:'Start Chapter '+ch,cls:'gold',fn:()=>startHunt(ch<4?'story1':'s1nest')}]); }
-function s1CampBeats(){ const st=SST();
-  seq([['fox','You','Little Fox','The radio is gone. Just a ring of frost on the table where it sat.'],
-    ['fox','You','Little Fox','Juniper. Who is R?'],
-    ['juniper','Old Juniper','Camp ranger','Did you eat today? You look thin. Go see Mocha.'],
-    ['mocha','Mocha','Camp café','Two coffees, like always. One’s yours. The other one just sits there. Don’t touch that one, okay?'],
-    ['pip','Pip','Map maker','I saw them before. The gray ones. A long time ago.'],
-    ['pip','Pip','Map maker','…I don’t want to talk about it.']],
-    [{t:'Okay',cls:'gold',fn:()=>{ st.beats=1; save(); s1Rewards(); }}],['Case board updated: {p:Who is R?}','The {m:Tumblebrute} taught you the {s:Power Roll}']); }
+function s1CampBeats(){ const st=SST(); const MO=[8,4];
+  const cups=new THREE.Group(); const cup=(x,hot)=>{ const g=new THREE.Group(); mesh(new THREE.CylinderGeometry(.16,.13,.3,12),toon('#fff6e9'),0,.15,0,g); mesh(new THREE.CylinderGeometry(.14,.14,.02,12),toon('#6e4a30'),0,.29,0,g); if(hot){ const s=glowSprite(TEX.white,.7,.5); s.position.y=.6; g.add(s); g.userData.steam=s; } g.position.x=x; cups.add(g); return g; };
+  const c1=cup(-.25,true); cup(.25,false); cups.position.set(MO[0]-.6,groundH(...MO)+1.05,MO[1]+1.1); world.scene.add(cups);
+  playScene(null,()=>{ world.scene.remove(cups);
+    seq([['fox','You','Little Fox','The radio is gone. Just a ring of frost on the table where it sat.'],['fox','You','Little Fox','Juniper. Who is R?'],['juniper','Old Juniper','Camp ranger','Did you eat today? You look thin. Go see Mocha.'],
+      ['mocha','Mocha','Camp café','That second cup? Don’t touch that one, okay? It’s not for you.'],['pip','Pip','Map maker','I saw them before. The gray ones. A long time ago.'],['pip','Pip','Map maker','…I don’t want to talk about it.']],
+      [{t:'Okay',cls:'gold',fn:()=>{ st.beats=1; save(); s1Rewards(); }}],['Case board updated: {p:Who is R?}','The {m:Tumblebrute} taught you the {s:Power Roll}']); },
+    {title:'Back at camp',shots:[{cut:1,cam:{at:()=>[MO[0]+.4,MO[1]+3.4,groundH(...MO)+1.9]},look:{at:()=>[MO[0]-.6,MO[1]+1.1,groundH(...MO)+1.1]},move:0,hold:4.2,who:'Mocha’s counter',text:'Two coffees, like always. One steaming. One nobody ever touches.',act(t){ if(c1.userData.steam){ c1.userData.steam.position.y=.5+(t%1)*.4; c1.userData.steam.material.opacity=.5*(1-(t%1)); } }}]}); }
 function s1Rewards(){ const can=(S.mats.hide||0)>=2&&(S.mats.ore||0)>=2, have=S.gear.claws;
   sheet('fox','After Story 1','Gifts and crafting','<p class="line">'+fmt('The {m:Tumblebrute} followed you to the edge of camp and showed you how it rolls: low and hard. {s:Power Roll} learned. Cracked rocks won’t stop you in Story 2.')+'</p><div class="keycard"><span>'+fmt(have?'{s:Climbing Claws} ✓ crafted. Story 2’s swamp cliffs are slick.':'{s:Climbing Claws}: 2 Bramble Hide + 2 Ledge Ore. Story 2’s swamp cliffs are too slick for gloves.')+'</span><span>'+fmt('Hide '+(S.mats.hide||0)+'/2 · Ore '+(S.mats.ore||0)+'/2')+'</span></div>',
     [{t:'Close',cls:'alt',fn:closeSheet}].concat(!have&&can?[{t:'Craft Climbing Claws',cls:'gold',fn:()=>{ S.mats.hide-=2; S.mats.ore-=2; S.gear.claws=1; save(); SND.fanfare(); s1Rewards(); }}]:[])); }
-function s1CampCheck(){ const st=SST(); if(st.ch>=5&&!st.beats&&mode==='camp') setTimeout(()=>{ if($('sheet').hidden) s1CampBeats(); },1200); }
+function s1CampCheck(){ const st=SST(); s1BagBtn(); if(st.ch>=5&&!st.beats&&mode==='camp') setTimeout(()=>{ if($('sheet').hidden) s1CampBeats(); },1200); }
+setInterval(()=>{ try{ s1BagBtn(); }catch(e){} },700);
 // ---- the new opening (first launch after the letter) ----
 function S1_OPEN(){ let st={};
-  const FIRE=[0,0], JUN=[-5.4,-3.6], PIP=[-8.6,4.4], NOOK=[-3.4,-10.6], FOXN=[-2.2,-8.6];
+  const JUN=[-5.4,-3.6], PIP=[-8.6,4.4], FOXN=[-2.2,-8.6];
   const foxAt=(x,z,a)=>{ fox.root.position.set(x,groundH(x,z),z); fox.root.rotation.y=a; };
   return {n:0,title:'The Long Night',
-  setup(){ st={}; setSky(true); SND.setMood('tense'); $('scT').innerHTML='<small>Story 1</small>The Long Night';
+  setup(){ st={}; setSky(true); SND.setMood('hush'); $('scT').innerHTML='<small>Story 1</small>The Long Night';
     const s=glowSprite(TEX.white,3,0); world.scene.add(s); st.star=s;
     const c=document.createElement('canvas'); c.width=128; c.height=96; const g=c.getContext('2d'); g.fillStyle='#fff6e0'; g.fillRect(0,0,128,96); g.strokeStyle='#8a7a70'; g.lineWidth=3; for(let y=22;y<80;y+=14){ g.beginPath(); g.moveTo(12,y); g.lineTo(100,y); g.stroke(); } g.fillStyle='#c9604d'; g.font='bold 20px Georgia'; g.fillText('R',104,88);
     const n=new THREE.Mesh(new THREE.PlaneGeometry(.5,.38),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),side:THREE.DoubleSide})); n.rotation.x=-Math.PI/2; n.position.set(FOXN[0]+.6,groundH(...FOXN)+.03,FOXN[1]+.5); n.visible=false; world.scene.add(n); st.note=n;
     const lan=glowSprite(TEX.warm,1.2,.9); world.scene.add(lan); lan.visible=false; st.lan=lan; },
-  cleanup(){ setSky(false); [st.star,st.note,st.lan].forEach(o=>o&&world.scene.remove(o)); S.flags.opening=1; save(); SND.setMood('camp');
+  cleanup(){ setSky(false); [st.star,st.note,st.lan].forEach(o=>o&&world.scene.remove(o)); S.flags.opening=1; const ns=SST().notes; const t0='“Go to the arches before the light runs out. —R”'; if(!ns.includes(t0)) ns.unshift(t0); save(); SND.setMood('camp');
     setTimeout(()=>callout('Talk to {n:Old Juniper} to begin {s:Chapter 1 · The Trail}.',6),700); },
   shots:[
     {cut:1,cam:{at:()=>[6,14,groundH(6,14)+9]},look:{at:()=>[0,-30,22]},drift:[0,1,-2],move:0,hold:4.2,text:'The nights have been getting longer.',textAt:.8},
@@ -1958,12 +2048,16 @@ function S1_OPEN(){ let st={};
     {cut:1,cam:{at:()=>[PIP[0]-2.6,PIP[1]+1.6,groundH(...PIP)+1.5]},look:{at:()=>[PIP[0],PIP[1],groundH(...PIP)+.8]},move:0,hold:4,who:'Pip',text:'The creek rose last night. All the way up to my map stakes. Nobody knows why.',
       start(){ setSky(false,true); st.lan.visible=false; SND.setMood('explore'); }},
     {cut:1,cam:{at:()=>[JUN[0]+2.8,JUN[1]+3.2,groundH(...JUN)+1.8]},look:{at:()=>[JUN[0],JUN[1],groundH(...JUN)+1.4]},drift:[.2,0,-.3],move:0,hold:4.6,who:'Old Juniper',text:'The animals in the canyon haven’t slept in three nights. Something’s wrong out there, little one.'},
-    {cut:1,cam:{at:()=>[FOXN[0]+2.2,FOXN[1]+2.6,groundH(...FOXN)+1.8]},look:{at:()=>[FOXN[0]+.5,FOXN[1]+.4,groundH(...FOXN)+.2]},move:0,hold:3.4,text:'Someone slipped a note under her door.',
-      start(){ st.note.visible=true; }, act(t){ foxAt(FOXN[0],FOXN[1],.6); }},
+    {cut:1,cam:{at:()=>[FOXN[0]+2.2,FOXN[1]+2.6,groundH(...FOXN)+1.8]},look:{at:()=>[FOXN[0]+.5,FOXN[1]+.4,groundH(...FOXN)+.2]},move:0,hold:3.4,text:'Someone slipped a note under her door.',start(){ st.note.visible=true; }, act(t){ foxAt(FOXN[0],FOXN[1],.6); }},
     {cut:1,cam:{at:()=>[FOXN[0]+.75,FOXN[1]+1.1,groundH(...FOXN)+1.05]},look:{at:()=>[FOXN[0]+.6,FOXN[1]+.5,groundH(...FOXN)]},move:0,hold:5,who:'A folded note',text:'“Go to the arches before the light runs out. —R”',act(t){ foxAt(FOXN[0],FOXN[1],.6); }},
     {cut:1,cam:{at:()=>[FOXN[0]-.9,FOXN[1]+3.6,groundH(...FOXN)+1.5]},look:{at:()=>[FOXN[0],FOXN[1],groundH(...FOXN)+1.1]},drift:[0,.1,-.4],move:0,hold:3.2,who:'You',text:'…Who’s R?',textAt:.8,start(){ st.note.visible=false; },act(t){ foxAt(FOXN[0],FOXN[1],-.2); }},
     {cut:1,cam:{at:()=>[6,14,groundH(6,14)+5]},look:{at:()=>[0,-30,12]},drift:[0,5,3],move:0,hold:4.4,start(){ $('scT').innerHTML='<span class="big">LITTLE FOX STORIES</span><small>Story 1 · The Long Night</small>'; SND.fanfare(); }}]}; }
 SCENES.opening=S1_OPEN();
+// camp: Juniper calls you over (a "!" that bounces, and a little two-note chime) when a chapter is ready
+function s1StoryReady(){ const st=SST(); return !!st.letter&&S.flags.opening&&(st.ch<5||!st.beats); }
+let s1PingT=4;
+setInterval(()=>{ try{ if(mode!=='camp'||scene||!$('sheet').hidden||!s1StoryReady()||!camp) return; const j=camp.npcs.find(n=>n.id==='juniper'); if(!j) return; if(j.bang){ j.bang.visible=true; j.bang.scale.setScalar(1.6+.3*Math.sin(performance.now()/180)); }
+  s1PingT-=.1; if(s1PingT<=0){ s1PingT=10; SND.chime(); setTimeout(()=>SND.chime(),220); for(let i=0;i<10;i++) puff(j.x,groundH(j.x,j.z)+3,j.z,TEX.warm,.5,rand(-1.5,1.5),rand(0,2),rand(-1.5,1.5),1,0); } }catch(e){} },100);
 
 function startHunt(variant){
   const MIS=variant==='tower'?'tower':variant==='story1'?'story1':null, ST4=variant==='s1nest';
@@ -2012,7 +2106,7 @@ function startHunt(variant){
     const signM=()=>{ const g=new THREE.Group(); mesh(new THREE.BoxGeometry(.12,1.1,.12),toon('#7a4d33'),0,.55,0,g); const bd=mesh(new THREE.BoxGeometry(.8,.45,.06),toon('#c9a56f'),0,1.05,0,g); bd.rotation.z=.06; mesh(new THREE.CircleGeometry(.12,10),new THREE.MeshBasicMaterial({color:col('#3aa6a0')}),0,1.05,.04,g); const sp=glowSprite(TEX.teal,1.8,.6); sp.position.y=1.1; g.add(sp); g.userData.glow=sp; return g; };
     { const E=pipErrand(); if(S.pip.st==='active'&&E&&E.reg===RG) addI({kind:'errand',id:E.id,x:E.x,z:E.z,yy:E.y,r:2.4,act:E.act,build:()=>{ const g=new THREE.Group(); const o=E.mk(); g.add(o); const s=glowSprite(TEX.warm,2.2,.7); s.position.y=.6; g.add(s); const b=bang(); b.position.y=1.9; g.add(b); return g; }}); }
     for(const t of (world.ridgeTops||[])) addI({kind:'cache',x:t.x,z:t.z,yy:t.y,r:2.2,act:'Open',build:()=>{ const g=new THREE.Group(); mesh(new THREE.BoxGeometry(.8,.5,.55),toon('#8a5a3c'),0,.25,0,g); mesh(new THREE.BoxGeometry(.84,.12,.6),toon('#e8a01f'),0,.52,0,g); const s=glowSprite(TEX.warm,2,.7); s.position.y=.8; g.add(s); g.userData.glow=s; return g; }});
-    if(!MOJ){ for(const k of Object.keys(GEAR)) if(!(S.gear||{})[k]){ const [x,z]=GEAR_AT[k]; addI({kind:'gear',id:k,x,z,r:2.3,act:'Take',build:()=>gearModel(k)}); }
+    if(!MOJ&&MIS!=='story1'&&!ST4){ for(const k of Object.keys(GEAR)) if(!(S.gear||{})[k]){ const [x,z]=GEAR_AT[k]; addI({kind:'gear',id:k,x,z,r:2.3,act:'Take',build:()=>gearModel(k)}); }
       { const Z=ZB.summit; addI({kind:'cache',big:1,x:Z.x-3,z:Z.z+3,r:2.2,act:'Open',build:()=>{ const g=new THREE.Group(); mesh(new THREE.BoxGeometry(1,.6,.7),toon('#8a5a3c'),0,.3,0,g); mesh(new THREE.BoxGeometry(1.05,.14,.75),toon('#c8ccd6'),0,.62,0,g); const s=glowSprite(TEX.white,2.6,.8); s.position.y=.9; g.add(s); g.userData.glow=s; return g; }}); } }
     for(const L of (MOJ?MLOOKS:LOOKS)) addI({kind:'look',id:L.id,x:L.x,z:L.z,r:2.4,act:'Look',build:signM});
     if(MOJ){ if(!S.kitties.includes('biscuit')) addI({kind:'kitty',id:'biscuit',x:46,z:-30,r:2.4,act:'Rescue',build:()=>{ const c=makeCat(KITTIES.biscuit.c); c.g.scale.setScalar(1.15); const b=bang(); b.position.y=1.3; c.g.add(b); return c.g; }});
@@ -2492,7 +2586,7 @@ function sheet(who,name,role,html,opts){ const s=$('sheet'); const f=FACES[who]|
   const first=s.querySelector('button:not([disabled])'); if(first) first.focus({preventScroll:true}); }
 function closeSheet(){ $('sheet').hidden=true; if(!decoMode&&$('results').hidden) $('pad').style.display=''; refreshCamp(); }
 function seq(lines,end,key){ let i=0; const step=()=>{ const L=lines[i]; const last=i===lines.length-1; sheet(L[0],L[1],L[2],'<p class="line">'+fmt(L[3])+'</p>'+(last&&key?keyHTML(key):''),last?end:[{t:'Next',fn:()=>{ i++; step(); }}]); }; step(); }
-function juniperHasNews(){ return (S.met.juniper&&askReady('juniper'))||(rank('brute')>=2&&!S.met.juniperMoj)||!S.met.juniper||(S.hunts.brute&&!S.met.juniperAfter1)||(S.met.juniper&&!bountyToday().seen); }
+function juniperHasNews(){ if(s1StoryReady()) return true; return (S.met.juniper&&askReady('juniper'))||(rank('brute')>=2&&!S.met.juniperMoj)||!S.met.juniper||(S.hunts.brute&&!S.met.juniperAfter1)||(S.met.juniper&&!bountyToday().seen); }
 /* ---- shuffled spawn spots ---- */
 function spots(zs,n){ const out=[]; let tries=0; while(out.length<n&&tries++<400){ const Z=ZB[zs[Math.floor(Math.random()*zs.length)]], a=Math.random()*6.283, r=Math.sqrt(Math.random())*Z.r*.75, x=Z.x+Math.cos(a)*r, z=Z.z+Math.sin(a)*r;
     const f=feat(x,z); if(f.s>-2.5||f.zone.id!==Z.id) continue; if(world.rocks.some(k=>Math.hypot(k.x-x,k.z-z)<k.r+1.6)) continue; if(out.some(([ox,oz])=>Math.hypot(ox-x,oz-z)<5)) continue; if(Math.hypot(x,z-8)<10) continue; const E=S.pip.st==='active'&&pipErrand(); if(E&&Math.hypot(E.x-x,E.z-z)<6) continue; out.push([x,z]); }
@@ -2941,6 +3035,6 @@ document.addEventListener('visibilitychange',()=>{ last=performance.now(); });
 const BUILD='1796804549';
 if(IN_SET&&BUILD){ const chk=()=>fetch('version.json?'+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{ if(j.v&&j.v!==BUILD&&!document.getElementById('updPill')){ const b=document.createElement('button'); b.id='updPill'; b.textContent='✨ A new update is ready · tap to reload'; b.style.cssText='position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 10px);transform:translateX(-50%);z-index:90;background:#5b52a8;color:#fff6e9;border:0;border-radius:999px;padding:10px 16px;font:800 13px/1 var(--ui);box-shadow:0 6px 18px rgba(0,0,0,.3)'; b.onclick=()=>{ try{ save(); }catch(e){} location.href='canyon.html?v='+j.v; }; document.body.appendChild(b); } }).catch(()=>{});
   setTimeout(chk,5000); setInterval(chk,180000); document.addEventListener('visibilitychange',()=>{ if(!document.hidden) chk(); }); }
-window.__fox={faint,SST,SND,callout,startMission,get M(){ return M; },missionInteract,todaysAsks,dayKey,closeSheet,guide:()=>dfTarget(),zoneAt:(x,z)=>zoneAt(x,z).id,get world(){ return world; },camera,renderer,startVista,LOOKS,MLOOKS,WONDERS,startWilds,playScene,get scene(){ return scene; },groundH,get cine(){ return cine; },endHunt,routeTo,goCamp,toggleDeco,press:k=>{ if(k==='jump') jumpQ=true; if(k==='act') actQ=true; if(k==='roll') rollQ=true; if(k==='coffee') coffeeQ=true; if(k==='use') interactQ=true; },move:(x,z)=>{ botMove=x===null?null:{x,z,m:Math.min(1,Math.hypot(x,z))}; },get ctx(){return ctxNow;},get tele(){return tele;},get S(){return S;},get P(){return P;},get B(){return B;},get hunt(){return hunt;},get mode(){return mode;},startHunt,talk,inter:()=>inter,findCtx,doInteract,damageBrute,feat,CH,ZB};
+window.__fox={faint,SST,get team(){ return team; },get camp(){ return camp; },get mobs(){ return mobs; },SND,callout,startMission,get M(){ return M; },missionInteract,todaysAsks,dayKey,closeSheet,guide:()=>dfTarget(),zoneAt:(x,z)=>zoneAt(x,z).id,get world(){ return world; },camera,renderer,startVista,LOOKS,MLOOKS,WONDERS,startWilds,playScene,get scene(){ return scene; },groundH,get cine(){ return cine; },endHunt,routeTo,goCamp,toggleDeco,press:k=>{ if(k==='jump') jumpQ=true; if(k==='act') actQ=true; if(k==='roll') rollQ=true; if(k==='coffee') coffeeQ=true; if(k==='use') interactQ=true; },move:(x,z)=>{ botMove=x===null?null:{x,z,m:Math.min(1,Math.hypot(x,z))}; },get ctx(){return ctxNow;},get tele(){return tele;},get S(){return S;},get P(){return P;},get B(){return B;},get hunt(){return hunt;},get mode(){return mode;},startHunt,talk,inter:()=>inter,findCtx,doInteract,damageBrute,feat,CH,ZB};
 })();
 </script>
