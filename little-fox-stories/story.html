@@ -2123,20 +2123,23 @@ if(PAGES.p1) PAGES.p1.text='The nights keep getting longer. I timed it: a few mo
 // A one-way map: Fog Dock -> Reedwater (raft) -> Sunken Village (rooftops) -> R's Houseboat -> The Old Dam (claws, wheels) -> Bell Tree -> The Falls (Bogmaw) -> storm run back.
 const S2N=['','The Fog Dock','The Sunken Village','The Old Dam','The Falls'];
 const S2Q=['','You crossed the reeds and found his trail. Still a mystery: why would R live out here?','The gray ones took half his journal. Still a mystery: what are they looking for?','The dam is open. Still a mystery: why did R need so much calm?',''];
+const S2BEND=[[10,0],[0,0],[-34,18],[-53,6],[-72,-16],[-94,-4],[-110,12],[-124,12],[-148,-14],[-180,4],[-230,4]];
+function S2B(z){ for(let i=0;i<S2BEND.length-1;i++){ const [z0,o0]=S2BEND[i],[z1,o1]=S2BEND[i+1]; if(z<=z0&&z>=z1){ const t=(z0-z)/(z0-z1); const k=t*t*(3-2*t); return o0+(o1-o0)*k; } } return z>0?0:4; }
+const SX=(x,z)=>x+S2B(z);
 REGIONS.swamp=(()=>{ const ZONES=[
-  {id:'dock',name:'Fog Dock',x:0,z:0,r:10,h:2,floor:'#7d8a62',alt:'#6a7a56'},
-  {id:'reed',name:'Reedwater',x:6,z:-34,r:16,h:0,floor:'#4f6a52',alt:'#5a7a5a'},
-  {id:'village',name:'Sunken Village',x:-8,z:-72,r:17,h:0,floor:'#4a6050',alt:'#55705a'},
-  {id:'house',name:'R’s Houseboat',x:16,z:-94,r:7,h:1,floor:'#7a7a5a',alt:'#6e7a56'},
-  {id:'dam',name:'The Old Dam',x:-2,z:-110,r:10,h:1,floor:'#7d8070',alt:'#6e7262'},
-  {id:'damtop',name:'Dam Top',x:-2,z:-124,r:5,h:10,floor:'#9a9a8a',alt:'#8a8a7a'},
-  {id:'channel',name:'Bell Tree',x:-10,z:-148,r:11,h:1,floor:'#6a7a5a',alt:'#5a6e50'},
-  {id:'falls',name:'The Falls',x:2,z:-180,r:17,h:2,floor:'#6f8a62',alt:'#5f7a56'}];
+  {id:'dock',name:'Fog Dock',x:SX(0,0),z:0,r:10,h:2,floor:'#7d8a62',alt:'#6a7a56'},
+  {id:'reed',name:'Reedwater',x:SX(6,-34),z:-34,r:16,h:0,floor:'#4f6a52',alt:'#5a7a5a'},
+  {id:'village',name:'Sunken Village',x:SX(-8,-72),z:-72,r:17,h:0,floor:'#4a6050',alt:'#55705a'},
+  {id:'house',name:'R’s Houseboat',x:SX(16,-94),z:-94,r:7,h:1,floor:'#7a7a5a',alt:'#6e7a56'},
+  {id:'dam',name:'The Old Dam',x:SX(-2,-110),z:-110,r:10,h:1,floor:'#7d8070',alt:'#6e7262'},
+  {id:'damtop',name:'Dam Top',x:SX(-2,-124),z:-124,r:5,h:10,floor:'#9a9a8a',alt:'#8a8a7a'},
+  {id:'channel',name:'Bell Tree',x:SX(-10,-148),z:-148,r:11,h:1,floor:'#6a7a5a',alt:'#5a6e50'},
+  {id:'falls',name:'The Falls',x:SX(2,-180),z:-180,r:17,h:2,floor:'#6f8a62',alt:'#5f7a56'}];
   const PATHS=[{a:'dock',b:'reed',w:9},{a:'reed',b:'village',w:9},{a:'village',b:'house',w:6},{a:'house',b:'dam',w:6},{a:'dam',b:'damtop',w:5,cliff:1,need:'claws'},{a:'damtop',b:'channel',w:5},{a:'channel',b:'falls',w:8}];
   return {ZONES,PATHS,ZB:Object.fromEntries(ZONES.map(z=>[z.id,z])),STREAM:[],name:'The Drowned Swamp'}; })();
-const S2WY=.7, S2ROOFS=[[-5,-63],[-10,-67],[-14,-72],[-12,-77],[-7,-80],[-2,-82.5],[3,-85],[7.5,-88],[11.5,-91]];
-const S2RAFT=[[3,-11],[7,-20],[11,-30],[13.5,-37],[9,-44],[4,-51],[0,-57],[-3,-61]];
-const S2WHEELS={L:[-5.2,-124.2],M:[-2,-125.2],R:[1.2,-124.2]};
+const S2WY=.7, S2ROOFS=[[SX(-5,-63),-63],[SX(-10,-67),-67],[SX(-14,-72),-72],[SX(-12,-77),-77],[SX(-7,-80),-80],[SX(-2,-82.5),-82.5],[SX(3,-85),-85],[SX(7.5,-88),-88],[SX(11.5,-91),-91]];
+const S2RAFT=[[SX(3,-11),-11],[SX(7,-20),-20],[SX(11,-30),-30],[SX(13.5,-37),-37],[SX(9,-44),-44],[SX(4,-51),-51],[SX(0,-57),-57],[SX(-3,-61),-61]];
+const S2WHEELS={L:[SX(-5.2,-124.2),-124.2],M:[SX(-2,-125.2),-125.2],R:[SX(1.2,-124.2),-124.2]};
 HINTS.claws=['Too slick for gloves. You need climbing claws.','Slick stone. Climbing claws would grip.'];
 let swamp=null;
 function buildSwamp(){ const scene=new THREE.Scene(); const prev=REGID; setRegion('swamp');
@@ -2145,7 +2148,7 @@ function buildSwamp(){ const scene=new THREE.Scene(); const prev=REGID; setRegio
   const rn=seeded(222), rocks=[], water=[], plats=[], props={};
   const wM=new THREE.MeshStandardMaterial({color:col('#4f6f68'),transparent:true,opacity:.82,roughness:.12,metalness:.2,emissive:col('#0e1f1c')});
   const pool=(x,z,r,y)=>{ const m=new THREE.Mesh(new THREE.CircleGeometry(r,40),wM); m.rotation.x=-Math.PI/2; m.position.set(x,y,z); scene.add(m); const w={x,z,r:r-.4,y,m}; water.push(w); return w; };
-  pool(6,-34,19,S2WY); pool(-8,-72,20,S2WY); pool(-1,-53,11,S2WY); props.chan=pool(-10,-148,13.5,2.7); props.chan2=pool(-6,-136,7,2.7); props.fallsPool=pool(2,-191,6.5,2.4);
+  pool(SX(6,-34),-34,19,S2WY); pool(SX(-8,-72),-72,20,S2WY); pool(SX(-1,-53),-53,11,S2WY); props.chan=pool(SX(-10,-148),-148,13.5,2.7); props.chan2=pool(SX(-6,-136),-136,7,2.7); props.fallsPool=pool(SX(2,-191),-191,6.5,2.4);
   // cypress trees with moss, along the banks
   const trunkM=flat('#5a4a3a'), mossM=flat('#7f9a6a'), leafM=[flat('#4f6a42'),flat('#5d7a4a')];
   function cypress(x,z,s){ const g=new THREE.Group(); g.position.set(x,CH(x,z),z); g.scale.setScalar(s); mesh(new THREE.CylinderGeometry(.35,1.1,1.4,7),trunkM,0,.7,0,g); mesh(new THREE.CylinderGeometry(.22,.35,6,6),trunkM,0,4.4,0,g);
@@ -2153,11 +2156,11 @@ function buildSwamp(){ const scene=new THREE.Scene(); const prev=REGID; setRegio
   for(let i=0;i<260;i++){ const x=rand(-88,88), z=rand(-210,25); const f=feat(x,z); if(f.s<1.5||f.s>16) continue; if(rn()<.5) cypress(x,z,.8+rn()*.7); else { const y=CH(x,z); mesh(new THREE.DodecahedronGeometry(.7+rn()*.9,0),flat(['#6a6e5a','#5a5e4c'][i%2]),x,y+.3,z,scene); } }
   // reeds + lily pads on the water
   const reedM=flat('#8a9a5a'), padM=flat('#5f8a4a');
-  for(let i=0;i<420;i++){ const x=rand(-30,30), z=rand(-95,-14); if(!water.some(w=>Math.hypot(x-w.x,z-w.z)<w.r)) continue; if(S2RAFT.some(([px,pz])=>Math.hypot(px-x,pz-z)<3.2)||S2ROOFS.some(([px,pz])=>Math.hypot(px-x,pz-z)<2.6)) continue;
+  for(let i=0;i<420;i++){ const x=rand(-50,50), z=rand(-95,-14); if(!water.some(w=>Math.hypot(x-w.x,z-w.z)<w.r)) continue; if(S2RAFT.some(([px,pz])=>Math.hypot(px-x,pz-z)<3.2)||S2ROOFS.some(([px,pz])=>Math.hypot(px-x,pz-z)<2.6)) continue;
     if(rn()<.55){ for(let k=0;k<4;k++){ const r=mesh(new THREE.CylinderGeometry(.04,.05,1.6+rn(),3),reedM,x+rand(-.4,.4),S2WY+.6,z+rand(-.4,.4),scene); r.rotation.z=rand(-.15,.15); } } else { const p=mesh(new THREE.CylinderGeometry(.5+rn()*.3,.5,.04,9),padM,x,S2WY+.03,z,scene); } }
   // the dock
   const plank=flat('#8a6a4a'), post=flat('#5a4636');
-  { const g=new THREE.Group(); g.position.set(2,CH(0,-6),-6); for(let i=0;i<6;i++) mesh(new THREE.BoxGeometry(3.6,.18,.9),plank,0,.35,-i*1,g); for(const [x,z] of [[-1.6,0],[1.6,0],[-1.6,-5],[1.6,-5]]) mesh(new THREE.CylinderGeometry(.14,.16,2.4,6),post,x,0,z,g); scene.add(g); props.dock=g;
+  { const g=new THREE.Group(); g.position.set(SX(2,-6),CH(SX(0,-6),-6),-6); for(let i=0;i<6;i++) mesh(new THREE.BoxGeometry(3.6,.18,.9),plank,0,.35,-i*1,g); for(const [x,z] of [[-1.6,0],[1.6,0],[-1.6,-5],[1.6,-5]]) mesh(new THREE.CylinderGeometry(.14,.16,2.4,6),post,x,0,z,g); scene.add(g); props.dock=g;
     const lamp=mesh(new THREE.CylinderGeometry(.07,.07,2.6,5),post,3.6,1.3,-4.6,g); const l=glowSprite(TEX.warm,2.2,.8); l.position.set(3.6,2.7,-4.6); g.add(l); }
   // sunken village: rooftops poking out of the water (you jump these)
   const wallM=[flat('#8a8070'),flat('#7a7060'),flat('#9a8a78')], roofM=[flat('#6e4a3a'),flat('#5a4a5a'),flat('#7a5a40')];
@@ -2165,18 +2168,18 @@ function buildSwamp(){ const scene=new THREE.Scene(); const prev=REGID; setRegio
   // foxfire: glowing mushrooms on old wood in the village
   for(let i=0;i<26;i++){ const [x,z]=S2ROOFS[i%S2ROOFS.length]; const s=glowSprite(TEX.teal,.7,.7); s.position.set(x+rand(-1.2,1.2),S2WY+1.5+rand(0,.3),z+rand(-1.2,1.2)); scene.add(s); }
   // the houseboat
-  { const x=16,z=-94,y=CH(x,z); const g=new THREE.Group(); g.position.set(x,y,z); g.rotation.y=.4; const hull=flat('#6e5240'), wall=flat('#c9b08a'), roof=flat('#6a7a5a');
+  { const x=SX(16,-94),z=-94,y=CH(x,z); const g=new THREE.Group(); g.position.set(x,y,z); g.rotation.y=.4; const hull=flat('#6e5240'), wall=flat('#c9b08a'), roof=flat('#6a7a5a');
     mesh(new THREE.BoxGeometry(6,.9,3.6),hull,0,.4,0,g); mesh(new THREE.BoxGeometry(4,2.2,3),wall,-.4,1.9,0,g); const r=mesh(new THREE.BoxGeometry(4.6,.25,3.6),roof,-.4,3.1,0,g); mesh(new THREE.BoxGeometry(.9,1.5,.08),flat('#3e2e26'),1.2,1.6,1.52,g); mesh(new THREE.BoxGeometry(1,.8,.08),flat('#9fc3d8'),-1.4,2.1,1.52,g);
     // porch: two chairs, one cup
     for(const cx of [2.3,3.1]){ mesh(new THREE.BoxGeometry(.6,.08,.6),plank,cx,1.2,.9,g); mesh(new THREE.BoxGeometry(.6,.7,.08),plank,cx,1.55,.62,g); for(const [lx,lz] of [[-.25,-.25],[.25,-.25],[-.25,.25],[.25,.25]]) mesh(new THREE.BoxGeometry(.06,.4,.06),plank,cx+lx,1,.9+lz,g); }
     mesh(new THREE.CylinderGeometry(.12,.1,.22,10),toon('#fff6e9'),2.7,1.5,1.4,g); mesh(new THREE.BoxGeometry(.9,.06,.6),plank,2.7,1.38,1.4,g);
     scene.add(g); props.house=g; rocks.push({x,z,r:2.6,tree:true}); }
   // the old dam: two stone walls with the spillway between them
-  { const stone=flat('#8a8a7a'), stone2=flat('#7a7a6c'); const y0=CH(-2,-112);
-    for(const [x0,x1] of [[-16,-6],[2,12]]){ const w=mesh(new THREE.BoxGeometry(x1-x0,11,3),stone,(x0+x1)/2,y0+5,-126.5,scene); for(let i=0;i<5;i++) mesh(new THREE.BoxGeometry(.4,11.2,3.1),stone2,x0+(x1-x0)*(i+.5)/5,y0+5,-126.4,scene); }
-    const gate=mesh(new THREE.BoxGeometry(8.2,7,1.2),flat('#5a5040'),-2,y0+3.5,-128,scene); props.sluice=gate;
+  { const stone=flat('#8a8a7a'), stone2=flat('#7a7a6c'); const y0=CH(SX(-2,-112),-112), DX=S2B(-126.5);
+    for(const [x0,x1] of [[-16+DX,-6+DX],[2+DX,12+DX]]){ const w=mesh(new THREE.BoxGeometry(x1-x0,11,3),stone,(x0+x1)/2,y0+5,-126.5,scene); for(let i=0;i<5;i++) mesh(new THREE.BoxGeometry(.4,11.2,3.1),stone2,x0+(x1-x0)*(i+.5)/5,y0+5,-126.4,scene); }
+    const gate=mesh(new THREE.BoxGeometry(8.2,7,1.2),flat('#5a5040'),-2+DX,y0+3.5,-128,scene); props.sluice=gate;
     // MMTS carved into a beam at the foot of the dam (a keepsake spot)
-    const bm=mesh(new THREE.BoxGeometry(3,.4,.4),flat('#7a5a40'),5,y0+.5,-113,scene); bm.rotation.y=.3; }
+    const bm=mesh(new THREE.BoxGeometry(3,.4,.4),flat('#7a5a40'),SX(5,-113),y0+.5,-113,scene); bm.rotation.y=.3; }
   // the cliff vine up the dam (needs claws)
   { const p=REGIONS.swamp.PATHS.find(q=>q.cliff); const A=ZB[p.a],B2=ZB[p.b]; let tb=null,tt=null; for(let k=0;k<=400;k++){ const t=k/400; const x=lerp(A.x,B2.x,t), z=lerp(A.z,B2.z,t), h=CH(x,z); if(tb==null&&h>A.h+.8) tb=t; if(h>B2.h-.6){ tt=t; break; } }
     tb=tb??.4; tt=tt??.6; const x0=lerp(A.x,B2.x,tb), z0=lerp(A.z,B2.z,tb), x1=lerp(A.x,B2.x,tt), z1=lerp(A.z,B2.z,tt); const ux=x1-x0, uz=z1-z0, ul=Math.hypot(ux,uz)||1, gy=CH(x0,z0), top=CH(x1,z1); const n=Math.max(5,Math.ceil(ul/.6)), pts=[];
@@ -2184,11 +2187,11 @@ function buildSwamp(){ const scene=new THREE.Scene(); const prev=REGID; setRegio
     for(let i=0;i<n;i++){ const a=pts[i], b=pts[i+1], dl=a.distanceTo(b); len+=dl; const q=new THREE.Quaternion().setFromUnitVectors(upv,b.clone().sub(a).normalize()); for(const o of [-.45,0,.45]){ const st=mesh(new THREE.CylinderGeometry(.06,.06,dl*1.05,5),vm,(a.x+b.x)/2+sx*o,(a.y+b.y)/2,(a.z+b.z)/2+sz*o,scene); st.quaternion.copy(q); } }
     props.vine={p,x:x0-ux/ul*.3,z:z0-uz/ul*.3,ux:ux/ul,uz:uz/ul,top:top+.05,lx:x1+ux/ul*.9,lz:z1+uz/ul*.9,path:pts,len,need:'claws',cliff:true,ropes:[]}; }
   // the bell tree in the old channel
-  { const x=-15,z=-151,y=CH(x,z); const g=new THREE.Group(); g.position.set(x,y,z); const dead=flat('#5e5248'); mesh(new THREE.CylinderGeometry(.5,.9,7,7),dead,0,3.5,0,g); const br=mesh(new THREE.CylinderGeometry(.16,.24,3.2,5),dead,1.2,6.2,0,g); br.rotation.z=-1.1;
+  { const x=SX(-15,-151),z=-151,y=CH(x,z); const g=new THREE.Group(); g.position.set(x,y,z); const dead=flat('#5e5248'); mesh(new THREE.CylinderGeometry(.5,.9,7,7),dead,0,3.5,0,g); const br=mesh(new THREE.CylinderGeometry(.16,.24,3.2,5),dead,1.2,6.2,0,g); br.rotation.z=-1.1;
     const bell=new THREE.Group(); bell.position.set(2.4,5.2,0); g.add(bell); mesh(new THREE.CylinderGeometry(.02,.02,1.2,3),toon('#3e2e26'),0,.6,0,bell); const b=mesh(new THREE.ConeGeometry(.45,.7,12,1,true),new THREE.MeshStandardMaterial({color:col('#b08a4a'),metalness:.6,roughness:.4,side:THREE.DoubleSide}),0,-.1,0,bell);
     scene.add(g); props.bell=bell; rocks.push({x,z,r:.9,tree:true}); }
   // the falls: a curtain of water at the back wall, mist, and the pool
-  { const x=2,z=-196, y=CH(2,-190); const fm=new THREE.MeshBasicMaterial({color:col('#cfe8ec'),transparent:true,opacity:.55,side:THREE.DoubleSide,depthWrite:false}); const f=new THREE.Mesh(new THREE.PlaneGeometry(8,22,1,1),fm); f.position.set(x,y+11,z); scene.add(f); props.fall=f;
+  { const x=SX(2,-196),z=-196, y=CH(SX(2,-190),-190); const fm=new THREE.MeshBasicMaterial({color:col('#cfe8ec'),transparent:true,opacity:.55,side:THREE.DoubleSide,depthWrite:false}); const f=new THREE.Mesh(new THREE.PlaneGeometry(8,22,1,1),fm); f.position.set(x,y+11,z); scene.add(f); props.fall=f;
     for(let i=0;i<10;i++){ const s=glowSprite(TEX.white,6,.35); s.position.set(x+rand(-4,4),y+rand(1,3),z+rand(1,4)); scene.add(s); } }
   const zg={}; for(const z of REGIONS.swamp.ZONES){ zg[z.id]=new THREE.Group(); scene.add(zg[z.id]); }
   setRegion(prev);
@@ -2196,7 +2199,7 @@ function buildSwamp(){ const scene=new THREE.Scene(); const prev=REGID; setRegio
 }
 // critters: bog frogs (jumpy, they come in groups) and mudlings (pop out of the mud)
 setTimeout(()=>{ MOBT.frog=Object.assign({},MOBT.hopper,{name:'Bog Frog',drop:'herb',hp:58,spd:4.6}); MOBT.mud=Object.assign({},MOBT.crab,{name:'Mudling',drop:'ore',hp:80}); MAPB.swamp={cx:0,cz:-92,hw:92,hd:122}; },0);
-const SWAMP_MOBS=[['frog',4,-16],['frog',-3,-62],['frog',-12,-70],['mud',20,-98],['mud',-6,-106],['frog',2,-108],['mud',-14,-144],['frog',-4,-152],['mud',8,-166],['frog',-6,-170],['frog',12,-174]];
+const SWAMP_MOBS=[['frog',SX(4,-16),-16],['frog',SX(-3,-62),-62],['frog',SX(-12,-70),-70],['mud',SX(20,-98),-98],['mud',SX(-6,-106),-106],['frog',SX(2,-108),-108],['mud',SX(-14,-144),-144],['frog',SX(-4,-152),-152],['mud',SX(8,-166),-166],['frog',SX(-6,-170),-170],['frog',SX(12,-174),-174]];
 const _s2mm=makeMob; makeMob=function(kind){ if(kind==='frog'){ const o=_s2mm('hopper'); o.body.traverse(m=>{ if(m.isMesh&&m.material&&m.material.color){ const c=m.material.color.getHex(); if(c!==col('#fff6e9').getHex()&&c!==col('#2b2230').getHex()){ m.material=m.material.clone(); m.material.color.copy(col(['#6a9a4a','#7fae5a','#5a8a3a'][Math.floor(Math.random()*3)])); } } }); return o; }
   if(kind==='mud'){ const o=_s2mm('crab'); o.body.traverse(m=>{ if(m.isMesh&&m.material&&m.material.color){ m.material=m.material.clone(); m.material.color.lerp(col('#5a4a36'),.75); } }); return o; } return _s2mm(kind); };
 // the reading nook gets keepsakes, curiosities and field notes
@@ -2237,7 +2240,7 @@ function s2Start(addI){ const s2=s2St(), ch=Math.min(3,s2.ch||1);
   s1Kitties(Math.max(1,SST().kits||1)); world.vines=[world.props.vine]; world.props.vine.need=S.gear.claws?null:'claws';
   // reset the flooded channel and the sluice
   const W=world.water, chan=world.props.chan, chan2=world.props.chan2; for(const w of [chan,chan2]){ w.y=2.7; w.m.position.y=2.7; w.m.visible=true; if(!W.includes(w)) W.push(w); } world.props.sluice.position.y=CH(-2,-112)+3.5;
-  const start=ch===1?[1,3]:ch===2?[-5,-63]:[16,-98]; P.x=start[0]; P.z=start[1]; P.y=ch===2?S2WY+1.4:null; team.forEach((k,i)=>{ k.x=P.x-1+i; k.z=P.z+1.5; });
+  const start=ch===1?[1,3]:ch===2?[SX(-5,-63),-63]:[SX(16,-98),-98]; P.x=start[0]; P.z=start[1]; P.y=ch===2?S2WY+1.4:null; team.forEach((k,i)=>{ k.x=P.x-1+i; k.z=P.z+1.5; });
   s2Chapter(ch,true); }
 function s2Add(o){ M.addI(o); return inter[inter.length-1]; }
 function s2Keep(id,x,z,act,build){ return s2Add({kind:'m-s2keep',id,x,z,r:2.4,act:act||'Look',build:build||(()=>{ const g=new THREE.Group(); const s=glowSprite(TEX.warm,2.2,.7); s.position.y=.8; g.add(s); g.userData.glow=s; return g; })}); }
@@ -2245,26 +2248,26 @@ function s2Chapter(ch,first){ const s2=s2St(); M.ch=ch; s2.ch=Math.max(s2.ch||1,
   { const el=document.getElementById('s1title')||(()=>{ const d=document.createElement('div'); d.id='s1title'; document.body.appendChild(d); return d; })(); el.innerHTML='<small>Story 2 · Chapter '+ch+'</small><b>'+esc(S2N[ch])+'</b>'; el.classList.add('on'); SND.chime(); setTimeout(()=>el.classList.remove('on'),3200); }
   if(ch===1){ M.cp=[1,3];
     s2Keep('chomps',-2.5,-3,'Open the crate',()=>{ const g=new THREE.Group(); mesh(new THREE.BoxGeometry(1.1,.7,.8),toon('#a07a58'),0,.35,0,g); for(let i=0;i<5;i++) mesh(new THREE.CylinderGeometry(.05,.05,.5,5),toon('#8a3a2a'),-.35+i*.17,.8,0,g); const s=glowSprite(TEX.warm,2,.6); s.position.y=1; g.add(s); g.userData.glow=s; return g; });
-    M.pageI=s2Add({kind:'m-s2page',x:4,z:-7,r:2.2,act:'Read the page',build:()=>{ const g=makeNote(); return g; }});
+    M.pageI=s2Add({kind:'m-s2page',x:SX(4,-7),z:-7,r:2.2,act:'Read the page',build:()=>{ const g=makeNote(); return g; }});
     M.raftI=s2Add({kind:'m-s2raft',x:S2RAFT[0][0],z:S2RAFT[0][1]+1.5,r:2.6,act:'Push off',build:()=>new THREE.Group()}); M.raft=s2MakeRaft();
     s1Step('page'); setTimeout(()=>{ s2Intro(); },300); }
-  if(ch===2){ M.cp=[-5,-63]; s2VillageSetup(); s1Step('roofs'); SND.setMood('swamp'); setTimeout(()=>{ s1Say('Rooftops. Over deep water. Great. Love that for me.',3); callout('Hop the rooftops to {p:R’s Houseboat}. The water here is deep, and things live in it.',5); },3600); }
-  if(ch===3){ M.cp=[16,-98]; s2DamSetup(); s1Step('dam'); setTimeout(()=>{ callout('The way on is through {p:the Old Dam}.',4); },3600); } }
-function s2Intro(){ const c=[8,10,CH(8,10)+6]; playScene(null,()=>{ setTimeout(()=>s1Ping('pip','You’re going IN the swamp? I’m not. I’m staying right here by the fire.'),1200); },{title:'The Drowned Light',shots:[
-  {cut:1,cam:{at:()=>c},look:{at:()=>[2,-40,1]},drift:[0,.4,-1.5],move:0,hold:4.6,text:'The frost trail led downhill, to a swamp nobody at camp will talk about.',start(){ $('scT').innerHTML='<small>Story 2</small>The Drowned Light'; }},
-  {cut:1,cam:{at:()=>[3,4,CH(3,4)+2]},look:{at:()=>[6,-30,1]},move:0,hold:4,who:'You',text:'Fog. Water. Something croaking. Every single thing I hate.'}]}); }
+  if(ch===2){ M.cp=[SX(-5,-63),-63]; s2VillageSetup(); s1Step('roofs'); SND.setMood('swamp'); setTimeout(()=>{ s1Say('Rooftops. Over deep water. Great. Love that for me.',3); callout('Hop the rooftops to {p:R’s Houseboat}. The water here is deep, and things live in it.',5); },3600); }
+  if(ch===3){ M.cp=[SX(16,-98),-98]; s2DamSetup(); s1Step('dam'); setTimeout(()=>{ callout('The way on is through {p:the Old Dam}.',4); },3600); } }
+function s2Intro(){ const c=s1ClearCam(10,12,CH(10,12)+7,SX(4,-30),-30,1), c2=s1ClearCam(P.x+2.6,P.z-4.2,CH(P.x,P.z)+2.4,P.x,P.z,CH(P.x,P.z)+1); const hid=[fox.root,dfly.g].concat(team.map(k=>k.g)); playScene(null,()=>{ setTimeout(()=>s1Ping('pip','You’re going IN the swamp? I’m not. I’m staying right here by the fire.'),1200); },{title:'The Drowned Light',shots:[
+  {cut:1,cam:{at:()=>c},look:{at:()=>[SX(2,-40),-40,1]},drift:[0,.4,-1.5],move:0,hold:4.6,text:'The frost trail led downhill, to a swamp nobody at camp will talk about.',start(){ $('scT').innerHTML='<small>Story 2</small>The Drowned Light'; }},
+  {cut:1,cam:{at:()=>c2},look:{at:()=>[P.x,P.z,CH(P.x,P.z)+1.1]},move:0,hold:4,who:'You',start(){ fox.root.position.set(P.x,CH(P.x,P.z),P.z); fox.root.rotation.y=Math.atan2(c2[0]-P.x,c2[1]-P.z); },text:'Fog. Water. Something croaking. Every single thing I hate.'}]}); }
 function s2MakeRaft(){ const g=new THREE.Group(); const lm=flat('#8a6a4a'); for(let i=0;i<5;i++){ const l=mesh(new THREE.CylinderGeometry(.22,.22,3,7),lm,-1+i*.5,0,0,g); l.rotation.x=Math.PI/2; } mesh(new THREE.CylinderGeometry(.05,.05,2.6,4),toon('#5a4636'),.9,1.2,.9,g);
   const [x,z]=S2RAFT[0]; g.position.set(x,S2WY+.12,z); world.scene.add(g); M.objs.push(g); const p={x,z,r:1.6,top:S2WY+.35,raft:1,g}; world.plats.push(p); M.plats=(M.plats||[]); M.plats.push(p); return {g,p,seg:0,u:0,go:false,stop:false}; }
 function s2VillageSetup(){ M.roofKeys=[]; const add=(i,kind,extra)=>{ const [x,z]=S2ROOFS[i]; return s2Add(Object.assign({kind,x,z,yy:S2WY+1.35,r:1.9},extra)); };
   M.mbox=add(4,'m-s2keep',{id:'musicbox',act:'Wind the music box',build:()=>{ const g=new THREE.Group(); mesh(new THREE.BoxGeometry(.6,.4,.45),toon('#c98f6a'),0,.2,0,g); const s=glowSprite(TEX.warm,2,.6); s.position.y=.6; g.add(s); g.userData.glow=s; return g; }});
   M.pg1=add(2,'m-s2jpage',{n:1,act:'Grab the page',build:()=>{ const g=new THREE.Group(); mesh(new THREE.PlaneGeometry(.5,.65),new THREE.MeshBasicMaterial({color:col('#fff6e0'),side:THREE.DoubleSide}),0,.4,0,g).rotation.x=-1.2; const s=glowSprite(TEX.warm,1.8,.6); s.position.y=.5; g.add(s); g.userData.glow=s; return g; }});
   M.pg2=add(6,'m-s2jpage',{n:2,act:'Grab the page',build:()=>{ const g=new THREE.Group(); mesh(new THREE.PlaneGeometry(.5,.65),new THREE.MeshBasicMaterial({color:col('#fff6e0'),side:THREE.DoubleSide}),0,.4,0,g).rotation.x=-1.2; const s=glowSprite(TEX.warm,1.8,.6); s.position.y=.5; g.add(s); g.userData.glow=s; return g; }});
-  M.houseI=s2Add({kind:'m-s2house',x:15,z:-91,r:3,act:'Look inside the houseboat',build:()=>new THREE.Group()}); }
-function s2DamSetup(){ s2Keep('mmts',5,-111.5,'Look at the beam');
-  M.viewI=s2Add({kind:'m-s2view',x:-2,z:-121.6,yy:CH(-2,-122),r:2.2,act:'Look out',build:()=>{ const g=new THREE.Group(); mesh(new THREE.BoxGeometry(.12,1.1,.12),toon('#7a4d33'),0,.55,0,g); mesh(new THREE.BoxGeometry(.8,.45,.06),toon('#c9a56f'),0,1.05,0,g); return g; }});
+  M.houseI=s2Add({kind:'m-s2house',x:SX(15,-91),z:-91,r:3,act:'Look inside the houseboat',build:()=>new THREE.Group()}); }
+function s2DamSetup(){ s2Keep('mmts',SX(5,-111.5),-111.5,'Look at the beam');
+  M.viewI=s2Add({kind:'m-s2view',x:SX(-2,-121.6),z:-121.6,yy:CH(-2,-122),r:2.2,act:'Look out',build:()=>{ const g=new THREE.Group(); mesh(new THREE.BoxGeometry(.12,1.1,.12),toon('#7a4d33'),0,.55,0,g); mesh(new THREE.BoxGeometry(.8,.45,.06),toon('#c9a56f'),0,1.05,0,g); return g; }});
   for(const k of ['L','M','R']){ const [x,z]=S2WHEELS[k]; M['w'+k]=s2Add({kind:'m-s2wheel',id:k,x,z,yy:CH(x,z),r:1.9,act:'Turn the wheel',build:()=>{ const g=new THREE.Group(); mesh(new THREE.CylinderGeometry(.12,.12,1.2,6),toon('#5a4636'),0,.6,0,g); const w=mesh(new THREE.TorusGeometry(.5,.07,6,16),toon('#8a8f98'),0,1.25,0,g); w.rotation.x=Math.PI/2; for(let i=0;i<4;i++){ const s=mesh(new THREE.BoxGeometry(1,.05,.05),toon('#8a8f98'),0,1.25,0,g); s.rotation.y=i*Math.PI/4; } const gl=glowSprite(TEX.warm,1.8,.5); gl.position.y=1.4; g.add(gl); g.userData={wheel:w,glow:gl}; return g; }}); }
-  M.bellI=s2Add({kind:'m-s2bell',x:-12.6,z:-151,r:2.6,act:'Ring the bell',build:()=>new THREE.Group()}); M.bellI.locked=1;
-  s2Keep('breathe',-15.8,-149.6,'Read the bark').locked=1; }
+  M.bellI=s2Add({kind:'m-s2bell',x:SX(-12.6,-151),z:-151,r:2.6,act:'Ring the bell',build:()=>new THREE.Group()}); M.bellI.locked=1;
+  s2Keep('breathe',SX(-15.8,-149.6),-149.6,'Read the bark').locked=1; }
 function s2Interact(it){ const st=SST(), s2=s2St();
   if(it.locked){ say('Can’t reach that yet.',1.6); return; }
   if(it.kind==='m-s2keep'){ it.done=true; if(it.m) fadeOut(it); const R=S2READ[it.id];
@@ -2278,16 +2281,16 @@ function s2Interact(it){ const st=SST(), s2=s2St();
   if(it.kind==='m-s2jpage'){ it.done=true; if(it.m) fadeOut(it); M.pages=(M.pages||0)+1; const t=it.n===1?'“Day 12. The nights are longer here. The frogs are louder. I sleep with the lamp on.”':'“Day 19. I found where the light leaks out. Behind the falls. I need the dam open to reach it.”'; st.notes.push(t); save();
     s1Got('journal','R’s journal · page '+M.pages,it.n===1?'The nights are longer in the swamp too.':'He was heading for the falls. He needed the dam open.'); if(M.pages===1) setTimeout(()=>s1Say('His journal. The pages are everywhere.',2.4),2500); return; }
   if(it.kind==='m-s2house'){ it.done=true; s2HouseScene(); return; }
-  if(it.kind==='m-s2view'){ it.done=true; startVista({x:-8,z:-80,title:'The Old Dam',text:'From the top of the dam you can see the whole drowned village, and how it used to be a town. Rooftops in rows. A church steeple. A road going straight into the water.',say:'People lived here.'},true,'Viewpoint · The Old Dam'); return; }
+  if(it.kind==='m-s2view'){ it.done=true; startVista({x:SX(-8,-80),z:-80,title:'The Old Dam',text:'From the top of the dam you can see the whole drowned village, and how it used to be a town. Rooftops in rows. A church steeple. A road going straight into the water.',say:'People lived here.'},true,'Viewpoint · The Old Dam'); return; }
   if(it.kind==='m-s2wheel'){ if(M.wheels[it.id]) return; if(it.id==='M'&&M.turtle&&M.turtle.hp>0&&M.turtle.state!=='gone'){ say('That turtle is sitting right on it!',2); return; } M.crank={it,t:0,x:P.x,z:P.z}; if(!M.damLoud){ M.damLoud=1; SND.setMood('urgent'); M.waveT=1.5; callout('The wheel groans across the whole swamp. Here come the frogs. {s:Hold still to turn}, fight when they come.',5); } return; }
   if(it.kind==='m-s2bell'){ it.done=false; SND.chime(); setTimeout(()=>SND.chime(),160); if(world.props.bell) world.props.bell.rotation.z=.5; shake=.05; s1Say('*BONG*',1.2); if(!M.rang){ M.rang=1; setTimeout(()=>{ SND.chime(); s1Say('…Something rang back. Way out in the fog.',3); s2Read('ferrybell'); },2400); } return; } }
-function s2HouseScene(){ const H=world.props.house, hx=16, hz=-94, y=CH(hx,hz); const tx=hx+Math.cos(-.4)*2.7, tz=hz-Math.sin(-.4)*2.7+1.2;
+function s2HouseScene(){ const H=world.props.house, hx=SX(16,-94), hz=-94, y=CH(hx,hz); const tx=hx+Math.cos(-.4)*2.7, tz=hz-Math.sin(-.4)*2.7+1.2;
   const c=s1ClearCam(hx+6,hz+8,y+3.6,hx+2,hz+1,y+1.4);
   const hid=[fox.root,dfly.g].concat(team.map(k=>k.g)); hid.forEach(o=>o.visible=false);
   playScene(null,()=>{ hid.forEach(o=>o.visible=true); s2Read('frog'); setTimeout(()=>{ s1Say('Nope. Frogs. Absolutely not.',2.4); setTimeout(()=>s2Steal(),2600); },2500); },{title:'R’s Houseboat',shots:[
     {cut:1,cam:{at:()=>c},look:{at:()=>[hx+2,hz+1,y+1.4]},drift:[.2,.2,-.4],move:0,hold:4.2,text:'R’s houseboat. On the porch: two chairs. One cup.'},
     {cut:1,cam:{at:()=>c},look:{at:()=>[hx-.4,hz,y+2.2]},move:0,hold:4,text:'Inside, a cot, a lamp, and a photo pinned above the table. A frog. Very close up. Very pleased with itself.'}]}); }
-function s2Steal(){ const hx=10, hz=-90; const h=makeHushed(); h.position.set(hx,S2WY,hz); h.rotation.y=Math.atan2(P.x-hx,P.z-hz); hushedFade(h,0); world.scene.add(h); M.objs.push(h);
+function s2Steal(){ const hx=SX(10,-90), hz=-90; const h=makeHushed(); h.position.set(hx,S2WY,hz); h.rotation.y=Math.atan2(P.x-hx,P.z-hz); hushedFade(h,0); world.scene.add(h); M.objs.push(h);
   SND.setMood('hush'); SND.whoosh(); const c=s1ClearCam(P.x+4,P.z+4,CH(P.x,P.z)+3,hx,hz,S2WY+3.4);
   playScene(null,()=>{ s1Card('journal','It took','Half of R’s journal'); s1Case('The gray ones took half of R’s journal from the houseboat.','lost','h'); setTimeout(()=>{ SND.setMood('swamp'); s1Say('It took his journal! Half of it, anyway.',2.6); s2Ch2Done(); },2600); },{title:'',shots:[
     {cut:1,cam:{at:()=>c},look:{at:()=>[hx,hz,S2WY+3.4]},drift:[0,.2,-.4],move:0,hold:3.8,text:'It’s standing on the water. Not in it. On it.',act(t){ hushedFade(h,Math.min(1,t*.7)); h.userData.frost.material.opacity=Math.min(.8,t*.5); }},
@@ -2300,31 +2303,31 @@ function s2Ch1Done(){ s2ChDone(1,()=>{ s2Chapter(2); }); }
 function s2Ch2Done(){ s2ChDone(2,()=>{ P.x=16; P.z=-98; s2Chapter(3); }); }
 function s2Ch3Done(){ if(M.ch3done) return; M.ch3done=1; s2ChDone(3,()=>{ closeSheet(); s2St().ch=4; save(); hunt.done=true; startHunt('s2falls'); }); }
 function s2Target(){ const s=M.step, wob={x:P.x+Math.sin(T0)*3,z:P.z-3};
-  if(s==='page') return {x:4,z:-7}; if(s==='raft') return {x:S2RAFT[0][0],z:S2RAFT[0][1]}; if(s==='ride') return wob;
-  if(s==='roofs'){ const next=S2ROOFS.find(([x,z])=>z<P.z-1.5); return next?{x:next[0],z:next[1]}:{x:15,z:-91}; }
+  if(s==='page') return {x:SX(4,-7),z:-7}; if(s==='raft') return {x:S2RAFT[0][0],z:S2RAFT[0][1]}; if(s==='ride') return wob;
+  if(s==='roofs'){ const next=S2ROOFS.find(([x,z])=>z<P.z-1.5); return next?{x:next[0],z:next[1]}:{x:SX(15,-91),z:-91}; }
   if(s==='dam') return Math.hypot(P.x-ZB.dam.x,P.z-ZB.dam.z)<14?wob:{x:ZB.dam.x,z:ZB.dam.z};
-  if(s==='climb'){ const v=world.props.vine; return {x:v.x,z:v.z}; } if(s==='wheels') return wob; if(s==='bell') return Math.hypot(P.x+12,P.z+150)<14?wob:{x:-10,z:-146};
+  if(s==='climb'){ const v=world.props.vine; return {x:v.x,z:v.z}; } if(s==='wheels') return wob; if(s==='bell') return Math.hypot(P.x-SX(-12,-150),P.z+150)<14?wob:{x:SX(-10,-146),z:-146};
   return wob; }
 function s2Objective(){ const s=M.step; const nW=Object.keys(M.wheels||{}).length;
   return {page:'Read the page on the {p:dock}',raft:'Step onto the {i:raft} and push off',ride:M.raft&&M.raft.stop?'Hop onto the reeds and grab what’s there':'Ride the raft. Bonk the frogs',roofs:'Hop the rooftops to {p:R’s Houseboat}',dam:'Get to {p:the Old Dam}',climb:S.gear.claws?'Climb the dam with your claws':'Too slick. You need {i:climbing claws}',wheels:M.crank?'Hold still and turn. Fight when they come':'Turn the three wheels in the right order ('+nW+'/3)',bell:'Follow the drained channel to the {p:Bell Tree}'}[s]||''; }
 function s2Meta(){ let m='<span class="chip" style="background:#3a7a6a">Story 2 · Ch. '+M.ch+'</span>'; if(M.ch===2) m+='<span class="chip">Pages '+(M.pages||0)+'/2</span>'; if(M.crank) m+='<span class="chip" style="background:#c9604d">Wheel '+Math.round(M.crank.t/4*100)+'%</span>'; m+='<span class="chip opt">Tries '+(3-P.faints)+'/3</span>'; return m; }
 function s2Respawn(){ return M.cp||[1,3]; }
-function s2Tick(dt,T){ if(!M||hunt.done) return; M.stepT+=dt; const s=M.step;
+function s2Tick(dt,T){ if(!M||hunt.done) return; M.stepT+=dt; const s=M.step; if(M.splashCD>0) M.splashCD-=dt;
   { const z=zoneAt(P.x,P.z); const Q={dock:'Wooden planks. Wet wooden planks.',reed:'Reeds taller than me. Cool. Cool cool cool.',village:'There are… houses. Under the water.',house:'A houseboat. Someone lived out here.',dam:'That is a very big wall.',channel:'It smells like old pennies down here.',falls:'Listen. A waterfall.'}; if(z&&!M.quip[z.id]&&Q[z.id]&&M.stepT>2){ M.quip[z.id]=1; s1Say(Q[z.id],2.6); const PG={reed:['mocha','If you see wild mint out there, grab me some, hon?'],village:['pip','The old town flooded when the dam closed. Before I was born. Don’t fall in.'],dam:['juniper','That dam was built to hold back the river. R used to say it was holding back something else too.']}; if(PG[z.id]) setTimeout(()=>s1Ping(...PG[z.id]),3500); } }
   for(const it of inter){ if(it.done||!it.kind.startsWith('m-s2')||!it.m) continue; const d=Math.hypot(P.x-it.x,P.z-it.z); const gl=it.m.userData&&it.m.userData.glow; if(gl) gl.material.opacity=(d<14?.55:.3)+.3*Math.sin(T*4+it.x); if(d<11&&!it.glinted&&!it.locked){ it.glinted=1; SND.chime(); } }
   // croaks: the fox flinches
   M.croakT=(M.croakT||8)-dt; if(M.croakT<=0){ M.croakT=rand(10,18); SND.pop(); setTimeout(()=>SND.pop(),120); if(Math.random()<.5) s1Say(pick(['Was that a frog? That was a frog.','Nope. Nope nope nope.','Ew. Ew ew ew.','Please stay over there, frog.']),2); if(!M.croakNote){ M.croakNote=1; setTimeout(()=>s2Read('croak'),2600); } }
   // the raft ride
-  const R=M.raft; if(R&&R.go&&!R.done){ const pts=S2RAFT; if(!R.stop){ const a=pts[R.seg], b=pts[R.seg+1]; const L=Math.hypot(b[0]-a[0],b[1]-a[1]); R.u+=dt*3/L; if(R.u>=1){ R.u=0; R.seg++; if(R.seg===3&&!R.islet){ R.islet=1; R.stop=true; const [ix,iz]=[16.5,-39]; const isl=mesh(new THREE.CylinderGeometry(2.2,2.4,.8,10),flat('#5f7a4a'),ix,S2WY,iz); world.scene.add(isl); M.objs.push(isl); const ip={x:ix,z:iz,r:2.3,top:S2WY+.42}; world.plats.push(ip); M.plats.push(ip); s2Add({kind:'m-s2islet',x:ix,z:iz,yy:S2WY+.42,r:2.2,act:'Untangle the headset',build:()=>{ const g=new THREE.Group(); mesh(new THREE.TorusGeometry(.35,.08,6,12,Math.PI),toon('#3a3a44'),0,.5,0,g); const s=glowSprite(TEX.warm,2,.7); s.position.y=.7; g.add(s); g.userData.glow=s; return g; }}); s1Say('The raft snagged on the reeds. Something’s tangled here.',2.8); }
+  const R=M.raft; if(R&&R.go&&!R.done){ const pts=S2RAFT; if(!R.stop){ const a=pts[R.seg], b=pts[R.seg+1]; const L=Math.hypot(b[0]-a[0],b[1]-a[1]); R.u+=dt*3/L; if(R.u>=1){ R.u=0; R.seg++; if(R.seg===3&&!R.islet){ R.islet=1; R.stop=true; const [ix,iz]=[SX(16.5,-39),-39]; const isl=mesh(new THREE.CylinderGeometry(2.2,2.4,.8,10),flat('#5f7a4a'),ix,S2WY,iz); world.scene.add(isl); M.objs.push(isl); const ip={x:ix,z:iz,r:2.3,top:S2WY+.42}; world.plats.push(ip); M.plats.push(ip); s2Add({kind:'m-s2islet',x:ix,z:iz,yy:S2WY+.42,r:2.2,act:'Untangle the headset',build:()=>{ const g=new THREE.Group(); mesh(new THREE.TorusGeometry(.35,.08,6,12,Math.PI),toon('#3a3a44'),0,.5,0,g); const s=glowSprite(TEX.warm,2,.7); s.position.y=.7; g.add(s); g.userData.glow=s; return g; }}); s1Say('The raft snagged on the reeds. Something’s tangled here.',2.8); }
           if(R.seg>=pts.length-1){ R.done=true; R.go=false; s1Say('Land! Sort of. Rooftops count as land.',2.6); M.step='ch1end'; setTimeout(()=>s2Ch1Done(),1500); } } }
       const a=pts[Math.min(R.seg,pts.length-2)], b=pts[Math.min(R.seg+1,pts.length-1)]; const nx=lerp(a[0],b[0],R.u), nz=lerp(a[1],b[1],R.u); const dx=nx-R.p.x, dz=nz-R.p.z; R.p.x=nx; R.p.z=nz; R.g.position.set(nx,S2WY+.12+Math.sin(T*2)*.04,nz); R.g.rotation.y=Math.atan2(b[0]-a[0],b[1]-a[1]);
       if(!R.stop&&!R.done){ const d=Math.hypot(P.x-nx,P.z-nz); if(d<3.2){ P.x+=dx; P.z+=dz; } if(d>1.5&&d<3.2&&!P.air){ P.x=nx+(P.x-nx)/d*1.4; P.z=nz+(P.z-nz)/d*1.4; } }
       M.waveT=(M.waveT||3)-dt; if(M.waveT<=0&&!R.stop&&!R.done){ M.waveT=7; if(mobs.filter(m=>m.s1&&m.state!=='gone'&&m.state!=='dead').length<3) s1Wave(2,[nx,nz]); } }
   // falling in deep water: put her back on the raft or the last roof
-  if(P.swim&&!M.splash&&['ride','roofs','raft'].includes(s)){ M.splash=1; SND.crash(); s1Say('Splash! Something brushed my foot!',1.8); setTimeout(()=>fade(()=>{ M.splash=0; let to=M.cp; if(s==='ride'&&R&&!R.done) to=[R.p.x,R.p.z]; else if(s==='roofs'&&M.lastRoof) to=M.lastRoof; P.x=to[0]; P.z=to[1]; P.y=null; P.swim=false; P.air=false; P.hp=Math.max(1,P.hp-8); }),600); }
+  if(P.swim&&!M.splash&&!(M.splashCD>0)&&['ride','roofs','raft'].includes(s)){ M.splash=1; M.splashCD=2.5; SND.crash(); s1Say('Splash! Something brushed my foot!',1.8); setTimeout(()=>fade(()=>{ M.splash=0; let to=M.cp, ty=null; if(s==='ride'&&R&&!R.done){ to=[R.p.x,R.p.z]; ty=R.p.top+.5; } else if(s==='roofs'){ to=M.lastRoof||S2ROOFS[0]; ty=S2WY+1.35+.5; } else if(s==='raft'){ to=[SX(1,3),3]; } P.x=to[0]; P.z=to[1]; P.y=ty; P.vy=0; P.swim=false; P.air=ty!=null; P.hp=Math.max(1,P.hp-6); }),600); }
   if(P.plat&&P.plat.roof!=null){ M.lastRoof=[P.plat.x,P.plat.z]; if(P.plat.roof===2&&!M.fireNote){ M.fireNote=1; setTimeout(()=>s2Read('foxfire'),600); } }
   // ch3: reaching the dam, the climb, the wheels (with frogs), the turtle, the drain
-  if(s==='dam'&&Math.hypot(P.x-ZB.dam.x,P.z-ZB.dam.z)<ZB.dam.r){ s1Step('climb',S.gear.claws?'The dam’s face is slick stone. Climb it with your {i:claws}.':'The dam is slick stone. You need {i:climbing claws}. Craft them at camp.'); setTimeout(()=>s2Read('sluice'),3000); M.cp=[-2,-108]; }
+  if(s==='dam'&&Math.hypot(P.x-ZB.dam.x,P.z-ZB.dam.z)<ZB.dam.r){ s1Step('climb',S.gear.claws?'The dam’s face is slick stone. Climb it with your {i:claws}.':'The dam is slick stone. You need {i:climbing claws}. Craft them at camp.'); setTimeout(()=>s2Read('sluice'),3000); M.cp=[SX(-2,-108),-108]; }
   if(s==='climb'&&groundH(P.x,P.z)>8&&Math.hypot(P.x-ZB.damtop.x,P.z-ZB.damtop.z)<ZB.damtop.r+2&&!P.climb){ s1Step('wheels'); M.cp=[ZB.damtop.x,ZB.damtop.z+2]; const [tx,tz]=S2WHEELS.M; const t=addMob('crab',tx,tz-1.4); t.hp=t.maxhp=t.hp*6; t.o.g.scale.setScalar(2); t.o.body.traverse(m=>{ if(m.isMesh&&m.material&&m.material.color){ m.material=m.material.clone(); m.material.color.lerp(col('#4f7a4a'),.7); } }); t.T=Object.assign({},t.T,{dmg:t.T.dmg*1.6,name:'Snapping Turtle'}); t.boss=1; M.turtle=t;
     setTimeout(()=>{ const page=SST().notes.find(n=>n.includes('Day 19')); s1Ping('pip','R’s note in my old map says: {s:left wheel, then right, then the middle}. Never the middle first!'); },1500); setTimeout(()=>callout('A {m:Snapping Turtle} is sitting on the middle wheel. Turn the {s:left} and {s:right} wheels first.',5),5500); }
   if(M.crank){ const c=M.crank, it=c.it, moving=Math.hypot(P.x-c.x,P.z-c.z)>.04; c.x=P.x; c.z=P.z; if(Math.hypot(P.x-it.x,P.z-it.z)>4){ M.crank=null; mProg(null); }
@@ -2333,34 +2336,34 @@ function s2Tick(dt,T){ if(!M||hunt.done) return; M.stepT+=dt; const s=M.step;
         else { M.order.push(it.id); M.wheels[it.id]=1; it.done=true; SND.clunk(); if(it.m) it.m.userData.glow.material.opacity=.05; if(M.order.length<3) callout('Wheel '+M.order.length+' of 3. '+(M.order.length===1?'Now the {s:right} one.':'Now the {s:middle}.'),3.5); else s2Drain(); } updateHUD(); } } else mProg(c.t/4); }
   if(M.damLoud&&M.order.length<3){ M.waveT-=dt; if(M.waveT<=0){ M.waveT=7; if(mobs.filter(m=>m.s1&&m.state!=='dead'&&m.state!=='gone').length<5){ s1Wave(2,[ZB.damtop.x,ZB.damtop.z]); SND.warn(); } } }
   if(M.turtle&&!M.turtleDown&&(M.turtle.hp<=0||M.turtle.state==='gone'||M.turtle.state==='dead'||!mobs.includes(M.turtle))){ M.turtleDown=1; SND.fanfare(); callout('The turtle slid off the wheel and into the water. The middle wheel is free.',4); }
-  if(M.drain){ M.drain.t+=dt; const k=Math.min(1,M.drain.t/5); for(const w of [world.props.chan,world.props.chan2]){ w.y=lerp(2.7,.2,k); w.m.position.y=w.y; } world.props.sluice.position.y=CH(-2,-112)+3.5+k*6.5; if(k>=1&&!M.drain.done){ M.drain.done=1; world.water=world.water.filter(w=>w!==world.props.chan&&w!==world.props.chan2); world.props.chan.m.visible=false; world.props.chan2.m.visible=false; M.bellI.locked=0; inter.forEach(o=>{ if(o.id==='breathe') o.locked=0; }); s1Step('bell','The channel drained. Follow it down to the {p:Bell Tree}.'); M.cp=[-6,-138]; } }
+  if(M.drain){ M.drain.t+=dt; const k=Math.min(1,M.drain.t/5); for(const w of [world.props.chan,world.props.chan2]){ w.y=lerp(2.7,.2,k); w.m.position.y=w.y; } world.props.sluice.position.y=CH(-2,-112)+3.5+k*6.5; if(k>=1&&!M.drain.done){ M.drain.done=1; world.water=world.water.filter(w=>w!==world.props.chan&&w!==world.props.chan2); world.props.chan.m.visible=false; world.props.chan2.m.visible=false; M.bellI.locked=0; inter.forEach(o=>{ if(o.id==='breathe') o.locked=0; }); s1Step('bell','The channel drained. Follow it down to the {p:Bell Tree}.'); M.cp=[SX(-6,-138),-138]; } }
   if(s==='bell'&&world.props.bell) world.props.bell.rotation.z*=.95; }
-function s2Drain(){ SND.setMood('swamp'); mobs.forEach(m=>{ if(m.s1){ m.state='gone'; m.o.g.visible=false; m.tg.visible=false; } }); const c=s1ClearCam(-2,-114,CH(-2,-114)+9,-6,-140,2);
-  playScene(null,()=>{ M.drain={t:0}; SND.rumble(); },{title:'The Old Dam',shots:[{cut:1,cam:{at:()=>c},look:{at:()=>[-6,-140,1.5]},drift:[0,.6,-1],move:0,hold:4.4,text:'The sluice gate grinds open. On the far side of the dam, the flooded channel starts to drain.',act(t){ if(t>.4&&!this._r){ this._r=1; SND.rumble(); SND.grind(); shake=.4; } }}]}); }
+function s2Drain(){ SND.setMood('swamp'); mobs.forEach(m=>{ if(m.s1){ m.state='gone'; m.o.g.visible=false; m.tg.visible=false; } }); const c=s1ClearCam(SX(-2,-114),-114,CH(SX(-2,-114),-114)+9,SX(-6,-140),-140,2);
+  playScene(null,()=>{ M.drain={t:0}; SND.rumble(); },{title:'The Old Dam',shots:[{cut:1,cam:{at:()=>c},look:{at:()=>[SX(-6,-140),-140,1.5]},drift:[0,.6,-1],move:0,hold:4.4,text:'The sluice gate grinds open. On the far side of the dam, the flooded channel starts to drain.',act(t){ if(t>.4&&!this._r){ this._r=1; SND.rumble(); SND.grind(); shake=.4; } }}]}); }
 // ---------- chapter 4: the Bogmaw at the falls, then the storm run back ----------
 let S5=null;
 function s2FallsStart(addI){ const s2=s2St(); s1Kitties(Math.max(1,SST().kits||1)); world.vines=[world.props.vine]; world.props.vine.need=null; world.water=world.water.filter(w=>w!==world.props.chan&&w!==world.props.chan2); world.props.chan.m.visible=false; world.props.chan2.m.visible=false; world.props.sluice.position.y=CH(-2,-112)+10;
-  P.x=-6; P.z=-158; P.ang=Math.PI; team.forEach((k,i)=>{ k.x=P.x-1+i; k.z=P.z+1.5; });
-  hunt.lair='falls'; hunt.dens=['falls','channel']; B.home='falls'; B.x=4; B.z=-186; B.tx=B.x; B.tz=B.z; hunt.tracks=3; hunt.phase='hunt';
+  P.x=SX(-6,-158); P.z=-158; P.ang=Math.PI; team.forEach((k,i)=>{ k.x=P.x-1+i; k.z=P.z+1.5; });
+  hunt.lair='falls'; hunt.dens=['falls','channel']; B.home='falls'; B.x=SX(4,-186); B.z=-186; B.tx=B.x; B.tz=B.z; hunt.tracks=3; hunt.phase='hunt';
   brute.root.traverse(o=>{ if(o.isMesh&&o.material&&o.material.color){ o.material=o.material.clone(); o.material.color.lerp(col('#3f7a6a'),.55); } });
-  S5={objs:[]}; addI({kind:'m-s2keep',id:'wheel',x:13,z:-175,r:2.4,act:'Look at the wheel',build:()=>{ const g=new THREE.Group(); const w=mesh(new THREE.TorusGeometry(.45,.07,6,16),toon('#2b2230'),0,.6,0,g); w.rotation.x=-1; const s=glowSprite(TEX.warm,2,.6); s.position.y=.8; g.add(s); g.userData.glow=s; return g; }});
+  S5={objs:[]}; addI({kind:'m-s2keep',id:'wheel',x:SX(13,-175),z:-175,r:2.4,act:'Look at the wheel',build:()=>{ const g=new THREE.Group(); const w=mesh(new THREE.TorusGeometry(.45,.07,6,16),toon('#2b2230'),0,.6,0,g); w.rotation.x=-1; const s=glowSprite(TEX.warm,2,.6); s.position.y=.8; g.add(s); g.userData.glow=s; return g; }});
   SND.setMood('swamp'); setTimeout(()=>{ const el=document.getElementById('s1title')||document.body.appendChild(Object.assign(document.createElement('div'),{id:'s1title'})); el.innerHTML='<small>Story 2 · Chapter 4</small><b>The Falls</b>'; el.classList.add('on'); SND.chime(); setTimeout(()=>el.classList.remove('on'),3200); },400);
   setTimeout(()=>callout('Something big is thrashing behind the falls. Its pool is freezing over.',4.5),4000); }
-function s2FallsTick(dt,T){ if(!S5||hunt.done) return; const near=Math.hypot(P.x-2,P.z+182)<20; if(near&&!S5.arrived){ S5.arrived=1; SND.setMood('hush'); SND.whoosh(); setTimeout(()=>callout('A cold whisper from the fog: {s:“It was never his to give.”}',4),300); setTimeout(()=>{ SND.setMood('fight'); callout('The {m:Bogmaw}! Its pool is freezing and it’s panicking. Calm it down.',5); },3400); }
+function s2FallsTick(dt,T){ if(!S5||hunt.done) return; const near=Math.hypot(P.x-SX(2,-182),P.z+182)<20; if(near&&!S5.arrived){ S5.arrived=1; SND.setMood('hush'); SND.whoosh(); setTimeout(()=>callout('A cold whisper from the fog: {s:“It was never his to give.”}',4),300); setTimeout(()=>{ SND.setMood('fight'); callout('The {m:Bogmaw}! Its pool is freezing and it’s panicking. Calm it down.',5); },3400); }
   if(world.props.fallsPool) world.props.fallsPool.m.material.color&&0;
   if(S5.storm){ const st=S5.storm; st.t-=dt; if(Math.ceil(st.t)!==st.last){ st.last=Math.ceil(st.t); updateHUD(); if(st.t<10&&st.t>0) SND.warn(); }
-    if(Math.hypot(P.x-16,P.z+95)<6){ S5.storm=null; hunt.rain=false; s2Ending(()=>{ hunt.done=false; endHunt0(st.result); }); hunt.done=true; return; }
-    if(st.t<=0){ st.t=55; fade(()=>{ P.x=-6; P.z=-160; P.y=null; P.hp=P.maxhp; }); callout('The storm caught you. The kitties dragged you back. Run for the {p:houseboat} again!',4.5); } } }
+    if(Math.hypot(P.x-SX(16,-95),P.z+95)<6){ S5.storm=null; hunt.rain=false; s2Ending(()=>{ hunt.done=false; endHunt0(st.result); }); hunt.done=true; return; }
+    if(st.t<=0){ st.t=55; fade(()=>{ P.x=SX(-6,-160); P.z=-160; P.y=null; P.hp=P.maxhp; }); callout('The storm caught you. The kitties dragged you back. Run for the {p:houseboat} again!',4.5); } } }
 function s2StormStart(result){ S5.storm={t:55,result,last:0}; hunt.rain=true; rainSky(); brute.root.visible=false; B.x=900; B.z=900; B.state='roam'; SND.setMood('urgent'); for(const m of mobs){ m.state='gone'; m.o.g.visible=false; m.tg.visible=false; }
-  for(let i=0;i<5;i++) addMob('frog',rand(-12,12),rand(-150,-110)).state='chase';
+  for(let i=0;i<5;i++) addMob('frog',SX(rand(-12,12),-130),rand(-150,-110)).state='chase';
   callout('The Bogmaw is calm. But a storm is rolling in, fast. Run back to {p:R’s Houseboat} before it hits!',5); s1Say('Run run run run.',2); updateHUD(); }
 function s2Ending(done){ const st=SST(), s2=s2St(); s2.ch=5; save(); s1Case('One page of R’s journal isn’t in his handwriting. It just says “Come home.”','journal','r'); st.notes.push('A page in someone else’s handwriting: “Come home.”'); save();
-  const hx=16,hz=-94,y=CH(hx,hz); const c=s1ClearCam(hx+7,hz+7,y+3.5,hx,hz,y+1.4); for(const m of mobs){ m.state='gone'; m.o.g.visible=false; m.tg.visible=false; } $('pad').style.display='none';
+  const hx=SX(16,-94),hz=-94,y=CH(hx,hz); const c=s1ClearCam(hx+7,hz+7,y+3.5,hx,hz,y+1.4); for(const m of mobs){ m.state='gone'; m.o.g.visible=false; m.tg.visible=false; } $('pad').style.display='none';
   playScene(null,()=>{ setSky(false); done(); },{title:'The Drowned Light',shots:[
     {cut:1,cam:{at:()=>c},look:{at:()=>[hx,hz,y+1.4]},drift:[0,.3,-.6],move:0,hold:4.4,text:'Inside the houseboat, the rain drums on the roof. Then, slowly, it stops.',start(){ setSky(true,true); }},
     {cut:1,cam:{at:()=>c},look:{at:()=>[hx+2,hz+1,y+1.4]},move:0,hold:4.6,text:'She spreads out the journal pages she saved. Half of R’s story. Most of it in his messy handwriting.'},
     {cut:1,cam:{at:()=>c},look:{at:()=>[hx+2,hz+1,y+1.2]},move:0,hold:5,who:'One page, in different handwriting',text:'“Come home.”',start(){ SND.setMood('hush'); }},
-    {cut:1,cam:{at:()=>[0,-40,8]},look:{at:()=>[-8,-72,1]},drift:[0,1,-1],move:0,hold:5,text:'Story 2 complete. Half of R’s journal is gone. And someone else has been writing in it.',start(){ setSky(false,false); SND.setMood('camp'); $('scT').innerHTML='<span class="big">STORY 2 COMPLETE</span><small>The Drowned Light</small>'; }}]}); }
+    {cut:1,cam:{at:()=>[SX(0,-40),-40,8]},look:{at:()=>[SX(-8,-72),-72,1]},drift:[0,1,-1],move:0,hold:5,text:'Story 2 complete. Half of R’s journal is gone. And someone else has been writing in it.',start(){ setSky(false,false); SND.setMood('camp'); $('scT').innerHTML='<span class="big">STORY 2 COMPLETE</span><small>The Drowned Light</small>'; }}]}); }
 function s2Cleanup(){ if(S5){ S5.objs.forEach(o=>world.scene.remove(o)); S5=null; } if(hunt) hunt.rain=false; }
 // ---------- camp: Story 2 board, beats after, the Bogmaw's little pool, the test shortcut ----------
 function s2Board(){ const st=SST(), s2=s2St(), ch=s2.ch||1;
@@ -2714,7 +2717,7 @@ function hurtP(dmg,ax,az){ if(P.inv>0||P.state==='roll'||P.state==='down') retur
   if(!hunt.kittyGift&&P.hp>0&&P.hp<P.maxhp*.35){ hunt.kittyGift=true; const k=team[0]; if(k){ inter.push({kind:'coffee',x:P.x+1.5,z:P.z+1.5,y:CH(P.x+1.5,P.z+1.5),r:1.6,auto:true,m:(()=>{ const g=glowSprite(TEX.warm,1.4,.9); g.position.set(P.x+1.5,CH(P.x+1.5,P.z+1.5)+.6,P.z+1.5); world.scene.add(g); return g; })()}); callout(KITTIES[k.id].name+' dropped you an iced coffee!',3); } }
   return true; }
 function faint(){ P.faints++; if(P.faints>=3){ if(hunt&&hunt.mission==='story1'){ P.faints=0; s1Fail(); return; } if(hunt&&hunt.mission){ P.faints=0; } else { endHunt('failed'); return; } }
-  fade(()=>{ const rp=hunt&&hunt.mission?missionRespawn():hunt&&hunt.story4?(setTimeout(()=>s1Ping(...S1HINT.nest),1400),S1PATH('ledge','nest',.62)):hunt&&hunt.story2?[-6,-160]:[0,8]; P.x=rp[0]; P.z=rp[1]; P.y=null; P.climb=null; P.air=false; P.hp=P.maxhp; P.st=100; P.state='idle'; P.inv=1.5; team.forEach((k,i)=>{ k.x=P.x-1+i; k.z=P.z+1.5; }); if(B&&hunt.noticed&&['roam','chase','recover','windup','act','stun'].includes(B.state)){ if(B.state==='roam') setB('chase'); B.cd=Math.max(B.cd,3); } callout('The kitties carried you back to the trail. '+(3-P.faints)+' '+(3-P.faints===1?'try':'tries')+' left.'+(hunt.noticed&&B&&B.state==='chase'?' The {m:'+BN()+'} is coming for you!':''),5); say('Carried by kitties. Embarrassing.',3); }); }
+  fade(()=>{ const rp=hunt&&hunt.mission?missionRespawn():hunt&&hunt.story4?(setTimeout(()=>s1Ping(...S1HINT.nest),1400),S1PATH('ledge','nest',.62)):hunt&&hunt.story2?[SX(-6,-160),-160]:[0,8]; P.x=rp[0]; P.z=rp[1]; P.y=null; P.climb=null; P.air=false; P.hp=P.maxhp; P.st=100; P.state='idle'; P.inv=1.5; team.forEach((k,i)=>{ k.x=P.x-1+i; k.z=P.z+1.5; }); if(B&&hunt.noticed&&['roam','chase','recover','windup','act','stun'].includes(B.state)){ if(B.state==='roam') setB('chase'); B.cd=Math.max(B.cd,3); } callout('The kitties carried you back to the trail. '+(3-P.faints)+' '+(3-P.faints===1?'try':'tries')+' left.'+(hunt.noticed&&B&&B.state==='chase'?' The {m:'+BN()+'} is coming for you!':''),5); say('Carried by kitties. Embarrassing.',3); }); }
 let botMove=null;
 function moveInput(){ if(botMove) return botMove;
   let x=(KEYS.KeyD||KEYS.ArrowRight?1:0)-(KEYS.KeyA||KEYS.ArrowLeft?1:0), y=(KEYS.KeyS||KEYS.ArrowDown?1:0)-(KEYS.KeyW||KEYS.ArrowUp?1:0);
@@ -3356,6 +3359,6 @@ document.addEventListener('visibilitychange',()=>{ last=performance.now(); });
 const BUILD='1796804549';
 if(IN_SET&&BUILD){ const chk=()=>fetch('version.json?'+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{ if(j.v&&j.v!==BUILD&&!document.getElementById('updPill')){ const b=document.createElement('button'); b.id='updPill'; b.textContent='✨ A new update is ready · tap to reload'; b.style.cssText='position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 10px);transform:translateX(-50%);z-index:90;background:#5b52a8;color:#fff6e9;border:0;border-radius:999px;padding:10px 16px;font:800 13px/1 var(--ui);box-shadow:0 6px 18px rgba(0,0,0,.3)'; b.onclick=()=>{ try{ save(); }catch(e){} location.href='canyon.html?v='+j.v; }; document.body.appendChild(b); } }).catch(()=>{});
   setTimeout(chk,5000); setInterval(chk,180000); document.addEventListener('visibilitychange',()=>{ if(!document.hidden) chk(); }); }
-window.__fox={faint,SST,get team(){ return team; },get camp(){ return camp; },get mobs(){ return mobs; },SND,callout,startMission,get M(){ return M; },missionInteract,todaysAsks,dayKey,closeSheet,guide:()=>dfTarget(),zoneAt:(x,z)=>zoneAt(x,z).id,get world(){ return world; },camera,renderer,startVista,LOOKS,MLOOKS,WONDERS,startWilds,playScene,get scene(){ return scene; },groundH,get cine(){ return cine; },endHunt,routeTo,goCamp,toggleDeco,press:k=>{ if(k==='jump') jumpQ=true; if(k==='act') actQ=true; if(k==='roll') rollQ=true; if(k==='coffee') coffeeQ=true; if(k==='use') interactQ=true; },move:(x,z)=>{ botMove=x===null?null:{x,z,m:Math.min(1,Math.hypot(x,z))}; },get ctx(){return ctxNow;},get tele(){return tele;},get S(){return S;},get P(){return P;},get B(){return B;},get hunt(){return hunt;},get mode(){return mode;},startHunt,talk,inter:()=>inter,findCtx,doInteract,damageBrute,feat,CH,ZB};
+window.__fox={SX:(x,z)=>SX(x,z),faint,SST,get team(){ return team; },get camp(){ return camp; },get mobs(){ return mobs; },SND,callout,startMission,get M(){ return M; },missionInteract,todaysAsks,dayKey,closeSheet,guide:()=>dfTarget(),zoneAt:(x,z)=>zoneAt(x,z).id,get world(){ return world; },camera,renderer,startVista,LOOKS,MLOOKS,WONDERS,startWilds,playScene,get scene(){ return scene; },groundH,get cine(){ return cine; },endHunt,routeTo,goCamp,toggleDeco,press:k=>{ if(k==='jump') jumpQ=true; if(k==='act') actQ=true; if(k==='roll') rollQ=true; if(k==='coffee') coffeeQ=true; if(k==='use') interactQ=true; },move:(x,z)=>{ botMove=x===null?null:{x,z,m:Math.min(1,Math.hypot(x,z))}; },get ctx(){return ctxNow;},get tele(){return tele;},get S(){return S;},get P(){return P;},get B(){return B;},get hunt(){return hunt;},get mode(){return mode;},startHunt,talk,inter:()=>inter,findCtx,doInteract,damageBrute,feat,CH,ZB};
 })();
 </script>
