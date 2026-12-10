@@ -1791,8 +1791,12 @@ function s1ClearCam(cx,cz,cy,lx,lz,ly,noRock){ const tgt=new THREE.Vector3(lx,ly
   const segBlocked=()=>(world.rocks||[]).some(k=>{ if(k.s1) return false; const ax=tgt.x,az=tgt.z,bx=cam.x,bz=cam.z,dx=bx-ax,dz=bz-az,L2=dx*dx+dz*dz||1; const t=clamp(((k.x-ax)*dx+(k.z-az)*dz)/L2,.12,1); const d=Math.hypot(k.x-(ax+dx*t),k.z-(az+dz*t)); return d<k.r+.6&&(k.top==null||k.top>Math.min(cam.y,ly)-.5); });
   if(!noRock&&segBlocked()){ const L=Math.hypot(cam.x-tgt.x,cam.z-tgt.z)||4, a0=Math.atan2(cam.x-tgt.x,cam.z-tgt.z); for(let k=1;k<12;k++){ const a=a0+(k%2?1:-1)*Math.ceil(k/2)*.5; cam.x=tgt.x+Math.sin(a)*L; cam.z=tgt.z+Math.cos(a)*L; cam.y=Math.max(cy,groundH(cam.x,cam.z)+1.2); if(!segBlocked()) break; } }
   return [cam.x,cam.z,cam.y]; }
-function s1Close(x,z,yOff,text,who,cb,dist){ const y=groundH(x,z)+(yOff||.6), a=Math.atan2(P.x-x,P.z-z)||0, D=dist||3.2; const c=s1ClearCam(x+Math.sin(a)*D,z+Math.cos(a)*D,y+1.6+(D>4?D*.45:0),x,z,y);
-  const hid=[fox.root,dfly.g].concat(team.map(k=>k.g)); hid.forEach(o=>o.visible=false); playScene(null,()=>{ hid.forEach(o=>o.visible=true); cb&&cb(); },{title:'',shots:[{cut:1,cam:{at:()=>c},look:{at:()=>[x,z,y]},drift:[.25,.1,-.25],move:0,hold:2.6,text,who:who||''}]}); }
+function s1Close(x,z,yOff,text,who,cb,dist){ const y=groundH(x,z)+(yOff||.6); let ux=P.x-x, uz=P.z-z, L=Math.hypot(ux,uz); if(L<.6){ ux=0; uz=1; L=1.6; P.x=x; P.z=z+1.6; } ux/=L; uz/=L;
+  if(L>3.2){ P.x=x+ux*2.2; P.z=z+uz*2.2; P.y=null; } const fx=P.x, fz=P.z; P.ang=Math.atan2(x-fx,z-fz); fox.root.rotation.y=P.ang; P.state='idle';
+  // a reverse shot: camera just past the thing she found, looking back at her face, the thing in the foreground
+  let best=null; for(const sd of [1,-1,1.8,-1.8]){ const cx=x-ux*2.6-uz*1.5*sd, cz=z-uz*2.6+ux*1.5*sd, cy=Math.max(y+1.3,groundH(cx,cz)+1.1); const blocked=(world.rocks||[]).some(k=>!k.s1&&Math.hypot(k.x-cx,k.z-cz)<k.r+.5)||groundH(cx,cz)>y+1; if(!blocked){ best={c:[cx,cz,cy]}; break; } if(!best) best={c:[cx,cz,cy+1.5]}; }
+  const c=best.c, mx=(x+fx)/2, mz=(z+fz)/2, hid=[dfly.g].concat(team.map(k=>k.g)); hid.forEach(o=>o.visible=false);
+  playScene(null,()=>{ hid.forEach(o=>o.visible=true); cb&&cb(); },{title:'',shots:[{cut:1,cam:{at:()=>c},look:{at:()=>[mx,mz,groundH(fx,fz)+1]},drift:[.12,.05,.12],move:0,hold:2.8,text,who:who||'',act(){ fox.root.position.set(fx,groundH(fx,fz),fz); fox.root.rotation.y=P.ang; }}]}); }
 // ---- models ----
 function makeHushed(){ const g=new THREE.Group(); const coat=toon('#45444e'), dark=toon('#24232a'), mask=new THREE.MeshToonMaterial({color:col('#f7f5ef'),gradientMap:gradTex,emissive:col('#3a3a44')});
   mesh(new THREE.CylinderGeometry(.42,.95,2.9,10),coat,0,1.45,0,g); mesh(new THREE.CylinderGeometry(.5,.44,.5,10),dark,0,2.75,0,g);
@@ -1883,8 +1887,8 @@ function s1Interact(it){ const st=SST();
     s1Close(it.x,it.z,1.5,t,'A note on the trail sign',()=>{ s1Got('note','R’s first note','He mentions last night’s flood. So he wrote it today. He’s close.'); s1Case('R’s note mentions last night’s flood. He wrote it today, so he’s close.','note'); setTimeout(()=>{ s1Say('He wrote this today. He’s close.',2.6); s1KittySetup(); s1Step('kitty','Something is crying in the brambles on the way to the arches.'); },2500); }); return; }
   if(it.kind==='m-s1kitty'){ it.done=true; st.kits=1; save(); if(M.kcat) world.scene.remove(M.kcat.g); s1Kitties(1); SND.meow();
     s1Close(it.x,it.z,.5,'A little kitty, shaking. It climbs right onto your shoulder and won’t let go.','',()=>{ s1Got('kitty',KITTIES[S.kitties[0]||'ginger'].name,'Your first kitty. It fights the little monsters with you now.'); setTimeout(()=>{ s1Say('Okay. Okay. You can come. Just don’t tell anyone I’m scared too.',3); M.glovesI=s1Add({kind:'m-s1gloves',x:S1.gloves[0],z:S1.gloves[1],r:2.4,act:'Take the gloves',build:()=>{ const g=gearModel('gloves'); const n=makeNote(); n.position.set(1,0,0); n.scale.setScalar(.7); g.add(n); return g; }}); s1Step('gloves','Something is waiting under the {p:Sandstone Arches}.'); },2500); }); return; }
-  if(it.kind==='m-s1gloves'){ it.done=true; fadeOut(it); S.gear.gloves=1; const t='“You’ll need these. The rocks are sharper than they look. —R”'; st.notes.push(t); save();
-    s1Close(it.x,it.z,.5,t,'A note, tied to a pair of gloves',()=>{ s1Got('gloves','Climbing gloves','Slick rock is no problem now.'); setTimeout(()=>{ s1Say('He knew I’d come here. How did he know?',2.6); const v=s1Vine('arches','creek'); const wx=v?v.x-v.ux*3+v.uz*2.5:-46, wz=v?v.z-v.uz*3-v.ux*2.5:-26; M.winchI=s1Add({kind:'m-s1winch',x:wx,z:wz,r:2.6,act:'Crank the winch',build:makeWinch}); M.winch={t:0}; s1Step('winch','The cliff up to the creek is too slick. That old {i:winch} could drop a rope… but it will make noise.'); },2500); }); return; }
+  if(it.kind==='m-s1gloves'){ it.done=true; S.gear.gloves=1; const t='“You’ll need these. The rocks are sharper than they look. —R”'; st.notes.push(t); save();
+    s1Close(it.x,it.z,.5,t,'A note, tied to a pair of gloves',()=>{ fadeOut(it); s1Got('gloves','Climbing gloves','Slick rock is no problem now.'); setTimeout(()=>{ s1Say('He knew I’d come here. How did he know?',2.6); const v=s1Vine('arches','creek'); const wx=v?v.x-v.ux*3+v.uz*2.5:-46, wz=v?v.z-v.uz*3-v.ux*2.5:-26; M.winchI=s1Add({kind:'m-s1winch',x:wx,z:wz,r:2.6,act:'Crank the winch',build:makeWinch}); M.winch={t:0}; s1Step('winch','The cliff up to the creek is too slick. That old {i:winch} could drop a rope… but it will make noise.'); },2500); }); return; }
   if(it.kind==='m-s1winch'){ if(M.winch.done) return; it.done=false; M.crank={it,x:P.x,z:P.z}; if(!M.winch.started){ M.winch.started=1; M.waveT=2; SND.setMood('urgent'); say('This is going to be loud.',2); callout('The winch screams. Things in the fog heard it. {s:Hold still to crank}, fight when they come.',5); } return; }
   if(it.kind==='m-s1gate'){ it.done=false;
     if(M.stones>=3&&M.step==='gate'){ s1Puzzle(); return; }
@@ -2091,10 +2095,7 @@ const S1WALKIE='<svg viewBox="0 0 24 40" width="18" height="30"><rect x="3" y="1
 function s1Seq(lines,end,key){ let i=0; const step=()=>{ const L=lines[i], last=i===lines.length-1, radio=/radio/i.test(L[2]); (S1VOICE[L[0]]||S1VOICE.fox)(); if(radio){ try{ SND.radioOn(); setTimeout(()=>SND.radioOff&&SND.radioOff(),450); }catch(e){} }
     sheet(L[0],L[1],L[2],'<p class="line">'+(radio?'<span style="float:right;margin-left:8px">'+S1WALKIE+'</span>':'')+fmt(L[3])+'</p>'+(last&&key?keyHTML(key):''),last?end:[{t:'Next',fn:()=>{ i++; step(); }}]); }; step(); }
 // Plants vs Zombies style check-ins: a face pops in at the corner with one line, then leaves
-function s1Ping(who,line){ let el=document.getElementById('s1ping'); if(!el){ el=document.createElement('div'); el.id='s1ping'; document.body.appendChild(el); }
-  const f=S1FACE[who]||S1FACE.fox; el.innerHTML='<div style="flex:0 0 44px;height:44px;border-radius:50%;background:'+f[0]+';display:flex;align-items:center;justify-content:center">'+f[1]+'</div><div><small style="display:flex;gap:6px;align-items:center;font:800 10px/1 Nunito,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:'+f[0]+'">'+({juniper:'Old Juniper',pip:'Pip',mocha:'Mocha'}[who]||'')+' · on the radio</small><div style="font:700 15px/1.3 var(--hand,Georgia);color:#2b2752;margin-top:3px">'+fmt(line)+'</div></div>';
-  el.style.cssText='position:fixed;left:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 170px);z-index:35;display:flex;gap:10px;align-items:center;max-width:min(360px,80vw);background:#fff6e9;border:2px solid '+f[0]+';border-radius:16px;padding:8px 12px;box-shadow:0 6px 18px rgba(0,0,0,.25);transform:translateX(-120%);transition:transform .35s cubic-bezier(.2,1.3,.4,1);pointer-events:none';
-  (S1VOICE[who]||S1VOICE.fox)(); try{ SND.radioOn(); setTimeout(()=>SND.radioOff&&SND.radioOff(),350); }catch(e){} requestAnimationFrame(()=>el.style.transform='translateX(0)'); clearTimeout(el._t); el._t=setTimeout(()=>{ el.style.transform='translateX(-120%)'; },5200); }
+// (old corner ping replaced by the message lane below)
 const S1PINGS={arches:['pip','Psst! I heard Mocha wants wild strawberries from {p:Poppy Meadow}. Just saying.'],pond:['mocha','Ooh, if you see mint by the water, grab me some, hon?'],creek:['pip','The fog’s really thick by you. My map says the falls are up and to the left.'],ledge:['juniper','Nobody’s been up on that ledge in years. Watch your step, little one.']};
 // a warm word after fainting, tied to what she was doing
 const S1HINT={winch:['juniper','Crank a little, then roll away when they swarm. You don’t have to do it all at once.'],kitty:['pip','Hit the brambles a few times. The kitty’s right inside!'],pond:['mocha','Don’t stand still on those stones, hon. Hop hop hop.'],back:['mocha','Don’t stand still on those stones, hon. Hop hop hop.'],flies:['pip','Fireflies hover over the flat ground by the creek. Walk right into them.'],grotto:['juniper','That crab is slow when it turns. Hit it from the side, then roll.'],hold:['juniper','Stay near the gate and keep moving. It’s almost open.'],nest:['juniper','When it’s dizzy, that’s your chance. Coffee helps, little one.']};
@@ -2118,6 +2119,27 @@ setInterval(()=>{ try{ if(mode==='camp') s1CampDeco(); }catch(e){} },1000);
 // ---------- R's journal page rewritten for the new story; plainer viewpoint line ----------
 if(PAGES.p1) PAGES.p1.text='The nights keep getting longer. I timed it: a few more minutes of dark every single night. The animals feel it first. If anyone finds this, the monsters aren’t angry. They’re scared of the dark. Keep the light going. —R';
 { const L=LOOKS.find(l=>l.id==='nest'); if(L){ L.text='The brambles here all grow straight up toward the sky, like they’re trying to catch the last of the light.'; L.say='Hang in there, little brambles.'; } }
+// ---------- one message lane: one thing at a time, never stacked, never over the fox ----------
+(function(){ const c=document.createElement('style'); c.textContent='#s1lane{position:fixed;left:12px;top:calc(env(safe-area-inset-top,0px) + 112px);z-index:30;max-width:min(320px,62vw);pointer-events:none;transition:opacity .35s,transform .35s;opacity:0;transform:translateY(-6px)} #s1lane.on{opacity:1;transform:none} #s1lane .h{background:rgba(255,246,233,.95);border-left:4px solid #3aa6a0;border-radius:10px;padding:6px 10px;font:700 13px/1.3 Nunito,sans-serif;color:#2b2752;box-shadow:0 3px 10px rgba(0,0,0,.18)} #s1lane .p{display:flex;gap:8px;align-items:center;background:#fff6e9;border-radius:12px;padding:6px 10px;box-shadow:0 3px 10px rgba(0,0,0,.2)} #s1lane .p .f{flex:0 0 32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center} #s1lane .p .f svg{width:26px;height:26px} #s1lane small{display:block;font:800 9px/1 Nunito,sans-serif;letter-spacing:.14em;text-transform:uppercase;margin-bottom:2px} #s1lane .t{font:700 14px/1.28 var(--hand,Georgia);color:#2b2752}'; document.head.appendChild(c); })();
+const S1L={q:[],cur:null,t:0,cards:[],cardBusy:0};
+function s1LaneEl(){ let el=document.getElementById('s1lane'); if(!el){ el=document.createElement('div'); el.id='s1lane'; document.body.appendChild(el); } return el; }
+function s1Hint(t,d){ const item={kind:'hint',html:'<div class="h">'+fmt(t)+'</div>',dur:Math.max(4,Math.min(7,(d||4)))};
+  if(S1L.cur&&S1L.cur.kind==='hint'){ S1L.cur=null; S1L.t=0; } S1L.q=S1L.q.filter(x=>x.kind!=='hint'); S1L.q.push(item); }
+function s1Ping(who,line){ const f=(typeof S1FACE!=='undefined'&&S1FACE[who])||['#e8833a',''], nm={juniper:'Old Juniper',pip:'Pip',mocha:'Mocha'}[who]||'';
+  if(S1L.q.filter(x=>x.kind==='ping').length>=2) S1L.q=S1L.q.filter((x,i,a)=>!(x.kind==='ping'&&a.indexOf(x)===a.findIndex(y=>y.kind==='ping')));
+  S1L.q.push({kind:'ping',who,dur:5.5,html:'<div class="p" style="border:2px solid '+f[0]+'"><div class="f" style="background:'+f[0]+'">'+f[1]+'</div><div><small style="color:'+f[0]+'">'+esc(nm)+' · on the radio</small><div class="t">'+fmt(line)+'</div></div></div>'}); }
+const _s1CardShow=s1Card; s1Card=function(icon,eyebrow,name,cb){ S1L.cards.push([icon,eyebrow,name,cb]); };
+setInterval(()=>{ try{ const busy=!!scene||!$('sheet').hidden||!!cine; const el=s1LaneEl();
+  // cards first, one at a time, nothing else while one is up
+  if(S1L.cardBusy>0) S1L.cardBusy-=.1; else if(S1L.cards.length&&!busy){ const [i,e,n,cb]=S1L.cards.shift(); S1L.cardBusy=2.6; el.classList.remove('on'); S1L.cur=null; _s1CardShow(i,e,n,cb); return; }
+  if(busy||S1L.cardBusy>0){ el.classList.remove('on'); return; }
+  if(S1L.cur){ S1L.t-=.1; if(S1L.t<=0){ el.classList.remove('on'); S1L.cur=null; S1L.t=-.4; } return; }
+  if(S1L.t<0){ S1L.t+=.1; return; }
+  const nx=S1L.q.shift(); if(nx){ S1L.cur=nx; S1L.t=nx.dur; el.innerHTML=nx.html; el.classList.add('on'); if(nx.kind==='ping'){ (S1VOICE[nx.who]||S1VOICE.fox)(); try{ SND.radioOn(); setTimeout(()=>SND.radioOff&&SND.radioOff(),350); }catch(err){} } else SND.pop(); } }catch(err){} },100);
+// in story hunts, every old-style callout goes to the lane instead of the middle of the screen
+const _s1co=callout; callout=function(t,d){ if(mode==='hunt'&&hunt&&(hunt.mission==='story1'||hunt.mission==='story2'||hunt.story4||hunt.story2)){ if(hunt.story2) t=String(t).replace(/Tumblebrute/g,'Bogmaw').replace(/Bramble Spin/g,'Mud Spin').replace(/horns/g,'fins'); s1Hint(t,d); return; } return _s1co(t,d); };
+// the fox's speech bubble waits while a card is up
+setInterval(()=>{ try{ if(S1L.cardBusy>0&&s1SayT<.6) s1SayT=.6; }catch(e){} },100);
 
 /* =============== STORY 2: THE DROWNED LIGHT (the swamp) =============== */
 // A one-way map: Fog Dock -> Reedwater (raft) -> Sunken Village (rooftops) -> R's Houseboat -> The Old Dam (claws, wheels) -> Bell Tree -> The Falls (Bogmaw) -> storm run back.
@@ -2231,7 +2253,7 @@ setTimeout(()=>{ Object.assign(S1ICON,S2ICON); },0);
 function s2Read(id){ const st=SST(); st.reads=st.reads||[]; if(!st.reads.includes(id)){ st.reads.push(id); save(); } const R=S2READ[id]; s1Card(R.icon,R.k==='keepsake'?'Keepsake · saved to your reading nook':R.k==='curiosity'?'Curiosity · saved to your reading nook':'Field note · saved to your reading nook',R.title); }
 const _s2lib=libraryEntries; libraryEntries=function(){ const L=_s2lib(); const st=SST(); for(const id of (st.reads||[])){ const R=S2READ[id]; if(!R) continue; L.push({id:'s2:'+id,title:R.title,sub:({keepsake:'Keepsake',curiosity:'Curiosity',field:'Field note'})[R.k]+' · '+R.where,time:'1 min',col:R.k==='keepsake'?'#e0709a':R.k==='curiosity'?'#7a68b0':'#3aa6a0',open:()=>sheet('nook',R.title,R.where,'<div class="s1row" style="align-items:flex-start"><span class="s1ic" style="flex:0 0 60px">'+(S2ICON[R.icon]||'').replace(/width="72" height="72"/,'width="60" height="60"')+'</span><div class="page" style="flex:1">'+esc(R.text)+'</div></div>',[{t:'Back',cls:'alt',fn:renderLibrary},{t:'Close',fn:closeSheet}])}); } return L; };
 // names: callouts during the swamp fight say Bogmaw, not Tumblebrute
-const _s2co=callout; callout=function(t,d){ if(mode==='hunt'&&hunt&&hunt.story2) t=String(t).replace(/Tumblebrute/g,'Bogmaw').replace(/Bramble Spin/g,'Mud Spin').replace(/horns/g,'fins'); return _s2co(t,d); };
+// (Bogmaw naming handled by the message lane)
 // ---------- the swamp run (chapters 1-3) ----------
 function s2St(){ const st=SST(); if(!st.s2) st.s2={ch:1,beats:0}; return st.s2; }
 function s2Start(addI){ const s2=s2St(), ch=Math.min(3,s2.ch||1);
@@ -2270,10 +2292,10 @@ function s2DamSetup(){ s2Keep('mmts',SX(5,-111.5),-111.5,'Look at the beam');
   s2Keep('breathe',SX(-15.8,-149.6),-149.6,'Read the bark').locked=1; }
 function s2Interact(it){ const st=SST(), s2=s2St();
   if(it.locked){ say('Can’t reach that yet.',1.6); return; }
-  if(it.kind==='m-s2keep'){ it.done=true; if(it.m) fadeOut(it); const R=S2READ[it.id];
+  if(it.kind==='m-s2keep'){ it.done=true; const R=S2READ[it.id];
     const ln={chomps:'Emergency snacks. Do NOT let me eat them all on the first day. —R',headset:'Door popped open at 3,000 feet. Laughed the whole way down. —R',musicbox:'Never changed this playlist. Didn’t want to.',mmts:'Four letters carved into the beam: MMTS.',breathe:'Carved in the bark: “Breathe in. Hold. Let go. Again.”',wheel:'Car’s been on blocks for months. Still counts as a race car. —R'}[it.id]||R.text;
     if(it.id==='musicbox'){ for(let i=0;i<6;i++) setTimeout(()=>SND.chime(),i*380); }
-    s1Close(it.x,it.z,.7,ln,R.title,()=>{ s2Read(it.id); if(it.id==='chomps') setTimeout(()=>s1Say('Half of them are gone already.',2.4),2500); if(it.id==='mmts') setTimeout(()=>s1Say('MMTS…? Huh.',2.2),2500); if(it.id==='breathe') setTimeout(()=>{ s1Say('Breathe in. Hold. Let go. …Okay. That actually helps.',3); M.step==='bell'&&s2Ch3Done(); },2600); }); return; }
+    s1Close(it.x,it.z,.7,ln,R.title,()=>{ if(it.m) fadeOut(it); s2Read(it.id); if(it.id==='chomps') setTimeout(()=>s1Say('Half of them are gone already.',2.4),2500); if(it.id==='mmts') setTimeout(()=>s1Say('MMTS…? Huh.',2.2),2500); if(it.id==='breathe') setTimeout(()=>{ s1Say('Breathe in. Hold. Let go. …Okay. That actually helps.',3); M.step==='bell'&&s2Ch3Done(); },2600); }); return; }
   if(it.kind==='m-s2page'){ it.done=true; const t='“Took the raft downriver. If the fog follows me, it’s looking for the same thing I am. Don’t follow it. —R”'; st.notes.push(t); save();
     s1Close(it.x,it.z,1.5,t,'A page nailed to the dock post',()=>{ s1Got('note','A page on the dock','R came this way by raft. Something in the fog is following him.'); s1Case('R took a raft into the swamp. Something in the fog followed him.','note','r'); setTimeout(()=>{ s1Say('Don’t follow it, he says. Too late.',2.6); s1Step('raft','Step onto the {i:raft} at the end of the dock and push off.'); },2600); }); return; }
   if(it.kind==='m-s2raft'){ if(M.raft.go) return; it.done=true; M.raft.go=true; P.x=M.raft.p.x; P.z=M.raft.p.z; P.y=null; SND.whoosh(); s1Step('ride'); SND.setMood('tense'); s1Say('Okay. Okay. Raft. Floating. Fine.',2.4); setTimeout(()=>callout('Frogs jump at the raft. {s:Bonk them} before they knock you in.',4.5),1200); return; }
@@ -2819,7 +2841,7 @@ function updatePlayer(dt,T){
   else if(P.swim){ fox.arms[0].rotation.set(-1.4+Math.sin(T*6)*.8,0,.4); fox.arms[1].rotation.set(-1.4-Math.sin(T*6)*.8,0,-.4); fox.body.position.y=Math.sin(T*3)*.06; }
   if(P.state==='roll'){ fox.body.rotation.x=(P.t/.45)*Math.PI*2; fox.body.position.y=.3*Math.sin(P.t/.45*Math.PI); }
   if(P.state==='down'){ fox.body.rotation.z=1.3; fox.body.position.y=.2; }
-  fox.root.visible=!(P.inv>0&&P.state!=='roll'&&Math.floor(P.inv*14)%2===0);
+  if(!scene) fox.root.visible=!(P.inv>0&&P.state!=='roll'&&Math.floor(P.inv*14)%2===0);
   // slash arc
   if(mode==='hunt'&&P.state==='attack'){ const A=COMBO[P.combo]; const k=(P.t-A.hit*.6)/(.2); if(k>0&&k<1){ slash.material.opacity=.8*(1-k); slash.position.set(P.x,py+1.1,P.z); slash.rotation.set(-Math.PI/2,0,P.ang-Math.PI/2+(P.combo===1?-.3:.3)); slash.scale.setScalar(P.combo===2?1.5:1); } }
   slash.material.opacity=Math.max(0,slash.material.opacity-dt*4);
