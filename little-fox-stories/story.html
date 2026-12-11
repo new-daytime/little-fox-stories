@@ -2647,6 +2647,29 @@ const _s2pip=talkPip; talkPip=function(){ const st=SST(); if((st.ch||1)<5) retur
   const lab=()=>{ b.textContent=window.lowCam?'View: Low':'View: High'; }; lab();
   b.addEventListener('pointerdown',e=>e.stopPropagation()); b.onclick=e=>{ e.stopPropagation(); if(window.lowCam){ window.lowCam=null; window.lowCamWas=1; } else window.lowCam={yaw:P.ang+Math.PI}; try{ localStorage.setItem('foxLowCam',window.lowCam?'1':'0'); }catch(err){} lab(); SND.pop(); };
   document.body.appendChild(b); setInterval(()=>{ b.style.display=mode==='hunt'&&!scene?'block':'none'; },400); })();
+// ---------- finds tracker: what you've found in the swamp, and hints from camp about what's still out there ----------
+const S2FINDS={keepsake:S2KEEPS,curiosity:['ferrybell','steeple','ferrylamp'],field:['croak','foxfire','sluice','plunge']};
+const S2HINT={chomps:'something in the shed on the Fog Dock',headset:'something tangled in the reeds on the raft ride',musicbox:'up in the drowned church’s belfry',frog:'inside R’s houseboat',mmts:'in the little alcove at the foot of the dam',breathe:'carved into the Bell Tree',wheel:'up on the jumpers’ ledge by the falls',
+  ferrybell:'ring the bell on the dead tree',steeple:'the empty hook in the church belfry',ferrylamp:'the old ferry at the bottom of the reservoir',
+  croak:'frogs singing on a log by the dock',foxfire:'glowing wood on a rooftop in the village',sluice:'a brass plate at the foot of the dam',plunge:'a plaque at the top of the falls steps',
+  g1:'up in the rafters of the Old Boathouse',g2:'on a dead stump at Heron Perch (try the bouncy mushroom)',g3:'on the roof of the ferry wreck'};
+function s2Counts(){ const st=SST(), r=st.reads||[], v=st.s2views||{}, g=st.s2gold||{}; const c=k=>S2FINDS[k].filter(x=>r.includes(x)).length;
+  return {k:c('keepsake'),c:c('curiosity'),n:c('field'),v:S2VIEWS.filter(x=>v[x]).length,g:['g1','g2','g3'].filter(x=>g[x]).length}; }
+function s2Missing(kind){ const st=SST(), r=st.reads||[], g=st.s2gold||{}; if(kind==='gold') return ['g1','g2','g3'].filter(x=>!g[x]); return S2FINDS[kind].filter(x=>!r.includes(x)); }
+function s2FindsSheet(){ const st=SST(), r=st.reads||[], g=st.s2gold||{}; const row=(id,got,title)=>'<span style="display:flex;gap:8px;align-items:flex-start">'+(got?'<b style="color:#3aa66a">✓</b>':'<b style="color:#b8aebb">?</b>')+'<span>'+(got?'<b>'+esc(title)+'</b>':'<i style="color:#8a7f8f">'+esc(S2HINT[id])+'</i>')+'</span></span>';
+  const sec=(name,ids,getT,isGot)=>'<p class="eyebrow" style="margin:10px 0 4px">'+name+' · '+ids.filter(isGot).length+' of '+ids.length+'</p><div class="keycard">'+ids.map(id=>row(id,isGot(id),getT(id))).join('')+'</div>';
+  const t=id=>S2READ[id]?S2READ[id].title:id;
+  sheet('nook','Swamp finds','Story 2 · The Drowned Light','<p class="line">'+fmt('Everything hidden in the swamp. The ones you haven’t found have a little hint. Replay chapters from {s:Juniper’s board} to go back.')+'</p>'+
+    sec('Keepsakes',S2FINDS.keepsake,t,x=>r.includes(x))+sec('Curiosities',S2FINDS.curiosity,t,x=>r.includes(x))+sec('Field notes',S2FINDS.field,t,x=>r.includes(x))+sec('Golden frogs',['g1','g2','g3'],id=>'Golden frog',x=>!!g[x]),
+    [{t:'Back',cls:'alt',fn:renderLibrary},{t:'Close',fn:closeSheet}]); }
+{ const _lib2=libraryEntries; libraryEntries=function(){ const L=_lib2(); const st=SST(); if(st.s2&&(st.s2.ch||1)>1||(st.reads||[]).some(x=>S2READ[x])){ const c=s2Counts(); L.unshift({id:'s2finds',title:'Swamp finds',sub:'Keepsakes '+c.k+'/7 · Curiosities '+c.c+'/3 · Field notes '+c.n+'/4 · Golden frogs '+c.g+'/3',time:'list',col:'#3a7a6a',open:s2FindsSheet}); } return L; }; }
+// the HUD shows what you've found this run
+{ const _m=s2Meta; s2Meta=function(){ const c=s2Counts(); return _m()+'<span class="chip opt">Finds '+(c.k+c.c+c.n+c.g)+'/17</span>'; }; }
+// camp hints: Pip (field notes, golden frogs), Juniper (keepsakes), Mocha (curiosities)
+function s2CampHint(who){ const st=SST(); if(!st.s2||(st.s2.ch||1)<2) return ''; const m={pip:s2Missing('field').concat(s2Missing('gold')),juniper:s2Missing('keepsake'),mocha:s2Missing('curiosity')}[who]; const CHOF={chomps:1,headset:1,croak:1,g1:1,musicbox:2,foxfire:2,frog:2,steeple:2,mmts:3,sluice:3,breathe:3,ferrybell:3,ferrylamp:3,g2:3,g3:3,wheel:4,plunge:4}; const done=st.s2.ch||1; const mm=(m||[]).filter(x=>(CHOF[x]||9)<done); if(!mm.length) return ''; const id=mm[(new Date().getDate())%mm.length];
+  return {pip:'Pip, scribbling on his map: “You missed one. There’s '+S2HINT[id]+'. I marked it. Probably.”',juniper:'Juniper, quietly: “R left more out there than you found. Look '+S2HINT[id]+'.”',mocha:'Mocha, wiping the counter: “Somebody at the café swore they saw '+S2HINT[id]+'. Strange stuff, hon.”'}[who]; }
+{ const _t=talk; talk=function(id){ _t(id); const h=(id==='pip'||id==='juniper'||id==='mocha')?s2CampHint(id):''; if(h){ const s=document.getElementById('sheet'), o=s&&s.querySelector('.opts'); if(o&&!s.hidden&&!s.querySelector('.s2hint')){ const p=document.createElement('p'); p.className='line s2hint'; p.style.cssText='font-style:italic;color:#5b4a62;margin-top:6px'; p.textContent=h; o.parentNode.insertBefore(p,o); } } }; }
+window.__s2={lib:()=>renderLibrary(),finds:()=>s2FindsSheet(),talk:id=>talk(id),close:()=>closeSheet()};
 
 function startHunt(variant){
   const V0=variant, MIS=variant==='tower'?'tower':variant==='story1'?'story1':variant==='story2'?'story2':null, ST4=variant==='s1nest', ST2=variant==='s2falls';
