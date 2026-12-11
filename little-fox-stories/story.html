@@ -531,7 +531,7 @@ function feat(x,z){ let minS=1e9,ws=0,hs=0,zone=null,zs=1e9;
   for(const zn of ZONES){ const s=Math.hypot(x-zn.x,z-zn.z)-zn.r; const w=Math.exp(-Math.max(s,-zn.r*.5)*.35); ws+=w; hs+=w*zn.h; if(s<minS) minS=s; if(s<zs){ zs=s; zone=zn; } }
   for(const p of PATHS){ const A=ZB[p.a],B=ZB[p.b]; const q=segQ(x,z,A.x,A.z,B.x,B.z); const s=q.d-p.w; const w=Math.exp(-Math.max(s,-p.w*.5)*.35); ws+=w; hs+=w*lerp(A.h,B.h,p.cliff?smooth(.465,.535,q.t):q.t); if(s<minS) minS=s; }
   return {s:minS,h:hs/ws,zone,zs}; }
-function CH(x,z){ const f=feat(x,z); const wall=f.s>0?(REGID==='wilds'?smooth(0,18,f.s)*(3+n2(x*.3,z*.3)*2.2)+smooth(18,80,f.s)*9:(smooth(0,9,f.s)*(15+n2(x*.5,z*.5)*6)+smooth(10,40,f.s)*10)*(REGID==='canyon'?clamp(1.15-f.h/30,.25,1):REGID==='swamp'?.55:1)):0; const stream=streamDist(x,z); return f.h+n2(x,z)*.25+wall-(stream<1.9?(1.9-stream)*.35:0)-pondDip(x,z)-(REGID==='swamp'?s2Dip(x,z):0)+(REGID==='mojave'?mojH(x,z,f):0)+(REGID==='wilds'?wildsH(x,z):0); }
+function CH(x,z){ if(REGID==='desert') return d4H(x,z); const f=feat(x,z); const wall=f.s>0?(REGID==='wilds'?smooth(0,18,f.s)*(3+n2(x*.3,z*.3)*2.2)+smooth(18,80,f.s)*9:(smooth(0,9,f.s)*(15+n2(x*.5,z*.5)*6)+smooth(10,40,f.s)*10)*(REGID==='canyon'?clamp(1.15-f.h/30,.25,1):REGID==='swamp'?.55:1)):0; const stream=streamDist(x,z); return f.h+n2(x,z)*.25+wall-(stream<1.9?(1.9-stream)*.35:0)-pondDip(x,z)-(REGID==='swamp'?s2Dip(x,z):0)+(REGID==='mojave'?mojH(x,z,f):0)+(REGID==='wilds'?wildsH(x,z):0); }
 function pondDip(x,z){ if(!ZB.pond) return 0; const d=Math.hypot(x-ZB.pond.x,z-ZB.pond.z); return d<8?(8-d)*.16:0; }
 let STREAM=[[-50,-36],[-38,-44],[-26,-52],[-14,-58],[-2,-66]];
 REGIONS.canyon={ZONES,PATHS,ZB,STREAM,name:'The Canyon'};
@@ -1408,7 +1408,7 @@ const HINTS={
 let hintT=0;
 function gearHint(k){ if(!hunt||!HINTS[k]) return; const now=performance.now(); if(now-hintT<2600) return; hintT=now; say(HINTS[k][0],2.2); hunt.hints=hunt.hints||{}; if(!hunt.hints[k]){ hunt.hints[k]=1; callout(HINTS[k][1],5); } }
 // collisions for gates, and cliffs you can't walk up
-function canyonGates(){ if((REGID!=='canyon'&&REGID!=='swamp')||!world.gaps) return;
+function canyonGates(){ if((REGID!=='canyon'&&REGID!=='swamp'&&REGID!=='desert')||!world.gaps) return;
   const push=(o,r)=>{ const dx=P.x-o.x, dz=P.z-o.z, d=Math.hypot(dx,dz)||.01; if(d<r){ P.x=o.x+dx/d*r; P.z=o.z+dz/d*r; return true; } return false; };
   for(const g of world.gaps) if(P.state!=='roll'&&push(g,g.r+.4)) gearHint('roll');
   for(const w of world.brambles) if(w.alive) for(const pt of w.parts) if(push(pt,pt.r+.45)) gearHint('smash');
@@ -1550,7 +1550,7 @@ const camPos=new THREE.Vector3(), camLook=new THREE.Vector3(), tmpV=new THREE.Ve
 function setScene(m,rg){
   mode=m; P.y=null; P.ridge=false; P.air=false; P.vy=0; P.glide=false; P.climb=null; P.swim=false; P.plat=null;
   if(m==='camp'){ if(!camp) camp=buildCamp(); world=camp; }
-  else { rg=rg||'canyon'; setRegion(rg); if(rg==='mojave'){ if(!mojave) mojave=buildMojave(); world=mojave; } else if(rg==='wilds'){ if(!wilds) wilds=buildWilds(); world=wilds; } else if(rg==='swamp'){ if(!swamp) swamp=buildSwamp(); world=swamp; } else { if(!canyon) canyon=buildCanyon(); world=canyon; } }
+  else { rg=rg||'canyon'; setRegion(rg); if(rg==='mojave'){ if(!mojave) mojave=buildMojave(); world=mojave; } else if(rg==='wilds'){ if(!wilds) wilds=buildWilds(); world=wilds; } else if(rg==='swamp'){ if(!swamp) swamp=buildSwamp(); world=swamp; } else if(rg==='desert'){ if(!desert) desert=buildDesert(); world=desert; } else { if(!canyon) canyon=buildCanyon(); world=canyon; } }
   if(rg==='canyon'||rg==='mojave') addStoryProps(rg);
   if(!world._rv&&(rg==='canyon'||rg==='mojave')){ world._rv=1; buildRidgeVines(); }
   if(!world._pl){ world._pl=1; world.plats=world.plats||[]; for(const k of (world.rocks||[])) if(!k.tree&&!k.water){ k.top=CH(k.x,k.z)+k.r*1.15; world.plats.push({x:k.x,z:k.z,r:k.r*.85,top:k.top}); } }
@@ -1582,7 +1582,7 @@ const TW={dig:[[-56,-1],[-20,-8],[36,-24]], digOK:0, door:[52.4,-36.8],
   socket:[31.5,-140.5], radio:[36.5,-140.8], flies:[-8,-112], bramble:[10,-104], cave:[47.5,-104],
   CLOCK0:150, JAR_ADD:40, CHANNEL:7};
 let M=null, mProgEl=null;
-function missionStart(addI){ if(hunt.mission==='story1') return s1Start(addI); if(hunt.mission==='story2') return s2Start(addI);
+function missionStart(addI){ if(hunt.mission==='story1') return s1Start(addI); if(hunt.mission==='story2') return s2Start(addI); if(hunt.mission==='sketch4') return d4Start(addI);
   M={step:'map',t0:hunt.t,stepT:0,relays:{},key:false,fuse:false,clock:null,jars:0,inJar:0,got:{},crank:null,rockT:2.5,rocks:[],flies:[],lights:[],fails:0,addI};
   brute.root.visible=false; B.x=900; B.z=900; B.state='roam';
   // dig mounds (only one has the key)
@@ -1617,7 +1617,7 @@ function missionShowMap(first){
   g.strokeStyle='#c9304e'; g.lineWidth=5; g.beginPath(); g.moveTo(195,160); g.lineTo(213,178); g.moveTo(213,160); g.lineTo(195,178); g.stroke();
   g.fillStyle='#5a4030'; g.font='bold 15px Georgia'; g.fillText('the key!',176,204); g.font='italic 13px Georgia'; g.fillText('— R',282,24);
 }
-function missionInteract(it){ if(hunt.mission==='story1') return s1Interact(it); if(hunt.mission==='story2'||hunt.story2) return s2Interact(it);
+function missionInteract(it){ if(hunt.mission==='story1') return s1Interact(it); if(hunt.mission==='story2'||hunt.story2) return s2Interact(it); if(hunt.mission==='sketch4') return d4Interact(it);
   const S2=M; if(!S2) return;
   if(it.kind==='m-dig'){ it.done=true; fadeOut(it); dust(it.x,it.z,8,3); SND.pop();
     if(it.ok){ S2.key=true; SND.fanfare(); floatTxt('Found: Station key'); say('A key! Rusty, but a key.',2.4); callout('You found the {i:station key}! Now open the {p:Ranger Station} past the {p:Poppy Meadow}.',5); inter.forEach(o=>{ if(o.kind==='m-dig'&&!o.done){ o.done=true; fadeOut(o); } if(o.kind==='m-door') o.hidden=false; }); setMStep('station'); }
@@ -1670,7 +1670,7 @@ function missionWin(){ const tw=world.props&&world.props.tower; const time=Math.
       {cut:1,cam:{at:[-6,-96],off:[0,6,0]},look:{at:[T.x,T.z],off:[0,T.H,0]},move:0,hold:5,who:'The radio',text:'“…if you’re hearing this, the tower’s lit. That means you climbed all the way up here. In the dark. With the moon chasing you.”',act(t){ if(beam){ beam.material.opacity=.22; beam.rotation.y=1.2+t*.6; } }},
       {cut:1,cam:{at:[T.x-4,T.z+5],off:[0,2.2,0]},look:{at:[T.x+3,T.z-6],off:[0,4,0]},drift:[0,.6,0],move:0,hold:5.4,who:'The radio',text:'“I always kept a light on up here, so I’d find my way home. Now you know the way too. —Friendship 7”',act(t){ if(beam) beam.rotation.y=4+t*.6; }}]});
 }
-function missionTarget(){ if(hunt.mission==='story1') return s1Target(); if(hunt.mission==='story2') return s2Target(); const s=M.step, wob={x:P.x+Math.sin(T0)*3,z:P.z-3};
+function missionTarget(){ if(hunt.mission==='story1') return s1Target(); if(hunt.mission==='story2') return s2Target(); if(hunt.mission==='sketch4') return d4Target(); const s=M.step, wob={x:P.x+Math.sin(T0)*3,z:P.z-3};
   if(s==='map') return M.stepT>75?guideTo(TW.dig[TW.digOK][0],TW.dig[TW.digOK][1]):wob;
   if(s==='station') return guideTo(TW.door[0],TW.door[1]);
   if(s==='relays'){ let best=null,bd=1e9; for(const R of TW.relays){ if(M.relays[R.id]) continue; const d=Math.hypot(R.x-P.x,R.z-P.z); if(d<bd){ bd=d; best=R; } } return best?guideTo(best.x,best.z):wob; }
@@ -1680,7 +1680,7 @@ function missionTarget(){ if(hunt.mission==='story1') return s1Target(); if(hunt
     let best=null,bd=1e9; for(const o of opts){ const d=Math.hypot(o[0]-P.x,o[1]-P.z); if(d<bd){ bd=d; best=o; } } return best?guideTo(best[0],best[1]):guideTo(TW.socket[0],TW.socket[1]); }
   if(s==='radio') return {x:TW.radio[0],z:TW.radio[1]};
   return wob; }
-function missionObjective(){ if(hunt.mission==='story1') return s1Objective(); if(hunt.mission==='story2') return s2Objective(); const s=M.step;
+function missionObjective(){ if(hunt.mission==='story1') return s1Objective(); if(hunt.mission==='story2') return s2Objective(); if(hunt.mission==='sketch4') return d4Objective(); const s=M.step;
   if(s==='map') return 'Find R’s buried key. Tap {i:R’s map} to look again';
   if(s==='station') return 'Unlock the {p:Ranger Station} past the {p:Poppy Meadow}';
   if(s==='relays'){ const n=Object.keys(M.relays).length; return 'Switch on the relay boxes ('+n+'/3): meadow, creek, Moonview Ledge'; }
@@ -1688,12 +1688,12 @@ function missionObjective(){ if(hunt.mission==='story1') return s1Objective(); i
   if(s==='lamp') return M.clock==null?'Install the fuse at the tower':M.jars>0?'Bring '+(M.jars>1?M.jars+' jars':'the jar')+' to the bulb':'Find firefly jars ('+M.inJar+'/3 in the bulb)';
   if(s==='radio') return 'Tune the {i:old radio}';
   return 'The tower is lit'; }
-function missionMeta(){ if(hunt.mission==='story1') return s1Meta(); if(hunt.mission==='story2') return s2Meta(); let m='<span class="chip" style="background:#5b52a8">Mission: The Old Tower</span>';
+function missionMeta(){ if(hunt.mission==='story1') return s1Meta(); if(hunt.mission==='story2') return s2Meta(); if(hunt.mission==='sketch4') return d4Meta(); let m='<span class="chip" style="background:#5b52a8">Mission: The Old Tower</span>';
   if(M.clock!=null){ const c=Math.max(0,Math.ceil(M.clock)); m+='<span class="chip" style="background:'+(c<30?'#c9304e':'#2b2752')+'">Moonrise '+Math.floor(c/60)+':'+String(c%60).padStart(2,'0')+'</span><span class="chip">Jars '+(M.inJar)+'/3'+(M.jars?' (+'+M.jars+' carried)':'')+'</span>'; }
   m+='<span class="chip opt">Tries '+(3-P.faints)+'/3</span>'; return m; }
-function missionRespawn(){ if(hunt.mission==='story1') return s1Respawn(); if(hunt.mission==='story2') return s2Respawn(); if(M&&['lamp','radio'].includes(M.step)) return [TW.socket[0]-2,TW.socket[1]+3]; if(M&&M.step==='climb') return [ZB.nest.x,ZB.nest.z]; return [0,8]; }
+function missionRespawn(){ if(hunt.mission==='story1') return s1Respawn(); if(hunt.mission==='story2') return s2Respawn(); if(hunt.mission==='sketch4') return d4Respawn(); if(M&&['lamp','radio'].includes(M.step)) return [TW.socket[0]-2,TW.socket[1]+3]; if(M&&M.step==='climb') return [ZB.nest.x,ZB.nest.z]; return [0,8]; }
 function vinePt(v,u){ const pts=v.path; let acc=0; for(let i=0;i<pts.length-1;i++){ const dl=pts[i].distanceTo(pts[i+1]); if(acc+dl>=u){ const k=(u-acc)/dl; return pts[i].clone().lerp(pts[i+1],k); } acc+=dl; } return pts[pts.length-1].clone(); }
-function missionTick(dt,T){ if(hunt.mission==='story1') return s1Tick(dt,T); if(hunt.mission==='story2') return s2Tick(dt,T); if(!M||hunt.done) return; M.stepT+=dt; SND.setMood(M.clock!=null?(M.clock<30?'urgent':'tense'):(M.step==='done'?'camp':'explore'));
+function missionTick(dt,T){ if(hunt.mission==='story1') return s1Tick(dt,T); if(hunt.mission==='story2') return s2Tick(dt,T); if(hunt.mission==='sketch4') return d4Tick(dt,T); if(!M||hunt.done) return; M.stepT+=dt; SND.setMood(M.clock!=null?(M.clock<30?'urgent':'tense'):(M.step==='done'?'camp':'explore'));
   // HUD clock ticks once a second
   if(M.clock!=null){ const before=Math.ceil(M.clock); M.clock-=dt; if(Math.ceil(M.clock)!==before) updateHUD(); if(M.clock<=10&&before>10) say('The moon is almost up!',2); if(M.clock<=0){ missionReset(); return; } }
   // reaching the summit
@@ -2710,9 +2710,125 @@ function s2ChaseTick(dt,T){ const st=S5&&S5.storm; if(!st) return; if(!S5.hush){
     if(d<2.4&&o.cd<=0){ o.cd=2.5; if(hurtP(8,o.x,o.z)){ const f=document.getElementById('s2flash'); if(f){ f.style.background='#9fb6d8'; f.style.transition='none'; f.style.opacity=.6; requestAnimationFrame(()=>{ f.style.transition='opacity .9s'; f.style.opacity=0; setTimeout(()=>f.style.background='#eef4ff',900); }); } say(pick(['So cold…','Get AWAY from me!','Run run run!']),1.4); } }
     if(d<9&&!S5.hushSaid){ S5.hushSaid=1; callout('The {m:gray ones} are following you through the storm. Don’t let them catch you!',4); } } }
 
+/* =============== STORY 4 SKETCH: THE DESERT (walkable layout, no story yet) =============== */
+// Floors: F-2 = -6, F0 = 2, F2 = 9, F3 = 13, F5 = 22, crags = 30 (walls).
+// Trailhead + Ghost Town (F0, south) -> water tower (ladder, F2) -> rope bridge east over the gulch -> Red Mesa (F3)
+// -> side: narrow ledge on the mesa's west side to the cliff dwelling (F3) -> ladder down into the slot canyon (F-2), flood chases you north
+// -> Neon Junkyard (F0) -> junk-car stack (F2) -> ladder up the sign tower (F6) -> zipline north to the Observatory mesa (F5, night)
+const D4S=[ // shapes carved out of the crags: [kind, ...args, height, edge]
+  ['c',0,6,11,2,3],['c',0,-24,17,2,3],['cap',0,6,0,-24,10,2,3],           // trailhead + ghost town
+  ['c',-17,-20,5,2,2],                                                     // side: old gas station (west)
+  ['cap',22,-30,14,-74,5.5,-6,1.2],['cap',20,-31,27,-40,5,-6,1.2],          // the gulch (the drop under the bridge and the ledge)
+  ['c',40,-46,12.5,13,1.4],                                                // Red Mesa top
+  ['cap',30,-52,26,-66,1.5,13,.6],['c',26.5,-70,3.6,13,1],                   // west ledge -> cliff dwelling
+  ['cap',40,-60,35,-86,3,-6,.7],['cap',35,-86,37,-104,3,-6,.7],['r',37,-104,38,-123,3.2,-6,2,.8],      // slot canyon
+  ['c',38,-134,16,2,3],                      // neon junkyard
+  ['cap',38,-134,10,-180,8,2,3],                                            // the sand flats north
+  ['c',2,-206,15,22,1.6]];                                                 // observatory mesa
+function d4Seg(x,z,ax,az,bx,bz){ const dx=bx-ax, dz=bz-az, L=dx*dx+dz*dz||1; const t=Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/L)); return Math.hypot(x-ax-dx*t,z-az-dz*t); }
+function d4H(x,z){ let h=30+n2(x*.08,z*.08)*3; for(const s of D4S){ let d,r,hh,e; if(s[0]==='c'){ d=Math.hypot(x-s[1],z-s[2]); r=s[3]; hh=s[4]; e=s[5]; } else if(s[0]==='r'){ const dx=s[3]-s[1], dz=s[4]-s[2], L=dx*dx+dz*dz; const t=Math.max(0,Math.min(1,((x-s[1])*dx+(z-s[2])*dz)/L)); d=d4Seg(x,z,s[1],s[2],s[3],s[4]); r=s[5]; hh=lerp(s[6],s[7],t); e=s[8]; } else { d=d4Seg(x,z,s[1],s[2],s[3],s[4]); r=s[5]; hh=s[6]; e=s[7]; }
+    const k=Math.min(1,Math.max(0,(d-r)/e)); const v=hh+(30-hh)*(k*k*(3-2*k)); if(v<h) h=v; }
+  if(h<3) h+=(n2(x*.15,z*.15)+1)*.3; return h; }
+REGIONS.desert=(()=>{ const Z=(id,name,x,z,r,h,floor,alt,extra)=>Object.assign({id,name,x,z,r,h,floor,alt},extra||{}); const ZONES=[
+  Z('trail','Trailhead',0,6,10,2,'#e9c99a','#e0bd8a'),Z('town','Ghost Town',0,-24,16,2,'#e9c99a','#e0bd8a'),Z('gas','Old Gas Station',-17,-20,5,2,'#e9c99a','#e0bd8a'),
+  Z('mesa','Red Mesa',40,-46,12,13,'#d98a5a','#c8784a'),Z('dwell','Cliff Dwelling',26.5,-70,3.5,13,'#d98a5a','#c8784a'),Z('slot','Slot Canyon',40,-61,2.4,-6,'#9a5a3a','#8a4a2c'),Z('slot2','Slot Canyon',35,-86,2.4,-6,'#9a5a3a','#8a4a2c'),Z('slot3','Slot Canyon',38,-113,2.4,-6,'#9a5a3a','#8a4a2c'),
+  Z('junk','Neon Junkyard',38,-134,16,2,'#d8b888','#ccaa7a'),Z('flats','Sand Flats',22,-160,9,2,'#e9c99a','#e0bd8a'),Z('obs','The Observatory',2,-206,14,22,'#b07a5a','#9a6a4a')];
+  const PATHS=[{a:'trail',b:'town',w:9},{a:'town',b:'gas',w:5},{a:'town',b:'mesa',w:3},{a:'mesa',b:'dwell',w:2},{a:'mesa',b:'slot',w:2.5},{a:'slot',b:'slot2',w:3.6},{a:'slot2',b:'slot3',w:3.6},{a:'slot3',b:'junk',w:4.5},{a:'junk',b:'flats',w:8},{a:'flats',b:'obs',w:5}];
+  return {ZONES,PATHS,ZB:Object.fromEntries(ZONES.map(z=>[z.id,z])),STREAM:[],name:'The Sun-Bleached Desert'}; })();
+const D4BRIDGE=(()=>{ const a=[14.6,-29.6,9.7], b=[29.5,-40.5,13.1], n=20, o=[]; for(let i=0;i<=n;i++){ const t=i/n; o.push([lerp(a[0],b[0],t),lerp(a[1],b[1],t),lerp(a[2],b[2],t)-Math.sin(t*Math.PI)*.7]); } return o; })();
+let desert=null;
+function buildDesert(){ const scene=new THREE.Scene(); const prev=REGID; setRegion('desert');
+  const env=makeEnv(scene,{top:'#7fb0d8',mid:'#f2c99a',bottom:'#f6dcb0',fog:'#f2d2a8',fogN:60,fogF:230,sun:'#fff0d0',sunI:1.7,hemiSky:'#cfe0f0',hemiGround:'#a0603a',hemiI:.8,sunPos:[-40,60,20],moon:[-120,90,-260]});
+  makeTerrain(scene,{w:150,d:270,sx:150,sz:270,cx:20,cz:-100,H:CH,color:(x,y,z)=>{ if(y>24) return (n2(x*.2,z*.2)>0)?'#b0603c':'#a0522f'; if(y>16) return '#c27048'; if(y>10) return '#d98a5a'; if(y<-3) return '#8a4a2c'; if(y<1) return '#b07a50'; return (n2(x*.3,z*.3)>.2)?'#e8c494':'#e9cc9e'; }});
+  const rn=seeded(404), rocks=[], water=[], plats=[], props={};
+  const wood=flat('#8a6a4a'), dk=flat('#5a4232'), rust=flat('#9a4a2c'), mtl=flat('#8a8f98');
+  // strata bands on the crag walls
+  for(let i=0;i<260;i++){ const x=rand(-55,85), z=rand(-235,15); const h=CH(x,z); if(h<20) continue; const m=mesh(new THREE.BoxGeometry(rand(2,5),.4,rand(2,5)),flat(['#c8784a','#a0522f','#d98a5a'][i%3]),x,h-rand(1,6),z,scene); m.rotation.y=rand(0,3); }
+  // ghost town: false-front buildings along a main street, a saloon, tumbleweeds
+  const fronts=[[-10,-12,0],[-10,-22,0],[-10,-32,0],[10,-14,Math.PI],[10,-36,Math.PI]];
+  fronts.forEach(([x,z,r],i)=>{ const g=new THREE.Group(); g.position.set(x,CH(x,z),z); g.rotation.y=r+Math.PI/2; mesh(new THREE.BoxGeometry(6,4,5),flat(['#a07a58','#8a6a4a','#b08a60'][i%3]),0,2,0,g); mesh(new THREE.BoxGeometry(6.4,2,.3),flat(['#c9a56f','#a07a58'][i%2]),0,4.8,2.5,g); mesh(new THREE.BoxGeometry(6.4,.2,2),dk,0,2.9,3.4,g); for(const sx of [-2.8,2.8]) mesh(new THREE.BoxGeometry(.2,2.9,.2),dk,sx,1.45,4.3,g); mesh(new THREE.BoxGeometry(1.3,2.2,.1),flat('#3a2c22'),0,1.1,2.52,g); scene.add(g); rocks.push({x,z,r:3.2}); });
+  // the gas station (side pearl, west)
+  { const [x,z]=[-18,-20], y=CH(x,z); const g=new THREE.Group(); g.position.set(x,y,z); mesh(new THREE.BoxGeometry(5,3.2,4),flat('#e8e0cc'),-1,1.6,-1,g); mesh(new THREE.BoxGeometry(7,.3,5),flat('#c9304e'),1,3.6,1.5,g); for(const px of [-1.5,3.5]) mesh(new THREE.BoxGeometry(.3,3.5,.3),mtl,px,1.75,3.5,g); mesh(new THREE.BoxGeometry(.7,1.5,.5),flat('#c9304e'),1,.75,2.6,g); scene.add(g); rocks.push({x:x-1,z:z-1,r:2.6}); }
+  // the water tower in town (ladder up to F2) and the rope bridge east over the gulch to Red Mesa
+  { const [x,z]=[12.5,-28]; const y=CH(x,z); for(const [a,b] of [[-1.2,-1.2],[1.2,-1.2],[-1.2,1.2],[1.2,1.2]]) mesh(new THREE.CylinderGeometry(.14,.18,7.4,6),wood,x+a,y+3.7,z+b,scene); mesh(new THREE.BoxGeometry(3.4,.3,3.4),wood,x,9.45,z,scene); mesh(new THREE.CylinderGeometry(1.6,1.6,2.8,12),flat('#7a8f98'),x,11.1,z,scene); mesh(new THREE.ConeGeometry(1.8,1.2,12),flat('#5a6a72'),x,13.1,z,scene);
+    for(let i=0;i<8;i++) mesh(new THREE.BoxGeometry(.9,.08,.12),wood,x-1.4,y+.8+i*.95,z+.2,scene); plats.push({x,z,r:1.7,top:9.6}); props.towerBase=[x-2.2,z+.4]; props.towerTop=[x,z,9.6]; }
+  D4BRIDGE.forEach(([x,z,t],i)=>{ const p=mesh(new THREE.BoxGeometry(1.5,.12,.85),wood,x,t-.06,z,scene); p.rotation.y=Math.atan2(D4BRIDGE[1][0]-D4BRIDGE[0][0],D4BRIDGE[1][1]-D4BRIDGE[0][1]); plats.push({x,z,r:.85,top:t,bridge:i}); if(i%3===0) for(const sd of [-1,1]) mesh(new THREE.CylinderGeometry(.04,.04,1.1,4),dk,x+Math.cos(p.rotation.y)*sd*.75,t+.5,z-Math.sin(p.rotation.y)*sd*.75,scene); });
+  // Red Mesa: joshua trees and the super bloom
+  const jt=(x,z,s)=>{ const y=CH(x,z); const g=new THREE.Group(); g.position.set(x,y,z); g.scale.setScalar(s); const tm=flat('#7a6a4a'), lm=flat('#6a8a4a'); mesh(new THREE.CylinderGeometry(.25,.35,3,6),tm,0,1.5,0,g); for(const [a,h] of [[.6,2.6],[2.4,2.2],[4.1,2.8]]){ const b=mesh(new THREE.CylinderGeometry(.16,.2,1.6,5),tm,Math.cos(a)*.6,h+.4,Math.sin(a)*.6,g); b.rotation.z=Math.cos(a)*.7; b.rotation.x=Math.sin(a)*.7; mesh(new THREE.DodecahedronGeometry(.45,0),lm,Math.cos(a)*1.1,h+1.1,Math.sin(a)*1.1,g); } scene.add(g); rocks.push({x,z,r:.5}); };
+  for(let i=0;i<9;i++){ const a=rn()*6.28, r=rn()*10; jt(40+Math.cos(a)*r,-46+Math.sin(a)*r,.8+rn()*.6); }
+  const bloom=[flat('#f2b2c0'),flat('#f2c94c'),flat('#c9a8f0'),flat('#ff9a6a')]; for(let i=0;i<220;i++){ const a=rn()*6.28, r=Math.sqrt(rn())*11.5; const x=40+Math.cos(a)*r, z=-46+Math.sin(a)*r; mesh(new THREE.SphereGeometry(.14,5,4),bloom[i%4],x,CH(x,z)+.15,z,scene); }
+  for(let i=0;i<40;i++){ const z=rand(-30,10), x=rand(-14,14); if(rn()<.5) jt(x,z,.6+rn()*.4); else { const t=mesh(new THREE.DodecahedronGeometry(.5,0),flat('#b09060'),x,CH(x,z)+.4,z,scene); props.tumble=(props.tumble||[]); props.tumble.push(t); } }
+  // the cliff dwelling (side pearl at the end of the ledge)
+  { const [x,z]=[27.5,-71.5], y=13; mesh(new THREE.BoxGeometry(4,3,2.4),flat('#c27048'),x,y+1.5,z-1,scene); mesh(new THREE.BoxGeometry(1.2,1.8,.1),flat('#3a2018'),x-1,y+.9,z,scene); mesh(new THREE.BoxGeometry(.8,.8,.1),flat('#3a2018'),x+.8,y+1.8,z,scene); props.dwell=[x-.6,z+1.6]; }
+  // ladder down into the slot canyon from the north edge of Red Mesa
+  { const [x,z]=[40,-58.2]; for(let i=0;i<14;i++) mesh(new THREE.BoxGeometry(1,.08,.12),wood,x,-5.5+i*1.35,z-.6,scene); for(const sx of [-.5,.5]) mesh(new THREE.CylinderGeometry(.06,.06,19.5,5),wood,x+sx,3.7,z-.6,scene); props.ladderTop=[x,z+1.2]; props.ladderBot=[x,-61.6]; }
+  // slot canyon: light beams, flood water
+  for(let i=0;i<7;i++){ const z=-64-i*7.5, x=lerp(40,35,Math.min(1,(-64-i*7.5+60)/-26)); const b=new THREE.Mesh(new THREE.CylinderGeometry(.6,1.6,30,8,1,true),new THREE.MeshBasicMaterial({color:col('#fff2c8'),transparent:true,opacity:.16,depthWrite:false,side:THREE.DoubleSide})); b.position.set(x+rand(-1,1),8,z); b.rotation.z=.15; scene.add(b); }
+  { const fm=new THREE.MeshStandardMaterial({color:col('#9a6a44'),transparent:true,opacity:.88,roughness:.3}); const f=new THREE.Mesh(new THREE.BoxGeometry(9,3,2.2),fm); f.visible=false; scene.add(f); const fw=new THREE.Mesh(new THREE.PlaneGeometry(9,60),fm); fw.rotation.x=-Math.PI/2; fw.visible=false; scene.add(fw); props.flood={f,fw}; }
+  // neon junkyard: junk cars you stack up, neon signs, the sign tower, a zipline north
+  const car=(x,z,y,r,c)=>{ const g=new THREE.Group(); g.position.set(x,y,z); g.rotation.y=r; mesh(new THREE.BoxGeometry(2.2,1.1,4),flat(c),0,.55,0,g); mesh(new THREE.BoxGeometry(2,.8,2),flat(c),0,1.4,-.3,g); for(const [a,b] of [[-1.1,1.3],[1.1,1.3],[-1.1,-1.3],[1.1,-1.3]]){ const w=mesh(new THREE.CylinderGeometry(.42,.42,.3,10),flat('#2b2230'),a,.42,b,g); w.rotation.z=Math.PI/2; } scene.add(g); return g; };
+  const stack=[[30,-128,2.2,'#7a8f98'],[31.6,-131.2,4,'#c9304e'],[32,-134.6,5.8,'#2f8f8a'],[33.4,-138,7.6,'#e8c440'],[36,-141,9.3,'#7a3a28']];
+  stack.forEach(([x,z,top,c],i)=>{ const y=CH(x,z); const h=top-y; for(let k=0;k*1.8<h-.2;k++) car(x+rand(-.2,.2),z+rand(-.2,.2),y+k*1.8,rand(0,3),k===Math.floor((h-.2)/1.8)?c:'#6a5a4a'); plats.push({x,z,r:1.35,top}); });
+  for(let i=0;i<14;i++){ const x=rand(26,52), z=rand(-146,-122); if(stack.some(s=>Math.hypot(s[0]-x,s[1]-z)<3.5)) continue; car(x,z,CH(x,z),rand(0,6.3),['#8a8f98','#9a4a2c','#6a7a8a','#c9a56f'][i%4]); rocks.push({x,z,r:1.6}); }
+  props.neon=[]; for(const [x,z,c,w] of [[46,-124,'#ff5fa2',5],[28,-140,'#5fd8ff',4],[44,-142,'#ffd36b',6]]){ const y=CH(x,z); mesh(new THREE.CylinderGeometry(.12,.12,6,5),mtl,x,y+3,z,scene); const s=new THREE.Mesh(new THREE.BoxGeometry(w,1.4,.2),new THREE.MeshStandardMaterial({color:col(c),emissive:col(c),emissiveIntensity:.2})); s.position.set(x,y+6.4,z); scene.add(s); const gl=glowSprite(TEX.warm,w*1.6,.0); gl.position.set(x,y+6.4,z+.4); scene.add(gl); props.neon.push({s,gl,on:false,x,z}); }
+  { const [x,z]=[37.5,-144.5], y=CH(x,z); for(const [a,b] of [[-1,-1],[1,-1],[-1,1],[1,1]]) mesh(new THREE.CylinderGeometry(.12,.12,25,5),mtl,x+a,y+12.5,z+b,scene); mesh(new THREE.BoxGeometry(3,.3,3),mtl,x,25.2,z,scene); const s=new THREE.Mesh(new THREE.BoxGeometry(6,2.2,.3),new THREE.MeshStandardMaterial({color:col('#ff5fa2'),emissive:col('#ff5fa2'),emissiveIntensity:.6})); s.position.set(x,23,z+1.2); scene.add(s);
+    for(let i=0;i<18;i++) mesh(new THREE.BoxGeometry(1,.08,.12),mtl,x,y+9.5+i*.88,z+1.15,scene); plats.push({x,z,r:1.7,top:25.4}); props.signBase=[x,z+2.2]; props.signTop=[x,z,25.4]; }
+  { const a=[37.5,26,-145.5], b=[4,23.4,-194]; const L=Math.hypot(b[0]-a[0],b[2]-a[2],b[1]-a[1]); const c=new THREE.Mesh(new THREE.CylinderGeometry(.05,.05,L,5),flat('#2b2230')); c.position.set((a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2); c.lookAt(b[0],b[1],b[2]); c.rotateX(Math.PI/2); scene.add(c); props.zip={a,b}; }
+  // observatory on the highest mesa
+  { const [x,z]=[2,-210], y=22; const g=new THREE.Group(); g.position.set(x,y,z); mesh(new THREE.CylinderGeometry(4,4.4,5,16),flat('#e8e0cc'),0,2.5,0,g); const dome=mesh(new THREE.SphereGeometry(4,16,10,0,Math.PI*2,0,Math.PI/2),flat('#c9ced6'),0,5,0,g); mesh(new THREE.BoxGeometry(1,4,.4),flat('#2b2230'),0,6.4,1.6,g).rotation.x=-.5; const tel=mesh(new THREE.CylinderGeometry(.35,.5,4,10),flat('#5a5a62'),0,8,1.2,g); tel.rotation.x=-.8; scene.add(g); rocks.push({x,z,r:4.6}); props.obs=[x,z]; }
+  // night-blooming cactus around the observatory
+  props.nightBloom=[]; for(let i=0;i<10;i++){ const a=i*.63, r=8+rn()*4; const x=2+Math.cos(a)*r, z=-206+Math.sin(a)*r; const y=CH(x,z); mesh(new THREE.CylinderGeometry(.3,.35,1.6,8),flat('#4f7a3a'),x,y+.8,z,scene); const fl=mesh(new THREE.SphereGeometry(.3,8,6),new THREE.MeshStandardMaterial({color:col('#fff6e9'),emissive:col('#ffe6a8'),emissiveIntensity:.6}),x,y+1.75,z,scene); props.nightBloom.push(fl); }
+  const zg={}; for(const z of REGIONS.desert.ZONES){ zg[z.id]=new THREE.Group(); scene.add(zg[z.id]); }
+  setRegion(prev);
+  return {scene,env,zg,rocks,water,plats,vines:[],props,ridgeTops:[],gaps:[],brambles:[],darks:[]};
+}
+setTimeout(()=>{ MOBT.scorp=Object.assign({},MOBT.crab,{name:'Sand Scorpion',drop:'ore',hp:64}); MAPB.desert={cx:20,cz:-100,hw:80,hd:135}; },0);
+{ const _mm4=makeMob; makeMob=function(kind){ if(kind==='scorp'){ const o=_mm4('crab'); o.body.traverse(m=>{ if(m.isMesh&&m.material&&m.material.color){ m.material=m.material.clone(); m.material.color.lerp(col('#c9903a'),.7); } }); return o; } return _mm4(kind); }; }
+// ---------- the sketch run: walk it, feel it ----------
+let D4=null;
+function d4Start(addI){ brute.root.visible=false; B.x=900; B.z=900; B.state='roam'; hunt.rain=false; hunt.night=false; setSky(false,true); SND.setMood('camp');
+  D4={addI,step:'walk',flood:null,neon:0,t0:hunt.t}; M={story:4,ch:1,step:'walk',stepT:0,addI,objs:[],flies:[],lights:[],rocks:[],blocks:[],cp:[0,4],quip:{},areas:{}};
+  s1Kitties(Math.max(1,SST().kits||1)); P.x=0; P.z=6; P.y=null; team.forEach((k,i)=>{ k.x=P.x-1+i; k.z=P.z+1.5; }); world.props.flood.f.visible=false; world.props.flood.fw.visible=false; world.props.nightBloom.forEach(f=>f.scale.setScalar(.3));
+  const add=o=>{ addI(o); return inter[inter.length-1]; }, glow=(c,s)=>()=>{ const g=new THREE.Group(); const sp=glowSprite(c||TEX.warm,s||1.8,.6); sp.position.y=.8; g.add(sp); g.userData.glow=sp; return g; };
+  const p=world.props;
+  add({kind:'m-d4ladder',id:'tower',x:p.towerBase[0],z:p.towerBase[1],r:1.8,act:'Climb the water tower ladder',build:glow()});
+  add({kind:'m-d4ladder',id:'down',x:p.ladderTop[0],z:p.ladderTop[1],yy:13,r:1.8,act:'Climb down into the slot canyon',build:glow()});
+  add({kind:'m-d4ladder',id:'sign',x:p.signBase[0],z:p.signBase[1],r:1.8,act:'Climb the sign tower',build:glow()});
+  add({kind:'m-d4zip',x:p.signTop[0],z:p.signTop[1]-.8,yy:25.4,r:1.8,act:'Ride the zipline',build:glow(TEX.teal)});
+  add({kind:'m-d4keep',id:'canteen',x:-15.5,z:-17.5,r:2,act:'Look at the canteen',build:()=>{ const g=new THREE.Group(); const c=mesh(new THREE.CylinderGeometry(.32,.32,.16,14),toon('#5a7a5a'),0,.45,0,g); c.rotation.x=Math.PI/2; mesh(new THREE.CylinderGeometry(.03,.03,.6,5),toon('#f2b2c0'),.12,.75,0,g).rotation.z=-.3; const s=glowSprite(TEX.warm,2,.6); s.position.y=.9; g.add(s); g.userData.glow=s; return g; }});
+  add({kind:'m-d4cur',id:'dwell',x:p.dwell[0],z:p.dwell[1],yy:13,r:2,act:'Look inside the cliff dwelling',build:glow(TEX.teal)});
+  for(const [x,z] of [[-4,-30],[5,-18],[42,-128],[30,-140],[34,-131]]){ const m=addMob('scorp',x,z); m.s1=1; }
+  callout('Desert sketch: no story yet, just the layout. Walk it and see how it feels. Ghost town first, then up the {p:water tower}.',6); s1Say('Sand. In my fur. Forever.',2.4); }
+function d4Interact(it){ const p=world.props;
+  if(it.kind==='m-d4ladder'){ const to=it.id==='tower'?[p.towerTop[0]+.4,p.towerTop[1]+.4,p.towerTop[2]+.3]:it.id==='down'?[p.ladderBot[0],p.ladderBot[1],null]:[p.signTop[0],p.signTop[1],p.signTop[2]+.3]; SND.whoosh(); fade(()=>{ P.x=to[0]; P.z=to[1]; P.y=to[2]; P.vy=0; P.air=to[2]!=null; s1Say(it.id==='down'?'Down down down. It’s so narrow…':it.id==='sign'?'Wow. You can see everything from up here.':'Okay. Up top. Look at that bridge.',2.4); if(it.id==='down') d4FloodArm(); }); return; }
+  if(it.kind==='m-d4zip'){ const z=p.zip; D4.zip={t:0}; P.state='idle'; SND.whoosh(); s1Say('Wheeeeeee!',1.6); return; }
+  if(it.kind==='m-d4keep'){ it.done=true; window.s1CloseFront=true; s1Close(it.x,it.z,.7,'A dented canteen with a bendy straw stuck in it. A tag on the strap: “Drink your water. I mean it. —R”','Keepsake (sketch)',()=>{ if(it.m) fadeOut(it); s1Say('Okay, okay. I’m drinking. Happy?',2.4); }); return; }
+  if(it.kind==='m-d4cur'){ it.done=true; if(it.m) fadeOut(it); s1Say('Somebody lived up here, a long time ago. Handprints on the wall.',2.8); return; } }
+function d4FloodArm(){ const f=world.props.flood; D4.flood={z:-58,armed:true,go:false}; f.f.visible=false; f.fw.visible=false; setTimeout(()=>{ if(!D4||!D4.flood) return; D4.flood.go=true; f.f.visible=true; f.fw.visible=true; SND.rumble(); shake=.4; callout('A rumble behind you… {m:FLASH FLOOD!} Run north through the canyon!',4); },2500); }
+function d4Tick(dt,T){ if(!D4) return; const p=world.props;
+  if(p.tumble) p.tumble.forEach((t,i)=>{ t.position.x+=dt*(1.5+i%3); t.rotation.z-=dt*3; if(t.position.x>16) t.position.x=-16; t.position.y=CH(t.position.x,t.position.z)+.45+Math.abs(Math.sin(T*3+i))*.3; });
+  // the flood chases you through the slot canyon
+  const F=D4.flood; if(F&&F.go){ F.z-=dt*5.2; const x=lerp(40,35,Math.min(1,Math.max(0,(F.z+60)/-26))); p.flood.f.position.set(x,-4.6+Math.sin(T*6)*.2,F.z); p.flood.fw.position.set(x,-4.4,F.z+30); if(Math.random()<.5) puff(x+rand(-2,2),-3.5,F.z,TEX.white,1.2,rand(-1,1),rand(1,3),rand(-1,0),.9,0);
+    if(F.z<-118){ F.go=false; p.flood.f.visible=false; setTimeout(()=>{ p.flood.fw.visible=false; },400); }
+    else if(P.z>F.z-1&&P.z>-118&&P.z<-58){ F.go=false; SND.crash(); s1Say('Glub— okay, again. Faster this time.',2.2); fade(()=>{ P.x=p.ladderBot[0]; P.z=p.ladderBot[1]; P.y=null; P.hp=Math.max(1,P.hp-10); d4FloodArm(); }); } }
+  if(F&&!F.go&&P.z<-118&&!D4.outSaid){ D4.outSaid=1; s1Say('Made it! And… the canyon behind me is full of water now. No going back.',3); }
+  // neon signs flicker on as you walk past
+  for(const n of p.neon){ if(!n.on&&Math.hypot(P.x-n.x,P.z-n.z)<10){ n.on=true; SND.chime(); let k=0; const iv=setInterval(()=>{ k++; n.s.material.emissiveIntensity=(k%2?1.2:.1); if(k>6){ clearInterval(iv); n.s.material.emissiveIntensity=1; n.gl.material.opacity=.4; } },110); } }
+  // the zipline ride
+  if(D4.zip){ const z=p.zip; D4.zip.t+=dt/4.2; const t=Math.min(1,D4.zip.t); P.x=lerp(z.a[0],z.b[0],t); P.z=lerp(z.a[2],z.b[2],t); P.y=lerp(z.a[1],z.b[1],t)-1.1-Math.sin(t*Math.PI)*.8; P.vy=0; P.air=true; P.ang=Math.atan2(z.b[0]-z.a[0],z.b[2]-z.a[2]); if(t>=1){ D4.zip=null; P.y=22.4; s1Say('The observatory. And it’s getting dark…',2.6); setSky(true,true); world.props.nightBloom.forEach(f=>f.scale.setScalar(1)); callout('Night falls. In the real story, {m:Stingshade} crawls out of these ruins, glowing.',5); } }
+  // fell into the gulch: back to the top of the tower
+  if(P.y!=null&&P.y<-2&&Math.hypot(P.x-20,P.z+40)<14&&!D4.fall){ D4.fall=1; s1Say('Whoa! Long drop. Back up the tower.',2); fade(()=>{ const t=p.towerTop; P.x=t[0]; P.z=t[1]; P.y=t[2]+.3; P.air=true; setTimeout(()=>D4.fall=0,600); }); }
+  { const z=zoneAt(P.x,P.z); if(z&&!M.quip[z.id]&&Math.hypot(P.x-z.x,P.z-z.z)<z.r){ M.quip[z.id]=1; const q={town:'A whole town. Nobody in it. Cool cool cool.',gas:'Last gas for 100 miles. Ha.',mesa:'Flowers! Out here! Okay, the desert is a little bit pretty.',dwell:'A little house in the cliff.',junk:'Neon junk. It’s kind of beautiful?',obs:'The top of the world.'}[z.id]; if(q) s1Say(q,2.6); } } }
+function d4Target(){ const p=world.props; if(P.z>-27) return {x:p.towerBase[0],z:p.towerBase[1]}; if(P.z>-60&&P.y!=null&&P.y>8) return {x:p.ladderTop[0],z:p.ladderTop[1]}; if(P.z>-118) return {x:38,z:-120}; if(!(P.y>20)) return {x:p.signBase[0],z:p.signBase[1]}; return {x:p.obs[0],z:p.obs[1]}; }
+function d4Objective(){ if(P.z>-27) return 'Climb the {p:water tower}, then cross the rope bridge east'; if(P.z>-60) return 'Cross {p:Red Mesa}. The ladder down is on the north edge'; if(P.z>-118) return 'Run north through the {p:slot canyon}'; if(P.z>-150&&!(P.y>20)) return 'Climb the junk cars, then the {p:sign tower}'; return 'Ride the zipline to the {p:Observatory}'; }
+function d4Meta(){ return '<span class="chip" style="background:#c8643c">Story 4 · Sketch</span>'; }
+function d4Respawn(){ return [0,4]; }
+// test menu: walk the desert sketch
+setTimeout(()=>{ const b=[...document.querySelectorAll('button')].find(x=>x.textContent==='Test'); if(!b) return; const oc=b.onclick; b.onclick=e=>{ oc(e); setTimeout(()=>{ const o=document.querySelector('#sheet .opts'); if(o&&!o.querySelector('.d4b')){ const n=document.createElement('button'); n.className='d4b gold'; n.textContent='Desert sketch (walk it)'; n.onclick=()=>{ closeSheet(); startHunt('sketch4'); }; o.appendChild(n); } },50); }; },500);
+
 function startHunt(variant){
-  const V0=variant, MIS=variant==='tower'?'tower':variant==='story1'?'story1':variant==='story2'?'story2':null, ST4=variant==='s1nest', ST2=variant==='s2falls';
-  variant=['angry','wyrm'].includes(variant)?variant:'brute'; const RG=variant==='wyrm'?'mojave':(V0==='story2'||V0==='s2falls')?'swamp':'canyon', BK=variant==='wyrm'?'wyrm':'brute', FK=k=>BK==='wyrm'?k+'W':k, MOJ=RG==='mojave';
+  const V0=variant, MIS=variant==='tower'?'tower':variant==='story1'?'story1':variant==='story2'?'story2':variant==='sketch4'?'sketch4':null, ST4=variant==='s1nest', ST2=variant==='s2falls';
+  variant=['angry','wyrm'].includes(variant)?variant:'brute'; const RG=variant==='wyrm'?'mojave':(V0==='story2'||V0==='s2falls')?'swamp':V0==='sketch4'?'desert':'canyon', BK=variant==='wyrm'?'wyrm':'brute', FK=k=>BK==='wyrm'?k+'W':k, MOJ=RG==='mojave';
   closeSheet();
   fade(()=>{
     setScene('hunt',RG);
@@ -2734,7 +2850,7 @@ function startHunt(variant){
       tele={line:new THREE.Mesh(lineG,tm('#e0485e',.22)),lineF:new THREE.Mesh(lineG,tm('#e0485e',.45)),disc:new THREE.Mesh(new THREE.CircleGeometry(1,40),tm('#e0485e',.22)),discF:new THREE.Mesh(new THREE.CircleGeometry(1,40),tm('#e0485e',.45)),edge:new THREE.Mesh(new THREE.RingGeometry(.95,1,48),tm('#e0485e',.8))};
       tele.disc.rotation.x=tele.discF.rotation.x=tele.edge.rotation.x=-Math.PI/2; for(const k in tele){ tele[k].renderOrder=8; tele[k].visible=false; } }
     { const w0=variant==='angry'?0:wins(BK); B.dmgMul=(MOJ?1.2:1)*(1+.04*Math.min(w0,4)); B.hp=B.maxhp=Math.round(B.maxhp*(1+.07*Math.min(w0,4))); B.spin=w0>=1; B.wary=w0>=2?1:0; B.summon=w0>=3; B.regrow=w0>=4;
-      { const pool=(MOJ?['lake','dunes','joshua','mesa','station']:['creek','meadow','arches','ledge','pond']).filter(z=>z!==S.lastLair); hunt.lair=w0===0&&variant!=='angry'?(MOJ?'lake':'creek'):pool[Math.floor(Math.random()*pool.length)]; if(RG==='swamp'){ hunt.lair='falls'; hunt.rain=false; } else if(!MOJ){ const cp=['creek','grotto','nest','ledge','summit','meadow','arches','pond'].filter(z=>z!==S.lastLair); hunt.lair=variant==='angry'?pick(['nest','summit','grotto','ledge']):w0<5?CANYON_LAIRS[w0]:cp[Math.floor(Math.random()*cp.length)]; hunt.rain=hunt.lair==='grotto'; const Z=ZB[hunt.lair]; Object.assign(B,{x:Z.x+1,z:Z.z+1,tx:Z.x,tz:Z.z,home:hunt.lair}); } S.lastLair=hunt.lair; }
+      { const pool=(MOJ?['lake','dunes','joshua','mesa','station']:['creek','meadow','arches','ledge','pond']).filter(z=>z!==S.lastLair); hunt.lair=w0===0&&variant!=='angry'?(MOJ?'lake':'creek'):pool[Math.floor(Math.random()*pool.length)]; if(RG==='swamp'){ hunt.lair='falls'; hunt.rain=false; } else if(RG==='desert'){ hunt.lair='obs'; hunt.rain=false; } else if(!MOJ){ const cp=['creek','grotto','nest','ledge','summit','meadow','arches','pond'].filter(z=>z!==S.lastLair); hunt.lair=variant==='angry'?pick(['nest','summit','grotto','ledge']):w0<5?CANYON_LAIRS[w0]:cp[Math.floor(Math.random()*cp.length)]; hunt.rain=hunt.lair==='grotto'; const Z=ZB[hunt.lair]; Object.assign(B,{x:Z.x+1,z:Z.z+1,tx:Z.x,tz:Z.z,home:hunt.lair}); } S.lastLair=hunt.lair; }
       hunt.twist=w0>=1&&Math.random()<.75?TWISTS[Math.floor(Math.random()*TWISTS.length)]:null;
       hunt.night=variant!=='angry'&&((MOJ?w0===1:w0===2)||(w0>=3&&!hunt.rain&&Math.random()<.5))||(hunt.twist&&hunt.twist.id==='fullmoon');
       if(hunt.twist&&hunt.twist.id==='fullmoon') B.dmgMul*=1.2; if(hunt.twist&&hunt.twist.id==='coffee') P.coffee=5;
@@ -2759,7 +2875,7 @@ function startHunt(variant){
     for(const t of (world.ridgeTops||[])) addI({kind:'cache',x:t.x,z:t.z,yy:t.y,r:2.2,act:'Open',build:()=>{ const g=new THREE.Group(); mesh(new THREE.BoxGeometry(.8,.5,.55),toon('#8a5a3c'),0,.25,0,g); mesh(new THREE.BoxGeometry(.84,.12,.6),toon('#e8a01f'),0,.52,0,g); const s=glowSprite(TEX.warm,2,.7); s.position.y=.8; g.add(s); g.userData.glow=s; return g; }});
     if(!MOJ&&RG==='canyon'&&MIS!=='story1'&&!ST4){ for(const k of Object.keys(GEAR)) if(!(S.gear||{})[k]){ const [x,z]=GEAR_AT[k]; addI({kind:'gear',id:k,x,z,r:2.3,act:'Take',build:()=>gearModel(k)}); }
       { const Z=ZB.summit; addI({kind:'cache',big:1,x:Z.x-3,z:Z.z+3,r:2.2,act:'Open',build:()=>{ const g=new THREE.Group(); mesh(new THREE.BoxGeometry(1,.6,.7),toon('#8a5a3c'),0,.3,0,g); mesh(new THREE.BoxGeometry(1.05,.14,.75),toon('#c8ccd6'),0,.62,0,g); const s=glowSprite(TEX.white,2.6,.8); s.position.y=.9; g.add(s); g.userData.glow=s; return g; }}); } }
-    for(const L of (MOJ?MLOOKS:RG==='swamp'?[]:LOOKS)) addI({kind:'look',id:L.id,x:L.x,z:L.z,r:2.4,act:'Look',build:signM});
+    for(const L of (MOJ?MLOOKS:(RG==='swamp'||RG==='desert')?[]:LOOKS)) addI({kind:'look',id:L.id,x:L.x,z:L.z,r:2.4,act:'Look',build:signM});
     if(MOJ){ if(!S.kitties.includes('biscuit')) addI({kind:'kitty',id:'biscuit',x:46,z:-30,r:2.4,act:'Rescue',build:()=>{ const c=makeCat(KITTIES.biscuit.c); c.g.scale.setScalar(1.15); const b=bang(); b.position.y=1.3; c.g.add(b); return c.g; }});
       if(!S.pages.includes('p2')) addI({kind:'page',id:'p2',x:61,z:-104,r:2.2,act:'Read',build:()=>{ const g=new THREE.Group(); const p=mesh(new THREE.PlaneGeometry(.5,.65),new THREE.MeshBasicMaterial({color:col('#f6e7c8'),side:THREE.DoubleSide}),0,.7,0,g); p.rotation.set(-.4,.3,.1); const s=glowSprite(TEX.warm,1.6,.8); s.position.y=.7; g.add(s); return g; }}); }
     if(!MOJ&&RG==='canyon'&&!S.kitties.includes('smoke')) addI({kind:'kitty',id:'smoke',x:38,z:-88,r:2.4,act:'Rescue',build:()=>{ const c=makeCat(KITTIES.smoke.c); c.g.scale.setScalar(1.15); const b=bang(); b.position.y=1.3; c.g.add(b); return c.g; }});
@@ -3008,7 +3124,7 @@ function makeMob(kind){ const g=new THREE.Group(), body=new THREE.Group(); g.add
       mesh(new THREE.CylinderGeometry(.03,.03,.3,4),legM,sd*.18,.95,.35,body); mesh(new THREE.SphereGeometry(.1,8,6),eyeW,sd*.18,1.12,.35,body); mesh(new THREE.SphereGeometry(.05,6,4),eyeB,sd*.18,1.12,.44,body); } }
   body.traverse(o=>{ if(o.isMesh) o.castShadow=true; }); return {g,body}; }
 function spawnMobs(){ for(const m of mobs){ world.scene.remove(m.o.g); world.scene.remove(m.tg); } mobs=[];
-  const moj=REGID==='mojave', party=hunt.twist&&hunt.twist.id==='pricklet'; const list=REGID==='wilds'?[]:(REGID==='swamp'?(hunt&&hunt.mission==='story2'?[]:SWAMP_MOBS):moj?MOJ_MOBS:MOB_SPAWN).concat(party?(moj?[['hopper',-4,-22],['hopper',6,-6],['hopper',-40,-44],['hopper',-20,-84],['hopper',8,-100],['hopper',-48,-20]]:[['pricklet',-4,-20],['pricklet',6,-4],['pricklet',-30,-40],['pricklet',-50,-6],['pricklet',40,-40],['pricklet',-20,-60]]):[]);
+  const moj=REGID==='mojave', party=hunt.twist&&hunt.twist.id==='pricklet'; const list=REGID==='wilds'?[]:(REGID==='desert'?[]:REGID==='swamp'?(hunt&&hunt.mission==='story2'?[]:SWAMP_MOBS):moj?MOJ_MOBS:MOB_SPAWN).concat(party?(moj?[['hopper',-4,-22],['hopper',6,-6],['hopper',-40,-44],['hopper',-20,-84],['hopper',8,-100],['hopper',-48,-20]]:[['pricklet',-4,-20],['pricklet',6,-4],['pricklet',-30,-40],['pricklet',-50,-6],['pricklet',40,-40],['pricklet',-20,-60]]):[]);
   for(const [k,x,z] of list) addMob(k,x,z); }
 function addMob(k,x,z){ { const T=MOBT[k], o=makeMob(k), hp=T.hp*(hunt.variant==='angry'?1.3:1); const tg=new THREE.Mesh(MOB_DISC,new THREE.MeshBasicMaterial({color:col('#e0485e'),transparent:true,opacity:.35,depthWrite:false,depthTest:false})); tg.rotation.x=-Math.PI/2; tg.renderOrder=8; tg.visible=false; world.scene.add(o.g); world.scene.add(tg);
     const m={k,T,o,tg,x,z,hx:x,hz:z,ang:rand(0,6.28),hp,maxhp:hp,state:'idle',t:rand(0,3),cd:rand(.5,1.5),tx:x,tz:z,kx:0,kz:0,flash:0}; mobs.push(m); return m; } }
@@ -3592,7 +3708,7 @@ $('mapBtn').onclick=()=>missionShowMap();
 $('notesBtn').onclick=()=>{ if(decoMode) return; showNotes(); };
 $('soundBtn').onclick=()=>{ SND.init(); SND.setMuted(!SND.muted); $('soundBtn').textContent='Sound: '+(SND.muted?'off':'on'); };
 const mini=$('mini'), mx=mini.getContext('2d');
-function drawMini(){ if(mode!=='hunt') return; const W=236,H=276; mx.clearRect(0,0,W,H); const SW=REGID==='swamp', K=SW?Math.min(W/110,(H-12)/250):0; const sx=SW?(x=>W/2+x*K):(x=>(x+80)/142*W), sz=SW?(z=>(z+236)*K+6):(z=>(z+150)/180*H*.96+6), sr=SW?(r=>r*K):(r=>r/142*W);
+function drawMini(){ if(mode!=='hunt') return; const W=236,H=276; mx.clearRect(0,0,W,H); const SW=REGID==='swamp'||REGID==='desert', K=SW?Math.min(W/(REGID==='desert'?140:110),(H-12)/250):0; const sx=SW?(x=>W/2+(x-(REGID==='desert'?20:0))*K):(x=>(x+80)/142*W), sz=SW?(z=>(z+236)*K+6):(z=>(z+150)/180*H*.96+6), sr=SW?(r=>r*K):(r=>r/142*W);
   mx.lineCap='round'; for(const p of PATHS){ const A=ZB[p.a],Bz=ZB[p.b]; if(Bz.hidden&&!hunt.seen.cave) continue; mx.strokeStyle='rgba(255,246,233,.35)'; mx.lineWidth=sr(p.w*2); mx.beginPath(); mx.moveTo(sx(A.x),sz(A.z)); mx.lineTo(sx(Bz.x),sz(Bz.z)); mx.stroke(); }
   for(const z of ZONES){ if(z.hidden&&!hunt.seen[z.id]) continue; mx.fillStyle=hunt.seen[z.id]?'rgba(255,246,233,.55)':'rgba(255,246,233,.2)'; mx.beginPath(); mx.arc(sx(z.x),sz(z.z),sr(z.r),0,Math.PI*2); mx.fill(); }
   for(const it of inter){ if(it.done||it.auto) continue; if(it.kind==='track'){ mx.fillStyle='#7fe0d6'; mx.beginPath(); mx.arc(sx(it.x),sz(it.z),4,0,Math.PI*2); mx.fill(); } else if(['herb','ore','cherry'].includes(it.kind)&&S.looks[it.zone||(it.zone=feat(it.x,it.z).zone.id)]){ mx.fillStyle={herb:'#8fd18a',ore:'#f2c14e',cherry:'#ff7a8a'}[it.kind]; mx.beginPath(); mx.arc(sx(it.x),sz(it.z),2.6,0,Math.PI*2); mx.fill(); } else if(it.kind==='stone'&&!(S.wilds.stones||{})[it.id]){ mx.fillStyle='#7fe0d6'; mx.beginPath(); mx.arc(sx(it.x),sz(it.z),4,0,Math.PI*2); mx.fill(); } else if(it.kind==='wonder'||it.kind==='daily'){ mx.fillStyle=it.kind==='daily'?'#fff3c4':'#f2c14e'; mx.save(); mx.translate(sx(it.x),sz(it.z)); mx.rotate(Math.PI/4); mx.fillRect(-3,-3,6,6); mx.restore(); } else if(it.kind==='wisp'){ mx.fillStyle='rgba(191,243,234,.7)'; mx.beginPath(); mx.arc(sx(it.x),sz(it.z),1.8,0,Math.PI*2); mx.fill(); } else if(it.kind==='errand'){ mx.fillStyle='#a8a0ff'; mx.beginPath(); mx.arc(sx(it.x),sz(it.z),4.5,0,Math.PI*2); mx.fill(); mx.strokeStyle='#fff'; mx.lineWidth=1.5; mx.stroke(); } else if(it.kind==='look'&&!S.looks[it.id]){ mx.fillStyle='#f2c14e'; mx.save(); mx.translate(sx(it.x),sz(it.z)); mx.rotate(Math.PI/4); mx.fillRect(-3,-3,6,6); mx.restore(); } }
