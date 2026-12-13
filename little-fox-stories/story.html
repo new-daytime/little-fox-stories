@@ -2626,9 +2626,11 @@ function s2Creep(on){ const c=SND.ctx; if(!c||!SND.master) return; if(on&&!s2Cre
 function s2MapTarget(){ if(S5&&S5.storm&&world.props&&world.props.houseXZ){ const [x,z]=world.props.houseXZ; return {x,z}; } return null; }
 function s2RainFx(on){ let r=document.getElementById('s2rain'); if(!r){ r=document.body.appendChild(Object.assign(document.createElement('div'),{id:'s2rain'})); document.body.appendChild(Object.assign(document.createElement('div'),{id:'s2flash'})); } r.classList.toggle('on',!!on); }
 function s2StormStart(result){ const [px,pz]=L2(-4,-226), [hx,hz]=world.props.houseXZ; if(!world.props.houseBeam){ const b=new THREE.Mesh(new THREE.CylinderGeometry(1.2,1.2,120,12,1,true),new THREE.MeshBasicMaterial({color:col('#ffe6a8'),transparent:true,opacity:.35,depthWrite:false,fog:false,side:THREE.DoubleSide})); b.position.set(hx,66,hz); world.scene.add(b); world.props.houseBeam=b; } world.props.houseBeam.visible=true;
-  const c1=s1ClearCam(px+7,pz+9,13,px,pz,9,1), c2=[P.x+2,P.z+6,P.y!=null?P.y+4:CH(P.x,P.z)+4];
+  const c1=s1ClearCam(px+3.2,pz+5,10.8,px,pz+1,9.2,1), c2=[P.x+2,P.z+6,P.y!=null?P.y+4:CH(P.x,P.z)+4];
   playScene(null,()=>{ s2StormGo(result); },{title:'',shots:[
-    {cut:1,cam:{at:()=>c1},look:{at:()=>[px,pz,9]},move:0,hold:3.4,text:'The Bogmaw blinks. Then it sinks back into its pool, calm, and blows one happy bubble.',act(t){ const R=brute.root; R.position.y=lerp(R.position.y,4,Math.min(1,t*.4)); }},
+    {cut:1,cam:{at:()=>c1},look:{at:()=>[px,pz,9]},move:0,hold:3.4,text:'The Bogmaw blinks. Then it sinks back into its pool, calm, and blows one happy bubble.',start(){ const R=brute.root; R.visible=true; R.position.set(px,8.4,pz+1); R.rotation.y=Math.atan2(c1[0]-px,c1[1]-pz); },act(t){ const R=brute.root; R.position.y=t<1.6?8.4:lerp(8.4,5.5,Math.min(1,(t-1.6)/1.6)); if(t>2.2&&!this._b){ this._b=1; puff(px,9,pz+1,TEX.white,1.6,0,2,0,.9,0); } }},
+    {cut:1,cam:{at:()=>c1},look:{at:()=>[px,pz,10]},move:0,hold:3.6,text:'Where the Bogmaw was, something glows. A little piece of light floats up out of the water, warm, like a lamp left on.',start(){ if(!S5.rl){ S5.rl=glowSprite(TEX.warm,2.6,.95); world.scene.add(S5.rl); S5.objs.push(S5.rl); } S5.rl.position.set(px,9,pz); SND.collect&&SND.collect(); },act(t){ S5.rl.position.y=9+Math.min(1,t/2.5)*2.4; S5.rl.scale.setScalar(2.6+Math.sin(t*5)*.25); }},
+    {cut:1,cam:{at:()=>{ const y=(P.y!=null?P.y:CH(P.x,P.z)); return S5.fc||(S5.fc=s1ClearCam(P.x+2.4,P.z+3.2,y+2.2,P.x,P.z,y+1.2,1)); }},look:{at:()=>[P.x,P.z,(P.y!=null?P.y:CH(P.x,P.z))+1.2]},move:0,hold:3,who:'You',text:'Is this… R’s light? It was down there the whole time. I’ll keep it safe.',start(){ if(S5.rl) S5.rl.visible=false; S5.carry=1; const fl=s2FoxLight(); fl.L.intensity=2.4; fl.L.distance=20; fl.orb.scale.setScalar(1.5); }},
     {cut:1,cam:{at:()=>c2},look:{at:()=>[hx,hz,30]},drift:[0,.4,0],move:0,hold:4.6,who:'You',text:'Uh oh. That’s a BIG storm. The only shelter is R’s houseboat… all the way back. See the light? Run!',start(){ setSky(true,true); SND.rumble(); const f=document.getElementById('s2flash'); s2RainFx(true); }}]}); }
 function s2StormGo(result){ S5.storm={t:80,el:0,lt:3,result,last:0}; hunt.rain=true; rainSky(); s2BogmawOn(false); brute.root.visible=false; B.x=900; B.z=900; B.state='roam'; hunt.phase='storm'; SND.setMood('urgent'); for(const m of mobs){ m.state='gone'; m.o.g.visible=false; m.tg.visible=false; } s2RainFx(true);
   for(const [x,z] of [L2(-6,-150),L2(4,-146),L2(-2,-114),L2(6,-108)]) { const m=addMob('frog',x,z); m.state='chase'; m.T=Object.assign({},m.T,{spd:m.T.spd*.85}); }
@@ -2731,6 +2733,32 @@ window.__bog=(f)=>f({get B(){return B;},get S5(){return S5;},P,damageBrute,wins,
 
 // safety net: one bad frame should never freeze the whole game
 { const _fr=frame; frame=function(t){ try{ _fr(t); }catch(e){ console.error('frame error',e); try{ if(typeof last!=='undefined') last=t; }catch(_){} requestAnimationFrame(frame); } }; }
+
+// ---- Ch.4: the fox carries a little light (dim lantern on the way in, R's light after the Bogmaw) ----
+function s2FoxLight(){ if(S5.fl) return S5.fl; const g=new THREE.Group(); const L=new THREE.PointLight(0xffd59a,1.2,14,1.6); g.add(L); const orb=glowSprite(TEX.warm,.9,.9); orb.position.set(.55,0,.2); g.add(orb); world.scene.add(g); S5.objs.push(g); S5.fl={g,L,orb}; return S5.fl; }
+{ const _ft=s2FallsTick; s2FallsTick=function(dt,T){ _ft(dt,T); if(!S5||hunt.done) return; const fl=s2FoxLight(), y=(P.y!=null?P.y:CH(P.x,P.z)); fl.g.position.set(P.x,y+1.5+Math.sin(T*3)*.08,P.z); fl.orb.material.opacity=S5.carry?.95:.7; if(S5.carry) fl.L.intensity=2.2+Math.sin(T*4)*.25;
+  // the planks that drop shimmer and creak a moment before they go
+  const p=world.props; if(!p.planksGone&&p.walkM){ const near=[15,16,17].some(i=>{ const w=S2WALK[i]; return w&&Math.hypot(P.x-w[0],P.z-w[1])<6; }); [15,16,17].forEach(i=>{ const m=p.walkM[i]; if(m&&m.material&&m.material.emissive){ if(!m.userData.ownM){ m.material=m.material.clone(); m.userData.ownM=1; } m.material.emissive.setRGB(near?.35+.25*Math.sin(T*9):0,near?.22:0,0); } }); if(near&&!S5.creak){ S5.creak=1; SND.warn&&SND.warn(); s1Say('Hmm. These planks look loose…',2.2); } }
+ }; }
+// ---- storm: thunder first, then a quick look at the Hushed: they want the light ----
+{ const _sg=s2StormGo; s2StormGo=function(r){ _sg(r); const f=document.getElementById('s2flash'); if(f){ f.style.background='#eef4ff'; f.style.transition='none'; f.style.opacity=.85; requestAnimationFrame(()=>{ f.style.transition='opacity .8s'; f.style.opacity=0; }); } SND.rumble&&SND.rumble(); shake=.5; }; }
+{ const _ct=s2ChaseTick; s2ChaseTick=function(dt,T){ if(S5&&S5.hushScene===1) return; const st=S5&&S5.storm; const first=st&&st.el>=12&&!S5.hush; _ct(dt,T);
+  if(first&&S5.hush&&!S5.hushScene&&!window.__noScenes){ S5.hushScene=1; const hs=S5.hush, mx=(hs[0].x+hs[1].x)/2, mz=(hs[0].z+hs[1].z)/2, y=(P.y!=null?P.y:CH(P.x,P.z));
+    
+    const f=document.getElementById('s2flash'); if(f){ f.style.background='#eef4ff'; f.style.transition='none'; f.style.opacity=.9; requestAnimationFrame(()=>{ f.style.transition='opacity .7s'; f.style.opacity=0; }); } SND.rumble&&SND.rumble(); SND.whoosh&&SND.whoosh();
+    let dx=mx-P.x, dz=mz-P.z; const dl=Math.hypot(dx,dz)||1; dx/=dl; dz/=dl; const sx=-dz, sz=dx; hs.forEach((o,i)=>{ o.x=P.x+dx*7+sx*(i?1.8:-1.8); o.z=P.z+dz*7+sz*(i?1.8:-1.8); o.fy=Math.max(groundH(o.x,o.z),y-.2); o.a=1; hushedFade(o.h,.9); o.h.position.set(o.x,o.fy,o.z); o.h.rotation.y=Math.atan2(-dx,-dz); o.cd=1.5; }); const hx2=P.x+dx*7, hz2=P.z+dz*7;
+    const c=s1ClearCam(P.x-dx*4+sx*3,P.z-dz*4+sz*3,y+3.4,hx2,hz2,y+1.2,1), c2=s1ClearCam(P.x-dx*3.4+sx*1.4,P.z-dz*3.4+sz*1.4,y+2.6,hx2,hz2,y+2,1);
+    playScene(null,()=>{ S5.hushScene=2; SND.setMood('hush'); s2Creep(true); callout('The {m:Hushed} want R’s light. Don’t let them catch you. Get to the {p:houseboat}!',4); },{title:'',shots:[
+      {cut:1,cam:{at:()=>c},look:{at:()=>[hx2,hz2,y+1.3]},move:0,hold:2.6,text:'Lightning. And in the flash, two gray shapes in the fog.'},
+      {cut:1,cam:{at:()=>c2},look:{at:()=>[hx2,hz2,y+2.1]},move:0,hold:2.8,who:'You',text:'Oh no. Them again… They want the light!'}]}); }
+ }; }
+// ---- buttons: Attack big in the middle, Jump / Roll / Coffee arched around it (thumb moves up and down) ----
+{ const st=document.createElement('style'); st.textContent=`#pad{display:block!important;width:236px;height:214px}
+#pad>button{position:absolute;margin:0}
+#actBtn{right:0;bottom:0;width:98px!important;height:98px!important}
+#jumpBtn{right:114px;bottom:0;width:72px!important;height:72px!important;font-size:14px!important}
+#rollBtn{right:100px;bottom:94px;width:66px!important;height:66px!important}
+#coffeeBtn{right:22px;bottom:114px;width:56px!important;height:56px!important}`; document.head.appendChild(st); }
 
 /* =============== STORY 4 SKETCH: THE DESERT (walkable layout, no story yet) =============== */
 // Floors: F-2 = -6, F0 = 2, F2 = 9, F3 = 13, F5 = 22, crags = 30 (walls).
@@ -2922,7 +2950,7 @@ function endHunt0(result){
   if(hunt.done) return; hunt.done=true;
   const v=hunt.variant, BK=v==='wyrm'?'wyrm':'brute', r0=rank(BK);
   const h=S.hunts[v]||(S.hunts[v]={clears:0,captures:0,best:0});
-  const gained=hunt.gained.slice(); if(v==='angry'&&result!=='failed') gained.push('horn','core'); if(hunt.twist&&hunt.twist.id==='fullmoon'&&result!=='failed') gained.push('core');
+  const gained=hunt.story2?[]:hunt.gained.slice(); if(v==='angry'&&result!=='failed') gained.push('horn','core'); if(hunt.twist&&hunt.twist.id==='fullmoon'&&result!=='failed') gained.push('core');
   if(result==='captured'){ h.captures++; const ex=hunt.story2?[]:BK==='wyrm'?['scale','scale',Math.random()<.5?'fang':'sungem']:['thorn','hide',Math.random()<.5?'horn':'core']; gained.push(...ex); if(false){ hunt.finds.push('A baby Tumblebrute followed you home!'); } }
   if(result==='hunted') h.clears++; if(result!=='failed') S.winDay=dayKey();
   if(result!=='failed'){ logFox({k:'hunt',id:BK,faints:P.faints,v}); bump('hunt'); if(result==='captured') bump('capture'); if(P.faints===0) bump('norescue'); if(hunt.hornsBroke) bump('horns'); }
