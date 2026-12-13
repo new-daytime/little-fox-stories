@@ -2768,22 +2768,25 @@ function s2FoxLight(){ if(S5.fl) return S5.fl; const g=new THREE.Group(); const 
 const D4S=[ // shapes carved out of the crags: [kind, ...args, height, edge]
   ['c',0,6,11,2,3],['c',0,-24,17,2,3],['cap',0,6,0,-24,10,2,3],           // trailhead + ghost town
   ['c',-17,-20,5,2,2],                                                     // side: old gas station (west)
-  ['cap',22,-30,14,-74,5.5,-6,1.2],['cap',20,-31,27,-40,5,-6,1.2],          // the gulch (the drop under the bridge and the ledge)
+  ['cap',22,-30,14,-74,5.5,-6,1.2],['cap',20,-31,24.5,-37.5,4.6,-6,1.2],          // the gulch (the drop under the bridge and the ledge)
   ['c',40,-46,12.5,13,1.4],                                                // Red Mesa top
   ['cap',30,-52,26,-66,1.5,13,.6],['c',26.5,-70,3.6,13,1],                   // west ledge -> cliff dwelling
   ['cap',40,-60,35,-86,3,-6,.7],['cap',35,-86,37,-104,3,-6,.7],['r',37,-104,38,-123,3.2,-6,2,.8],      // slot canyon
   ['c',38,-134,16,2,3],                      // neon junkyard
   ['cap',38,-134,10,-180,8,2,3],                                            // the sand flats north
-  ['c',2,-206,15,22,1.6]];                                                 // observatory mesa
+  ['c',2,-206,15,22,1.6],
+  ['cap',2,-206,-19,-198,3.2,22,1.2],['c',-20,-197,8.5,22,1.4],              // side: radio dish field (west)
+  ['r',13,-213,21,-221,2.6,22,15,1],['c',23,-223,6.5,15,1.6],               // side: meteor crater (down the ramp)
+  ['c',2,-234,13,3,2.5]];                                                   // the long view: a deep valley north of the observatory                                                 // observatory mesa
 function d4Seg(x,z,ax,az,bx,bz){ const dx=bx-ax, dz=bz-az, L=dx*dx+dz*dz||1; const t=Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/L)); return Math.hypot(x-ax-dx*t,z-az-dz*t); }
 function d4H(x,z){ let h=30+n2(x*.08,z*.08)*3; for(const s of D4S){ let d,r,hh,e; if(s[0]==='c'){ d=Math.hypot(x-s[1],z-s[2]); r=s[3]; hh=s[4]; e=s[5]; } else if(s[0]==='r'){ const dx=s[3]-s[1], dz=s[4]-s[2], L=dx*dx+dz*dz; const t=Math.max(0,Math.min(1,((x-s[1])*dx+(z-s[2])*dz)/L)); d=d4Seg(x,z,s[1],s[2],s[3],s[4]); r=s[5]; hh=lerp(s[6],s[7],t); e=s[8]; } else { d=d4Seg(x,z,s[1],s[2],s[3],s[4]); r=s[5]; hh=s[6]; e=s[7]; }
     const k=Math.min(1,Math.max(0,(d-r)/e)); const v=hh+(30-hh)*(k*k*(3-2*k)); if(v<h) h=v; }
   if(h<3) h+=(n2(x*.15,z*.15)+1)*.3; return h; }
 REGIONS.desert=(()=>{ const Z=(id,name,x,z,r,h,floor,alt,extra)=>Object.assign({id,name,x,z,r,h,floor,alt},extra||{}); const ZONES=[
   Z('trail','Trailhead',0,6,10,2,'#e9c99a','#e0bd8a'),Z('town','Ghost Town',0,-24,16,2,'#e9c99a','#e0bd8a'),Z('gas','Old Gas Station',-17,-20,5,2,'#e9c99a','#e0bd8a'),
-  Z('mesa','Red Mesa',40,-46,12,13,'#d98a5a','#c8784a'),Z('dwell','Cliff Dwelling',26.5,-70,3.5,13,'#d98a5a','#c8784a'),Z('slot','Slot Canyon',40,-61,2.4,-6,'#9a5a3a','#8a4a2c'),Z('slot2','Slot Canyon',35,-86,2.4,-6,'#9a5a3a','#8a4a2c'),Z('slot3','Slot Canyon',38,-113,2.4,-6,'#9a5a3a','#8a4a2c'),
-  Z('junk','Neon Junkyard',38,-134,16,2,'#d8b888','#ccaa7a'),Z('flats','Sand Flats',22,-160,9,2,'#e9c99a','#e0bd8a'),Z('obs','The Observatory',2,-206,14,22,'#b07a5a','#9a6a4a')];
-  const PATHS=[{a:'trail',b:'town',w:9},{a:'town',b:'gas',w:5},{a:'town',b:'mesa',w:3},{a:'mesa',b:'dwell',w:2},{a:'mesa',b:'slot',w:2.5},{a:'slot',b:'slot2',w:3.6},{a:'slot2',b:'slot3',w:3.6},{a:'slot3',b:'junk',w:4.5},{a:'junk',b:'flats',w:8},{a:'flats',b:'obs',w:5}];
+  Z('mesa','Red Mesa',40,-46,12,13,'#d98a5a','#c8784a'),Z('dwell','Cliff Dwelling',26.5,-70,3.5,13,'#d98a5a','#c8784a'),Z('ledge1','The Ledge',30,-53,1.6,13,'#d98a5a','#c8784a'),Z('ledge2','The Ledge',28,-59.5,1.5,13,'#d98a5a','#c8784a'),Z('ledge3','The Ledge',26.3,-65.5,1.5,13,'#d98a5a','#c8784a'),Z('slot','Slot Canyon',40,-61,2.4,-6,'#9a5a3a','#8a4a2c'),Z('slot2','Slot Canyon',35,-86,2.4,-6,'#9a5a3a','#8a4a2c'),Z('slot3','Slot Canyon',38,-113,2.4,-6,'#9a5a3a','#8a4a2c'),
+  Z('junk','Neon Junkyard',38,-134,16,2,'#d8b888','#ccaa7a'),Z('flats','Sand Flats',22,-160,9,2,'#e9c99a','#e0bd8a'),Z('obs','The Observatory',2,-206,14,22,'#b07a5a','#9a6a4a'),Z('flatsW','Sand Flats',14,-170,6.5,2,'#e9c99a','#e0bd8a'),Z('flatsE','Sand Flats',30,-148,6.5,2,'#e9c99a','#e0bd8a'),Z('dish','Radio Dishes',-20,-197,7.5,22,'#b07a5a','#9a6a4a'),Z('crater','Meteor Crater',23,-223,5.5,15,'#8a5a3a','#7a4a2c')];
+  const PATHS=[{a:'trail',b:'town',w:9},{a:'town',b:'gas',w:5},{a:'town',b:'mesa',w:3},{a:'mesa',b:'ledge1',w:2.2},{a:'ledge1',b:'ledge2',w:2.2},{a:'ledge2',b:'ledge3',w:2.2},{a:'ledge3',b:'dwell',w:2.2},{a:'mesa',b:'slot',w:2.5},{a:'slot',b:'slot2',w:3.6},{a:'slot2',b:'slot3',w:3.6},{a:'slot3',b:'junk',w:4.5},{a:'junk',b:'flats',w:8},{a:'flats',b:'obs',w:5},{a:'junk',b:'flatsE',w:8},{a:'flatsE',b:'flats',w:8},{a:'flats',b:'flatsW',w:8},{a:'flatsW',b:'obs',w:5},{a:'obs',b:'dish',w:4},{a:'obs',b:'crater',w:3.6}];
   return {ZONES,PATHS,ZB:Object.fromEntries(ZONES.map(z=>[z.id,z])),STREAM:[],name:'The Sun-Bleached Desert'}; })();
 const D4BRIDGE=(()=>{ const a=[14.6,-29.6,9.7], b=[29.5,-40.5,13.1], n=20, o=[]; for(let i=0;i<=n;i++){ const t=i/n; o.push([lerp(a[0],b[0],t),lerp(a[1],b[1],t),lerp(a[2],b[2],t)-Math.sin(t*Math.PI)*.7]); } return o; })();
 let desert=null;
@@ -2802,7 +2805,7 @@ function buildDesert(){ const scene=new THREE.Scene(); const prev=REGID; setRegi
   // the water tower in town (ladder up to F2) and the rope bridge east over the gulch to Red Mesa
   { const [x,z]=[12.5,-28]; const y=CH(x,z); for(const [a,b] of [[-1.2,-1.2],[1.2,-1.2],[-1.2,1.2],[1.2,1.2]]) mesh(new THREE.CylinderGeometry(.14,.18,7.4,6),wood,x+a,y+3.7,z+b,scene); mesh(new THREE.BoxGeometry(3.4,.3,3.4),wood,x,9.45,z,scene); mesh(new THREE.CylinderGeometry(1.6,1.6,2.8,12),flat('#7a8f98'),x,11.1,z,scene); mesh(new THREE.ConeGeometry(1.8,1.2,12),flat('#5a6a72'),x,13.1,z,scene);
     for(let i=0;i<8;i++) mesh(new THREE.BoxGeometry(.9,.08,.12),wood,x-1.4,y+.8+i*.95,z+.2,scene); plats.push({x,z,r:1.7,top:9.6}); props.towerBase=[x-2.2,z+.4]; props.towerTop=[x,z,9.6]; }
-  D4BRIDGE.forEach(([x,z,t],i)=>{ const p=mesh(new THREE.BoxGeometry(1.5,.12,.85),wood,x,t-.06,z,scene); p.rotation.y=Math.atan2(D4BRIDGE[1][0]-D4BRIDGE[0][0],D4BRIDGE[1][1]-D4BRIDGE[0][1]); plats.push({x,z,r:.85,top:t,bridge:i}); if(i%3===0) for(const sd of [-1,1]) mesh(new THREE.CylinderGeometry(.04,.04,1.1,4),dk,x+Math.cos(p.rotation.y)*sd*.75,t+.5,z-Math.sin(p.rotation.y)*sd*.75,scene); });
+  D4BRIDGE.forEach(([x,z,t],i)=>{ if(i===17||i===18) return; const p=mesh(new THREE.BoxGeometry(1.5,.12,.85),wood,x,t-.06,z,scene); p.rotation.y=Math.atan2(D4BRIDGE[1][0]-D4BRIDGE[0][0],D4BRIDGE[1][1]-D4BRIDGE[0][1]); plats.push({x,z,r:.85,top:t,bridge:i}); if(i%3===0) for(const sd of [-1,1]) mesh(new THREE.CylinderGeometry(.04,.04,1.1,4),dk,x+Math.cos(p.rotation.y)*sd*.75,t+.5,z-Math.sin(p.rotation.y)*sd*.75,scene); });
   // Red Mesa: joshua trees and the super bloom
   const jt=(x,z,s)=>{ const y=CH(x,z); const g=new THREE.Group(); g.position.set(x,y,z); g.scale.setScalar(s); const tm=flat('#7a6a4a'), lm=flat('#6a8a4a'); mesh(new THREE.CylinderGeometry(.25,.35,3,6),tm,0,1.5,0,g); for(const [a,h] of [[.6,2.6],[2.4,2.2],[4.1,2.8]]){ const b=mesh(new THREE.CylinderGeometry(.16,.2,1.6,5),tm,Math.cos(a)*.6,h+.4,Math.sin(a)*.6,g); b.rotation.z=Math.cos(a)*.7; b.rotation.x=Math.sin(a)*.7; mesh(new THREE.DodecahedronGeometry(.45,0),lm,Math.cos(a)*1.1,h+1.1,Math.sin(a)*1.1,g); } scene.add(g); rocks.push({x,z,r:.5}); };
   for(let i=0;i<9;i++){ const a=rn()*6.28, r=rn()*10; jt(40+Math.cos(a)*r,-46+Math.sin(a)*r,.8+rn()*.6); }
@@ -2825,7 +2828,7 @@ function buildDesert(){ const scene=new THREE.Scene(); const prev=REGID; setRegi
     for(let i=0;i<18;i++) mesh(new THREE.BoxGeometry(1,.08,.12),mtl,x,y+9.5+i*.88,z+1.15,scene); plats.push({x,z,r:1.7,top:25.4}); props.signBase=[x,z+2.2]; props.signTop=[x,z,25.4]; }
   { const a=[37.5,26,-145.5], b=[4,23.4,-194]; const L=Math.hypot(b[0]-a[0],b[2]-a[2],b[1]-a[1]); const c=new THREE.Mesh(new THREE.CylinderGeometry(.05,.05,L,5),flat('#2b2230')); c.position.set((a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2); c.lookAt(b[0],b[1],b[2]); c.rotateX(Math.PI/2); scene.add(c); props.zip={a,b}; }
   // observatory on the highest mesa
-  { const [x,z]=[2,-210], y=22; const g=new THREE.Group(); g.position.set(x,y,z); mesh(new THREE.CylinderGeometry(4,4.4,5,16),flat('#e8e0cc'),0,2.5,0,g); const dome=mesh(new THREE.SphereGeometry(4,16,10,0,Math.PI*2,0,Math.PI/2),flat('#c9ced6'),0,5,0,g); mesh(new THREE.BoxGeometry(1,4,.4),flat('#2b2230'),0,6.4,1.6,g).rotation.x=-.5; const tel=mesh(new THREE.CylinderGeometry(.35,.5,4,10),flat('#5a5a62'),0,8,1.2,g); tel.rotation.x=-.8; scene.add(g); rocks.push({x,z,r:4.6}); props.obs=[x,z]; }
+  { const [x,z]=[2,-210], y=22; const g=new THREE.Group(); g.position.set(x,y,z); mesh(new THREE.CylinderGeometry(4.2,4.6,2.6,20),flat('#efe6d2'),0,1.3,0,g); mesh(new THREE.BoxGeometry(1.4,2,.2),flat('#5a4232'),0,1,4.4,g); const dome=mesh(new THREE.SphereGeometry(4.3,20,12,0,Math.PI*2,0,Math.PI/2),flat('#dfe3ea'),0,2.6,0,g); mesh(new THREE.BoxGeometry(1.3,4.6,.5),flat('#20202a'),0,4.9,2.6,g).rotation.x=-.62; const tel=mesh(new THREE.CylinderGeometry(.42,.6,5,12),flat('#4a4a58'),0,6.4,1.9,g); tel.rotation.x=-.95; for(let i=0;i<8;i++){ const a=i*Math.PI/4; mesh(new THREE.BoxGeometry(.12,.1,4.3),flat('#b8bec8'),Math.sin(a)*.1,2.65,Math.cos(a)*.1,g).rotation.y=a; } scene.add(g); rocks.push({x,z,r:4.6}); props.obs=[x,z]; }
   // night-blooming cactus around the observatory
   props.nightBloom=[]; for(let i=0;i<10;i++){ const a=i*.63, r=8+rn()*4; const x=2+Math.cos(a)*r, z=-206+Math.sin(a)*r; const y=CH(x,z); mesh(new THREE.CylinderGeometry(.3,.35,1.6,8),flat('#4f7a3a'),x,y+.8,z,scene); const fl=mesh(new THREE.SphereGeometry(.3,8,6),new THREE.MeshStandardMaterial({color:col('#fff6e9'),emissive:col('#ffe6a8'),emissiveIntensity:.6}),x,y+1.75,z,scene); props.nightBloom.push(fl); }
   const zg={}; for(const z of REGIONS.desert.ZONES){ zg[z.id]=new THREE.Group(); scene.add(zg[z.id]); }
@@ -2836,7 +2839,7 @@ setTimeout(()=>{ MOBT.scorp=Object.assign({},MOBT.crab,{name:'Sand Scorpion',dro
 { const _mm4=makeMob; makeMob=function(kind){ if(kind==='scorp'){ const o=_mm4('crab'); o.body.traverse(m=>{ if(m.isMesh&&m.material&&m.material.color){ m.material=m.material.clone(); m.material.color.lerp(col('#c9903a'),.7); } }); return o; } return _mm4(kind); }; }
 // ---------- the sketch run: walk it, feel it ----------
 let D4=null;
-function d4Start(addI){ brute.root.visible=false; B.x=900; B.z=900; B.state='roam'; hunt.rain=false; hunt.night=false; setSky(false,true); SND.setMood('camp');
+function d4StartBase(addI){ brute.root.visible=false; B.x=900; B.z=900; B.state='roam'; hunt.rain=false; hunt.night=false; setSky(false,true); SND.setMood('camp');
   D4={addI,step:'walk',flood:null,neon:0,t0:hunt.t}; M={story:4,ch:1,step:'walk',stepT:0,addI,objs:[],flies:[],lights:[],rocks:[],blocks:[],cp:[0,4],quip:{},areas:{}};
   s1Kitties(Math.max(1,SST().kits||1)); P.x=0; P.z=6; P.y=null; team.forEach((k,i)=>{ k.x=P.x-1+i; k.z=P.z+1.5; }); world.props.flood.f.visible=false; world.props.flood.fw.visible=false; world.props.nightBloom.forEach(f=>f.scale.setScalar(.3));
   const add=o=>{ addI(o); return inter[inter.length-1]; }, glow=(c,s)=>()=>{ const g=new THREE.Group(); const sp=glowSprite(c||TEX.warm,s||1.8,.6); sp.position.y=.8; g.add(sp); g.userData.glow=sp; return g; };
@@ -2849,13 +2852,13 @@ function d4Start(addI){ brute.root.visible=false; B.x=900; B.z=900; B.state='roa
   add({kind:'m-d4cur',id:'dwell',x:p.dwell[0],z:p.dwell[1],yy:13,r:2,act:'Look inside the cliff dwelling',build:glow(TEX.teal)});
   for(const [x,z] of [[-4,-30],[5,-18],[42,-128],[30,-140],[34,-131]]){ const m=addMob('scorp',x,z); m.s1=1; }
   callout('Desert sketch: no story yet, just the layout. Walk it and see how it feels. Ghost town first, then up the {p:water tower}.',6); s1Say('Sand. In my fur. Forever.',2.4); }
-function d4Interact(it){ const p=world.props;
+function d4InteractBase(it){ const p=world.props;
   if(it.kind==='m-d4ladder'){ const to=it.id==='tower'?[p.towerTop[0]+.4,p.towerTop[1]+.4,p.towerTop[2]+.3]:it.id==='down'?[p.ladderBot[0],p.ladderBot[1],null]:[p.signTop[0],p.signTop[1],p.signTop[2]+.3]; SND.whoosh(); fade(()=>{ P.x=to[0]; P.z=to[1]; P.y=to[2]; P.vy=0; P.air=to[2]!=null; s1Say(it.id==='down'?'Down down down. It’s so narrow…':it.id==='sign'?'Wow. You can see everything from up here.':'Okay. Up top. Look at that bridge.',2.4); if(it.id==='down') d4FloodArm(); }); return; }
   if(it.kind==='m-d4zip'){ const z=p.zip; D4.zip={t:0}; P.state='idle'; SND.whoosh(); s1Say('Wheeeeeee!',1.6); return; }
   if(it.kind==='m-d4keep'){ it.done=true; window.s1CloseFront=true; s1Close(it.x,it.z,.7,'A dented canteen with a bendy straw stuck in it. A tag on the strap: “Drink your water. I mean it. —R”','Keepsake (sketch)',()=>{ if(it.m) fadeOut(it); s1Say('Okay, okay. I’m drinking. Happy?',2.4); }); return; }
   if(it.kind==='m-d4cur'){ it.done=true; if(it.m) fadeOut(it); s1Say('Somebody lived up here, a long time ago. Handprints on the wall.',2.8); return; } }
 function d4FloodArm(){ const f=world.props.flood; D4.flood={z:-58,armed:true,go:false}; f.f.visible=false; f.fw.visible=false; setTimeout(()=>{ if(!D4||!D4.flood) return; D4.flood.go=true; f.f.visible=true; f.fw.visible=true; SND.rumble(); shake=.4; callout('A rumble behind you… {m:FLASH FLOOD!} Run north through the canyon!',4); },2500); }
-function d4Tick(dt,T){ if(!D4) return; const p=world.props;
+function d4TickBase(dt,T){ if(!D4) return; const p=world.props;
   if(p.tumble) p.tumble.forEach((t,i)=>{ t.position.x+=dt*(1.5+i%3); t.rotation.z-=dt*3; if(t.position.x>16) t.position.x=-16; t.position.y=CH(t.position.x,t.position.z)+.45+Math.abs(Math.sin(T*3+i))*.3; });
   // the flood chases you through the slot canyon
   const F=D4.flood; if(F&&F.go){ F.z-=dt*5.2; const x=lerp(40,35,Math.min(1,Math.max(0,(F.z+60)/-26))); p.flood.f.position.set(x,-4.6+Math.sin(T*6)*.2,F.z); p.flood.fw.position.set(x,-4.4,F.z+30); if(Math.random()<.5) puff(x+rand(-2,2),-3.5,F.z,TEX.white,1.2,rand(-1,1),rand(1,3),rand(-1,0),.9,0);
@@ -2865,16 +2868,164 @@ function d4Tick(dt,T){ if(!D4) return; const p=world.props;
   // neon signs flicker on as you walk past
   for(const n of p.neon){ if(!n.on&&Math.hypot(P.x-n.x,P.z-n.z)<10){ n.on=true; SND.chime(); let k=0; const iv=setInterval(()=>{ k++; n.s.material.emissiveIntensity=(k%2?1.2:.1); if(k>6){ clearInterval(iv); n.s.material.emissiveIntensity=1; n.gl.material.opacity=.4; } },110); } }
   // the zipline ride
-  if(D4.zip){ const z=p.zip; D4.zip.t+=dt/4.2; const t=Math.min(1,D4.zip.t); P.x=lerp(z.a[0],z.b[0],t); P.z=lerp(z.a[2],z.b[2],t); P.y=lerp(z.a[1],z.b[1],t)-1.1-Math.sin(t*Math.PI)*.8; P.vy=0; P.air=true; P.ang=Math.atan2(z.b[0]-z.a[0],z.b[2]-z.a[2]); if(t>=1){ D4.zip=null; P.y=22.4; s1Say('The observatory. And it’s getting dark…',2.6); setSky(true,true); world.props.nightBloom.forEach(f=>f.scale.setScalar(1)); callout('Night falls. In the real story, {m:Stingshade} crawls out of these ruins, glowing.',5); } }
+  if(D4.zip&&!D4.zip.id){ const z=p.zip; D4.zip.t+=dt/4.2; const t=Math.min(1,D4.zip.t); P.x=lerp(z.a[0],z.b[0],t); P.z=lerp(z.a[2],z.b[2],t); P.y=lerp(z.a[1],z.b[1],t)-1.1-Math.sin(t*Math.PI)*.8; P.vy=0; P.air=true; P.ang=Math.atan2(z.b[0]-z.a[0],z.b[2]-z.a[2]); if(t>=1){ D4.zip=null; P.y=22.4; s1Say('The observatory. And it’s getting dark…',2.6); setSky(true,true); world.props.nightBloom.forEach(f=>f.scale.setScalar(1)); callout('Night falls. In the real story, {m:Stingshade} crawls out of these ruins, glowing.',5); } }
   // fell into the gulch: back to the top of the tower
   if(P.y!=null&&P.y<-2&&Math.hypot(P.x-20,P.z+40)<14&&!D4.fall){ D4.fall=1; s1Say('Whoa! Long drop. Back up the tower.',2); fade(()=>{ const t=p.towerTop; P.x=t[0]; P.z=t[1]; P.y=t[2]+.3; P.air=true; setTimeout(()=>D4.fall=0,600); }); }
   { const z=zoneAt(P.x,P.z); if(z&&!M.quip[z.id]&&Math.hypot(P.x-z.x,P.z-z.z)<z.r){ M.quip[z.id]=1; const q={town:'A whole town. Nobody in it. Cool cool cool.',gas:'Last gas for 100 miles. Ha.',mesa:'Flowers! Out here! Okay, the desert is a little bit pretty.',dwell:'A little house in the cliff.',junk:'Neon junk. It’s kind of beautiful?',obs:'The top of the world.'}[z.id]; if(q) s1Say(q,2.6); } } }
-function d4Target(){ const p=world.props; if(P.z>-27) return {x:p.towerBase[0],z:p.towerBase[1]}; if(P.z>-60&&P.y!=null&&P.y>8) return {x:p.ladderTop[0],z:p.ladderTop[1]}; if(P.z>-118) return {x:38,z:-120}; if(!(P.y>20)) return {x:p.signBase[0],z:p.signBase[1]}; return {x:p.obs[0],z:p.obs[1]}; }
-function d4Objective(){ if(P.z>-27) return 'Climb the {p:water tower}, then cross the rope bridge east'; if(P.z>-60) return 'Cross {p:Red Mesa}. The ladder down is on the north edge'; if(P.z>-118) return 'Run north through the {p:slot canyon}'; if(P.z>-150&&!(P.y>20)) return 'Climb the junk cars, then the {p:sign tower}'; return 'Ride the zipline to the {p:Observatory}'; }
-function d4Meta(){ return '<span class="chip" style="background:#c8643c">Story 4 · Sketch</span>'; }
-function d4Respawn(){ return [0,4]; }
+function d4TargetBase(){ const p=world.props; if(P.z>-27) return {x:p.towerBase[0],z:p.towerBase[1]}; if(P.z>-60&&P.y!=null&&P.y>8) return {x:p.ladderTop[0],z:p.ladderTop[1]}; if(P.z>-118) return {x:38,z:-120}; if(!(P.y>20)) return {x:p.signBase[0],z:p.signBase[1]}; return {x:p.obs[0],z:p.obs[1]}; }
+function d4ObjectiveBase(){ if(P.z>-27) return 'Climb the {p:water tower}, then cross the rope bridge east'; if(P.z>-60) return 'Cross {p:Red Mesa}. The ladder down is on the north edge'; if(P.z>-118) return 'Run north through the {p:slot canyon}'; if(P.z>-150&&!(P.y>20)) return 'Climb the junk cars, then the {p:sign tower}'; return 'Ride the zipline to the {p:Observatory}'; }
+function d4MetaBase(){ return '<span class="chip" style="background:#c8643c">Story 4 · Sketch</span>'; }
+function d4RespawnBase(){ return [0,4]; }
 // test menu: walk the desert sketch
-setTimeout(()=>{ const b=[...document.querySelectorAll('button')].find(x=>x.textContent==='Test'); if(!b) return; const oc=b.onclick; b.onclick=e=>{ oc(e); setTimeout(()=>{ const o=document.querySelector('#sheet .opts'); if(o&&!o.querySelector('.d4b')){ const n=document.createElement('button'); n.className='d4b gold'; n.textContent='Desert sketch (walk it)'; n.onclick=()=>{ closeSheet(); startHunt('sketch4'); }; o.appendChild(n); } },50); }; },500);
+setTimeout(()=>{ const b=[...document.querySelectorAll('button')].find(x=>x.textContent==='Test'); if(!b) return; const oc=b.onclick; b.onclick=e=>{ oc(e); setTimeout(()=>{ const o=document.querySelector('#sheet .opts'); if(o&&!o.querySelector('.d4b')){ const n=document.createElement('button'); n.className='d4b gold'; n.textContent='Story 4: The Desert'; n.onclick=()=>{ closeSheet(); startHunt('sketch4'); }; o.appendChild(n); } },50); }; },500);
+
+/* =============== STORY 4: THE DESERT (story layer) =============== */
+// sounds that mean one thing each (see the Game Legend)
+SND.rescue=function(){ if(!this.ok()) return; const t=this.now(); [[784,0],[988,.09],[1175,.18],[1568,.3],[1976,.42]].forEach(([f,d])=>{ this.tone(f,t+d,.09,'triangle',.13,.005,.6,[this.sfx,this.send]); this.tone(f*1.5,t+d+.02,.05,'sine',.04,.005,.5,[this.sfx,this.send]); }); };
+SND.keep=function(){ if(!this.ok()) return; const t=this.now(); [[1568,0],[1319,.22],[1175,.44],[1568,.66],[2093,.9]].forEach(([f,d])=>{ this.tone(f,t+d,.05,'sine',.09,.003,1.4,[this.sfx,this.send]); this.tone(f*2,t+d,.02,'sine',.025,.003,.9,[this.sfx,this.send]); }); };
+SND.view=function(){ if(!this.ok()) return; const t=this.now(); [523,659,784,1046].forEach((f,i)=>this.tone(f,t+i*.12,.5,'sine',.06,.25,1.6,[this.sfx,this.send])); };
+// little people: Dusty (gift shop), Gus + Biscuit the mule (mesa), Stella (observatory)
+function d4Person(o){ const g=new THREE.Group(); const sk=toon(o.skin||'#e8b890'); mesh(new THREE.CylinderGeometry(.42,.52,1.25,10),toon(o.shirt),0,.95,0,g); mesh(new THREE.SphereGeometry(.42,12,10),sk,0,1.9,0,g); mesh(new THREE.CylinderGeometry(.12,.12,.7,6),toon(o.pants||'#5a4a3a'),-.18,.32,0,g); mesh(new THREE.CylinderGeometry(.12,.12,.7,6),toon(o.pants||'#5a4a3a'),.18,.32,0,g);
+  for(const sx of [-.32,.32]) mesh(new THREE.SphereGeometry(.06,6,5),toon('#2b2230'),sx*.4,1.95,.38,g);
+  if(o.hat==='cowboy'){ mesh(new THREE.CylinderGeometry(.75,.75,.06,14),toon(o.hatC),0,2.25,0,g); mesh(new THREE.CylinderGeometry(.3,.38,.42,12),toon(o.hatC),0,2.46,0,g); }
+  if(o.hat==='beanie') mesh(new THREE.SphereGeometry(.45,12,8,0,Math.PI*2,0,Math.PI/2),toon(o.hatC),0,2.02,0,g);
+  if(o.beard) mesh(new THREE.SphereGeometry(.3,10,8),toon(o.beard),0,1.68,.22,g);
+  if(o.glasses) mesh(new THREE.TorusGeometry(.1,.025,5,10),toon('#2b2230'),.14,1.95,.4,g), mesh(new THREE.TorusGeometry(.1,.025,5,10),toon('#2b2230'),-.14,1.95,.4,g);
+  g.scale.setScalar(.95); return g; }
+function d4Mule(){ const g=new THREE.Group(), c=toon('#8a7462'); mesh(new THREE.BoxGeometry(.9,.9,1.9),c,0,1.25,0,g); const h=mesh(new THREE.BoxGeometry(.55,.6,.9),c,0,1.85,1.15,g); h.rotation.x=.5; for(const sx of [-.18,.18]) mesh(new THREE.ConeGeometry(.1,.55,5),c,sx,2.35,.95,g); for(const [a,b] of [[-.3,.7],[.3,.7],[-.3,-.7],[.3,-.7]]) mesh(new THREE.CylinderGeometry(.11,.11,.85,5),toon('#5a4a3a'),a,.42,b,g); mesh(new THREE.BoxGeometry(1.1,.5,.7),toon('#c9a56f'),0,1.8,-.2,g); return g; }
+function d4Kit(){ const g=new THREE.Group(), c=toon('#f0cf98'); mesh(new THREE.SphereGeometry(.32,10,8),c,0,.32,0,g); mesh(new THREE.SphereGeometry(.24,10,8),c,0,.62,.18,g); for(const sx of [-.16,.16]){ const e=mesh(new THREE.ConeGeometry(.13,.42,6),c,sx,.95,.12,g); e.rotation.z=sx>0?-.35:.35; } for(const sx of [-.08,.08]) mesh(new THREE.SphereGeometry(.035,5,4),toon('#2b2230'),sx,.66,.4,g); return g; }
+// extra world pieces for the story: shop sign, NPCs, ladders you climb, baby zipline, dish field, crater, the goat path up to the telescope ledge, eyes on the canyon rim
+{ const _bd=buildDesert; buildDesert=function(){ const W=_bd(); const prev=REGID; setRegion('desert'); const sc=W.scene, P2=W.props, pl=W.plats, rk=W.rocks;
+  // gift shop sign on the east building
+  { const s=new THREE.Mesh(new THREE.BoxGeometry(3.4,.9,.15),new THREE.MeshStandardMaterial({color:col('#f2b2c0'),emissive:col('#f2b2c0'),emissiveIntensity:.15})); s.position.set(6.9,CH(7,-14)+4.9,-14); s.rotation.y=Math.PI/2; sc.add(s); const cv=document.createElement('canvas'); cv.width=256; cv.height=64; const cx=cv.getContext('2d'); cx.fillStyle='#f2b2c0'; cx.fillRect(0,0,256,64); cx.fillStyle='#5a2a3a'; cx.font='bold 40px sans-serif'; cx.textAlign='center'; cx.fillText('GIFTS',128,48); const t=new THREE.Mesh(new THREE.PlaneGeometry(3.2,.8),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(cv)})); t.position.set(6.8,CH(7,-14)+4.9,-14); t.rotation.y=-Math.PI/2; sc.add(t); }
+  const put=(g,x,z,ry,y)=>{ g.position.set(x,y??CH(x,z),z); g.rotation.y=ry; sc.add(g); return g; };
+  P2.dusty=put(d4Person({shirt:'#c96a4a',hat:'cowboy',hatC:'#8a6a4a',beard:'#e8e0d8',skin:'#d8a880'}),6.6,-15.2,-Math.PI/2); rk.push({x:6.6,z:-15.2,r:.6});
+  P2.gus=put(d4Person({shirt:'#6a8aa8',hat:'cowboy',hatC:'#5a4232',beard:'#9a8a7a',pants:'#3a4a6a'}),46,-39,Math.PI*1.2,13); P2.mule=put(d4Mule(),48.2,-38,Math.PI*1.4,13); rk.push({x:46,z:-39,r:.6},{x:48.2,z:-38,r:1.2});
+  P2.stella=put(d4Person({shirt:'#4a4a7a',hat:'beanie',hatC:'#c9304e',glasses:1,skin:'#c89070',pants:'#2b2a40'}),9,-199.5,-2.4,22); rk.push({x:9,z:-199.5,r:.6});
+  { const tg=new THREE.Group(); for(let i=0;i<3;i++){ const l=mesh(new THREE.CylinderGeometry(.04,.04,1.4,4),flat('#2b2230'),Math.sin(i*2.1)*.3,.65,Math.cos(i*2.1)*.3,tg); l.rotation.z=Math.sin(i*2.1)*.25; l.rotation.x=-Math.cos(i*2.1)*.25; } const tb=mesh(new THREE.CylinderGeometry(.1,.16,1.1,8),flat('#c9ced6'),0,1.45,0,tg); tb.rotation.x=-.9; put(tg,10.2,-198.6,0,22); }
+  // ladders you climb for real (they work like vines)
+  const ladder=(x,z,y0,y1,ux,uz,lx,lz)=>{ const pts=[]; const n=Math.ceil((y1-y0)/.6); for(let i=0;i<=n;i++) pts.push(new THREE.Vector3(x,y0+(y1-y0)*i/n,z)); return {x:x-ux*.4,z:z-uz*.4,ux,uz,top:y1+.05,lx,lz,path:pts,len:y1-y0,cliff:false,ropes:[]}; };
+  { const [tx,tz]=[12.5,-28]; P2.ladTower=ladder(tx-1.75,tz+.2,CH(tx-1.75,tz+.2)+.1,9.65,1,0,tx-.4,tz+.2); }
+  pl.push({x:37.1,z:-142.4,r:1.05,top:9.3}); P2.ladSign=ladder(37.5,-143.45,9.35,25.45,0,-1,37.5,-144.6);
+  // baby zipline in the junkyard: top of the car stack down to the yard
+  { const a=[33.4,10.4,-138], b=[47,3.2,-128]; const L=Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2]); const c=new THREE.Mesh(new THREE.CylinderGeometry(.04,.04,L,5),flat('#2b2230')); c.position.set((a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2); c.lookAt(b[0],b[1],b[2]); c.rotateX(Math.PI/2); sc.add(c); mesh(new THREE.CylinderGeometry(.1,.1,3.2,5),flat('#8a8f98'),b[0],CH(b[0],b[2])+1.6,b[2],sc); P2.zip0={a,b}; }
+  // radio dish field (side pearl west of the observatory)
+  P2.dishes=[]; for(const [x,z,s] of [[-22,-193,1.3],[-17,-201,1],[-24,-202,1.15],[-15,-194,.8]]){ const g=new THREE.Group(); mesh(new THREE.CylinderGeometry(.2,.3,2.4*s,8),flat('#b8bec8'),0,1.2*s,0,g); const d=mesh(new THREE.SphereGeometry(1.6*s,16,8,0,Math.PI*2,0,Math.PI*.32),new THREE.MeshToonMaterial({color:col('#eef0f4'),side:THREE.DoubleSide}),0,2.6*s+1.5*s,0,g); d.rotation.x=Math.PI+.6; mesh(new THREE.CylinderGeometry(.04,.04,1.3*s,4),flat('#8a8f98'),0,2.7*s,.5*s,g).rotation.x=.6; put(g,x,z,rand(0,6.3),22); rk.push({x,z,r:.5}); pl.push({x,z,r:1.1*s,top:22+2.6*s}); P2.dishes.push(g); }
+  // the meteor crater: a glowing rock at the bottom
+  { const m=mesh(new THREE.DodecahedronGeometry(1,0),new THREE.MeshStandardMaterial({color:col('#4a3a5a'),emissive:col('#7fd8ff'),emissiveIntensity:.5}),23,15.8,-223.5,sc); P2.meteor=m; rk.push({x:23,z:-223.5,r:1.1}); }
+  // goat path: rock steps spiraling up a rock column to the telescope ledge (top top)
+  { const cx=-6, cz=-203, r0=2.5, top=30.6; mesh(new THREE.CylinderGeometry(r0*.9,r0*1.15,top-21,9),flat('#a0522f'),cx,(top+21)/2-.2,cz,sc); rk.push({x:cx,z:cz,r:r0,top:top});
+    const steps=[]; for(let i=0;i<18;i++){ const a=1.2+i*.42, y=22.45+i*.47; const x=cx+Math.sin(a)*(r0+.75), z=cz+Math.cos(a)*(r0+.75); const st=mesh(new THREE.BoxGeometry(1.5,.4,1.2),flat(i%2?'#c27048':'#b0603c'),x,y-.2,z,sc); st.rotation.y=a; pl.push({x,z,r:.85,top:y}); steps.push([x,z,y]); }
+    mesh(new THREE.CylinderGeometry(r0*.95,r0*.95,.3,10),flat('#c27048'),cx,top-.12,cz,sc); P2.goat=steps; P2.ledge=[cx,cz,top];
+    const tg=new THREE.Group(); const tb=mesh(new THREE.CylinderGeometry(.22,.34,2.4,10),flat('#c9a56f'),0,1.6,0,tg); tb.rotation.x=-1; mesh(new THREE.CylinderGeometry(.08,.12,1.2,6),flat('#5a4232'),0,.6,0,tg); put(tg,cx+.6,cz-.6,Math.PI*.15,top); P2.scope=tg;
+    // a tiny zipline from the ledge down to the dish field
+    const a=[cx-.5,top+1,cz+1], b=[-19,23.6,-199]; const L=Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2]); const c=new THREE.Mesh(new THREE.CylinderGeometry(.04,.04,L,5),flat('#2b2230')); c.position.set((a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2); c.lookAt(b[0],b[1],b[2]); c.rotateX(Math.PI/2); sc.add(c); P2.zip2={a,b}; }
+  // eyes on the slot canyon rim
+  P2.eyes=[]; for(let i=0;i<6;i++){ const z=-66-i*8.5, x=lerp(40,35,Math.min(1,(z+60)/-26))+(i%2?4.2:-4.2); const g=new THREE.Group(); for(const sx of [-.28,.28]){ const e=glowSprite(TEX.teal,.55,.0); e.position.set(sx,0,0); g.add(e); } g.position.set(x,CH(x,z)+.9,z); sc.add(g); P2.eyes.push(g); }
+  // the trapped fennec kit under a fallen sign in the junkyard
+  { const k=d4Kit(); put(k,47.5,-137.5,2.6); P2.kit=k; const s=new THREE.Mesh(new THREE.BoxGeometry(3,1.2,.2),new THREE.MeshStandardMaterial({color:col('#5fd8ff'),emissive:col('#5fd8ff'),emissiveIntensity:.25})); s.position.set(47.5,CH(47.5,-137.5)+.75,-137.2); s.rotation.x=-1.1; s.rotation.z=.25; sc.add(s); P2.fallen=s; }
+  setRegion(prev); return W; }; }
+// desert says it plainly when you hit a steep spot
+{ const _f4=fmt; fmt=function(t){ if(typeof REGID!=='undefined'&&REGID==='desert'&&typeof t==='string') t=t.replace('Too steep to walk up.','Too steep to walk up. Maybe I can jump it.'); return _f4(t); }; const _s4=say; say=function(t,...a){ if(typeof REGID!=='undefined'&&REGID==='desert'&&typeof t==='string') t=t.replace('Too steep to walk up.','Too steep to walk up. Maybe I can jump it.'); return _s4(t,...a); }; }
+
+const D4ST=()=>{ const st=SST(); return st.d4||(st.d4={cp:0,reads:{},kit:0}); };
+const D4CP=[[0,4],[13,-31],[40,-50],[38,-122],[2,-200]];
+function d4Cam(cx,cz,cy,lx,lz,ly){ return s1ClearCam(cx,cz,cy,lx,lz,ly,1); }
+function d4Talk(who,lines,done,cam){ // lines: [speaker,text]; the camera sits over the fox's shoulder looking at whoever's talking
+  const [nx,nz,ny]=who; const y=(P.y!=null?P.y:CH(P.x,P.z)); const dx=nx-P.x, dz=nz-P.z, dl=Math.hypot(dx,dz)||1; const c=cam||d4Cam(P.x-dx/dl*2.6+(-dz/dl)*1.4,P.z-dz/dl*2.6+(dx/dl)*1.4,y+2.3,nx,nz,ny+1.6);
+  P.ang=Math.atan2(dx,dz); playScene(null,done,{title:'',shots:lines.map(([w,t,act])=>({cut:1,cam:{at:()=>c},look:{at:()=>[nx,nz,ny+1.5]},move:0,hold:Math.max(2.4,t.length*.05),who:w,text:t,start:act}))}); }
+function d4Arrive(id,title,c,l,lines,after){ if(D4.arr[id]) return; D4.arr[id]=1; P.state='idle'; SND.whoosh(); playScene(null,()=>{ after&&after(); },{title,shots:lines.map(([w,t],i)=>({cut:1,cam:{at:()=>c},look:{at:()=>l},drift:i?[0,0,0]:[.4,.2,-.4],move:0,hold:Math.max(2.6,t.length*.05),who:w||undefined,text:t}))}); }
+function d4Keep(it,title,text,line){ it.done=true; D4ST().reads[it.id]=1; save(); window.s1CloseFront=true; SND.keep(); s1Close(it.x,it.z,.7,text,title,()=>{ if(it.m) fadeOut(it); if(line) s1Say(line,2.6); }); }
+function d4Start(addI){ brute.root.visible=false; B.x=900; B.z=900; B.state='roam'; hunt.rain=false; hunt.night=false; hunt.d4=true; setSky(false,true); SND.setMood('explore');
+  const ds=D4ST(); D4={addI,step:'town',flood:null,neon:0,t0:hunt.t,arr:{},said:{},cp:D4CP[Math.min(ds.cp,1)]}; M={story:4,ch:1,step:'town',stepT:0,addI,objs:[],flies:[],lights:[],rocks:[],blocks:[],cp:[0,4],quip:{},areas:{}};
+  s1Kitties(Math.max(1,SST().kits||1)); P.x=0; P.z=6; P.y=null; team.forEach((k,i)=>{ k.x=P.x-1+i; k.z=P.z+1.5; }); const p=world.props; p.flood.f.visible=false; p.flood.fw.visible=false; p.nightBloom.forEach(f=>f.scale.setScalar(.3)); world.vines=[p.ladTower,p.ladSign];
+  p.kit.visible=true; p.fallen.rotation.x=-1.1; p.eyes.forEach(e=>e.children.forEach(c=>c.material.opacity=0));
+  const add=o=>{ addI(o); return inter[inter.length-1]; }, glow=(c,s)=>()=>{ const g=new THREE.Group(); const sp=glowSprite(c||TEX.warm,s||1.8,.6); sp.position.y=.8; g.add(sp); g.userData.glow=sp; return g; };
+  add({kind:'m-d4npc',id:'dusty',x:p.dusty.position.x+.9,z:p.dusty.position.z,r:2.2,act:'Talk to the old shopkeeper',build:()=>new THREE.Group()});
+  add({kind:'m-d4npc',id:'gus',x:46,z:-40,yy:13,r:2.4,act:'Talk to the prospector',build:()=>new THREE.Group()});
+  add({kind:'m-d4npc',id:'stella',x:9,z:-200.4,yy:22,r:2.4,act:'Talk to the stargazer',build:()=>new THREE.Group()});
+  add({kind:'m-d4zip',id:'zip0',x:p.zip0.a[0],z:p.zip0.a[2],yy:9.3,r:1.6,act:'Ride the little zipline',build:glow(TEX.teal,1.2)});
+  add({kind:'m-d4zip',id:'zip',x:p.signTop[0],z:p.signTop[1]-.8,yy:25.4,r:1.8,act:'Ride the zipline',build:glow(TEX.teal)});
+  add({kind:'m-d4zip',id:'zip2',x:p.ledge[0]-.4,z:p.ledge[1]+.9,yy:p.ledge[2],r:1.4,act:'Ride the tiny zipline',build:glow(TEX.teal,1)});
+  add({kind:'m-d4keep',id:'canteen',x:-15.5,z:-17.5,r:2,act:'Look at the canteen',build:()=>{ const g=new THREE.Group(); const c=mesh(new THREE.CylinderGeometry(.32,.32,.16,14),toon('#5a7a5a'),0,.45,0,g); c.rotation.x=Math.PI/2; mesh(new THREE.CylinderGeometry(.03,.03,.6,5),toon('#f2b2c0'),.12,.75,0,g).rotation.z=-.3; const s=glowSprite(TEX.warm,2,.6); s.position.y=.9; g.add(s); g.userData.glow=s; return g; }});
+  add({kind:'m-d4keep',id:'heart',x:33.4,z:-138,yy:7.6,r:1.6,act:'Look at the little neon heart',build:()=>{ const g=new THREE.Group(); const m=new THREE.MeshStandardMaterial({color:col('#ff5fa2'),emissive:col('#ff5fa2'),emissiveIntensity:.9}); for(const sx of [-.13,.13]) mesh(new THREE.SphereGeometry(.17,10,8),m,sx,.62,0,g); const c=mesh(new THREE.ConeGeometry(.24,.34,10),m,0,.4,0,g); c.rotation.z=Math.PI; const s=glowSprite(TEX.warm,1.6,.6); s.position.y=.6; g.add(s); g.userData.glow=s; return g; }});
+  add({kind:'m-d4cur',id:'dwell',x:p.dwell[0],z:p.dwell[1],yy:13,r:2,act:'Look inside the cliff dwelling',build:glow(TEX.teal)});
+  add({kind:'m-d4cur',id:'dish',x:-20,z:-197,yy:22,r:2.4,act:'Listen to the radio dishes',build:glow(TEX.teal,1.4)});
+  add({kind:'m-d4cur',id:'meteor',x:23,z:-221.6,yy:15,r:2.2,act:'Touch the glowing rock',build:()=>new THREE.Group()});
+  add({kind:'m-d4note',id:'bloom',x:42,z:-44,yy:13,r:2.6,act:'Look at the flowers',build:glow(TEX.warm,1.2)});
+  add({kind:'m-d4note',id:'joshua',x:-6,z:-4,r:2.2,act:'Look at the funny tree',build:glow(TEX.warm,1.2)});
+  add({kind:'m-d4rescue',id:'kit',x:47.5,z:-136.2,r:2.2,act:'Lift the fallen sign',build:()=>new THREE.Group()});
+  for(const [x,z] of [[-4,-30],[5,-18],[42,-128],[30,-140],[34,-131]]){ const m=addMob('scorp',x,z); m.s1=1; }
+  setTimeout(()=>d4Arrive('town','Chapter 1 · The Ghost Town',d4Cam(9,2,9,0,-22,5),[0,-24,4],[[null,'A whole town at the edge of the desert. Every window is dark.'],['You','Like somebody switched it off one night… and never came back to switch it on.']],()=>{ SND.setMood('explore'); callout('The ghost town. Someone’s still in the {p:gift shop}. Then climb the {p:water tower}.',5); }),900); }
+function d4Interact(it){ const p=world.props, ds=D4ST();
+  if(it.kind==='m-d4npc'&&it.id==='dusty'){ const n=p.dusty.position; d4Talk([n.x,n.z,n.y],[['Dusty','Well, I’ll be. A customer! Thirty years I’ve run this shop, and you’re the first one in… oh, a good long while.'],['Dusty','The lights? Went out all at once. Same night a fella came through in a shiny silver suit. Bought a canteen, asked about the stars, walked up toward the mesa.'],['You','A silver suit…?'],['Dusty','Here. Desert rose. For luck. You’ll want it up there.']],()=>{ if(!ds.reads.rose){ ds.reads.rose=1; SST().bag.push('Desert rose charm'); save(); SND.collect(); s1Card('jar','From Dusty’s gift shop','Desert rose charm',()=>{}); } }); return; }
+  if(it.kind==='m-d4npc'&&it.id==='gus'){ const n=p.gus.position; d4Talk([n.x,n.z,n.y],[['Gus','Whoa there, little one. This here’s Biscuit. Don’t mind her, she bites hats.'],['Gus','You headed down the slot canyon? Go quick. And don’t look up at the rim.'],['You','Why not?'],['Gus','Eyes. Up top. Been watching folks since the lights went out. Biscuit won’t go near it.']],()=>{ ds.reads.gus=1; save(); }); return; }
+  if(it.kind==='m-d4npc'&&it.id==='stella'){ const n=p.stella.position; if(D4.step!=='scope'&&D4.step!=='talk'){ d4Talk([n.x,n.z,n.y],[['Stella','Isn’t it beautiful up here? Go on, the telescope’s up on the ledge.']],()=>{}); return; }
+    d4Talk([n.x,n.z,n.y],[['Stella','Oh! A visitor. I’m Stella. I’ve been coming up here every night since I was a girl.'],['Stella','But the sky’s been going dim. Star by star. Like something is… eating the light.'],['Stella','The big telescope up on that rock ledge still works. Climb the stones around it. Point it at the moon. Tell me what you see.'],['You','Climbing. On it.']],()=>{ D4.step='scope'; callout('Climb the {s:rock steps} around the column up to the {p:telescope ledge}.',5); }); return; }
+  if(it.kind==='m-d4zip'){ D4.zip={t:0,id:it.id}; P.state='idle'; SND.whoosh(); s1Say(it.id==='zip'?'Wheeeeeee!':'Whee!',1.4); return; }
+  if(it.kind==='m-d4keep'){ if(it.id==='canteen') return d4Keep(it,'Keepsake','A dented canteen with a bendy straw stuck in it. A tag on the strap: “Drink your water. I mean it. —R”','Okay, okay. I’m drinking. Happy?');
+    if(it.id==='heart') return d4Keep(it,'Keepsake','A tiny neon heart, still glowing, wired to a battery. A tag: “I’ll always leave a light on for you. —R”','…Okay, that one’s going right by my bed.'); }
+  if(it.kind==='m-d4cur'){ it.done=true; ds.reads[it.id]=1; save(); if(it.m) fadeOut(it); SND.chime(); s1Say({dwell:'Somebody lived up here, a long time ago. Little handprints on the wall.',dish:'The dishes are humming… like they’re all listening to the same spot in the sky.',meteor:'It’s warm. And it hums. It fell from up there. Somewhere up there.'}[it.id],3); return; }
+  if(it.kind==='m-d4note'){ it.done=true; ds.reads[it.id]=1; save(); if(it.m) fadeOut(it); SND.chime(); callout({bloom:'✓ Field note: {i:Super bloom}. After a wet winter, the desert floor explodes in flowers for just a few weeks.',joshua:'✓ Field note: {i:Joshua tree}. Not really a tree. It’s a giant yucca, and it can live hundreds of years.'}[it.id],5); return; }
+  if(it.kind==='m-d4rescue'){ it.done=true; const [kx,kz]=[47.5,-137.5], y=CH(kx,kz); const c=d4Cam(kx+2.6,kz+3.4,y+2.2,kx,kz,y+.6);
+    playScene(null,()=>{ ds.kit=1; save(); SND.rescue(); s1Card('kitty','Rescued','Saffron the fennec kit',()=>{},'Saffron is safe. She’ll wait for you at camp.'); },{title:'',shots:[
+      {cut:1,cam:{at:()=>c},look:{at:()=>[kx,kz,y+.5]},move:0,hold:2.6,who:'You',text:'Someone’s under there… Hang on. I’ve got you.',start(){ P.x=kx-.4; P.z=kz+1.5; P.ang=Math.PI; }},
+      {cut:1,cam:{at:()=>c},look:{at:()=>[kx,kz,y+.5]},move:0,hold:2.6,text:'The fox pushes the sign up with her shoulder. A tiny fennec kit wriggles out, all ears.',act(t){ p.fallen.rotation.x=-1.1+Math.min(1,t/1.2)*1.2; p.kit.position.z=kz+Math.min(1,t/1.8)*1; }},
+      {cut:1,cam:{at:()=>c},look:{at:()=>[P.x,P.z,y+1]},move:0,hold:2.8,who:'You',text:'Hi, tiny. Look at those ears! You’re okay now. I’ll take you somewhere safe.',start(){ p.kit.visible=false; }}]}); return; } }
+function d4Tick(dt,T){ if(!D4) return; const p=world.props, ds=D4ST(); d4TickBase(dt,T);
+  const y=(P.y!=null?P.y:CH(P.x,P.z));
+  // NPCs glance at you
+  for(const [n,id] of [[p.dusty,'dusty'],[p.gus,'gus'],[p.stella,'stella']]){ const d=Math.hypot(P.x-n.position.x,P.z-n.position.z); if(d<7) n.rotation.y=Math.atan2(P.x-n.position.x,P.z-n.position.z); }
+  p.mule.position.y=13+Math.abs(Math.sin(T*1.3))*.03;
+  // chapter beats
+  if(D4.step==='town'&&y>9&&Math.hypot(P.x-12.5,P.z+28)<2.5){ D4.step='bridge'; ds.cp=Math.max(ds.cp,1); save(); D4.cp=D4CP[1]; SND.view(); startVista({x:20,z:-38,title:'The Gulch',text:'A rope bridge over the drop, and Red Mesa glowing on the other side.',say:'Look at that bridge.'},true,'Desert viewpoint'); }
+  if(D4.step==='bridge'){ const bi=(world.plats||[]).find(q=>q.bridge!=null&&Math.hypot(P.x-q.x,P.z-q.z)<q.r&&Math.abs(y-q.top)<.5); if(bi&&bi.bridge>=13&&!D4.said.gap){ D4.said.gap=1; s1Say('Uh oh. The end of the bridge is broken… I’ll have to jump it!',2.8); } }
+  const z=zoneAt(P.x,P.z);
+  if(z&&z.id==='mesa'&&y>12&&!D4.arr.mesa){ D4.step='mesa'; ds.cp=Math.max(ds.cp,2); save(); D4.cp=D4CP[2]; d4Arrive('mesa','Chapter 2 · Red Mesa',d4Cam(31,-41,19,30,-88,2),[30,-80,4],[[null,'From the top of the mesa you can see the whole canyon winding away below, red and gold.'],['You','Flowers? Out here? Okay… the desert is a little bit pretty.']],()=>callout('Somebody’s camped on the mesa. The way down into the {p:slot canyon} is a ladder on the north edge.',5)); }
+  // the ladder down: you climb it, and the camera swings around to watch
+  if(!D4.desc&&!D4.zip&&D4.step!=='slot'&&y>12&&Math.hypot(P.x-p.ladderTop[0],P.z-p.ladderTop[1])<1.3){ D4.desc={t:0}; P.state='idle'; camYawT=Math.PI; s1Say('Down we go. Don’t look down. Don’t look down…',2.4); }
+  if(D4.desc){ D4.desc.t+=dt; const k=Math.min(1,D4.desc.t/3.2); P.x=40; P.z=-58.9; P.y=lerp(13,-5.9,k); P.vy=0; P.air=true; P.ang=0; if(k>=1){ D4.desc=null; P.x=p.ladderBot[0]; P.z=p.ladderBot[1]; P.y=null; P.air=false; camYawT=0; D4.step='slot'; d4Arrive('slot','Chapter 3 · The Slot Canyon',d4Cam(40.6,-63,-3.4,38.5,-74,-2),[38.5,-74,-2],[[null,'The canyon walls go up and up. A thin ribbon of sky. Light falls in stripes.'],['You','It’s so quiet down here… too quiet.']],()=>{ d4FloodArmLate(); }); } }
+  // eyes on the rim, watching (they blink, they shift, they vanish when you look straight up)
+  if(D4.step==='slot'||D4.flood){ p.eyes.forEach((e,i)=>{ const d=Math.abs(P.z-e.position.z); const on=d<16&&P.z<-60&&P.z>-120; const bl=Math.sin(T*2.3+i*1.7)>-.92; e.children.forEach(c=>{ c.material.opacity=lerp(c.material.opacity,on&&bl?.95:0,Math.min(1,dt*3)); }); }); if(P.z<-70&&!D4.said.eyes){ D4.said.eyes=1; SND.warn(); s1Say('…Is something up there? On the rim? I swear I saw eyes.',3); } }
+  if(D4.step==='slot'&&P.z<-118&&y>0){ D4.step='junk'; ds.cp=Math.max(ds.cp,3); save(); D4.cp=D4CP[3]; p.eyes.forEach(e=>e.children.forEach(c=>c.material.opacity=0)); setTimeout(()=>d4Arrive('junk','The Neon Junkyard',d4Cam(46,-116,12,36,-138,5),[36,-138,5],[[null,'Old cars stacked like toy blocks. Signs that haven’t lit up in years.'],['You','Someone still keeps one light on out here…']],()=>callout('Climb the car stack. Then the {p:sign tower}, and ride the zipline north. (Did you hear something under that fallen sign?)',6)),1200); }
+  if(D4.step==='junk'&&!D4.said.kit&&Math.hypot(P.x-47.5,P.z+137.5)<9){ D4.said.kit=1; SND.meow&&SND.meow(); s1Say('…Did that sign just squeak?',2.2); }
+  // ziplines (little, tiny, and the big one)
+  if(D4.zip){ const Z=D4.zip.id==='zip0'?p.zip0:D4.zip.id==='zip2'?p.zip2:p.zip, dur=D4.zip.id==='zip'?4.2:D4.zip.id==='zip0'?1.8:2; D4.zip.t+=dt/dur; const t=Math.min(1,D4.zip.t); P.x=lerp(Z.a[0],Z.b[0],t); P.z=lerp(Z.a[2],Z.b[2],t); P.y=lerp(Z.a[1],Z.b[1],t)-1.1-Math.sin(t*Math.PI)*.5; P.vy=0; P.air=true; P.ang=Math.atan2(Z.b[0]-Z.a[0],Z.b[2]-Z.a[2]);
+    if(t>=1){ const id=D4.zip.id; D4.zip=null; P.y=null; P.air=true; if(id==='zip0'&&!D4.said.z0){ D4.said.z0=1; s1Say('Ha! Okay, that was fun. I bet there’s a bigger one.',2.6); }
+      if(id==='zip'){ P.y=22.4; D4.step='talk'; ds.cp=4; save(); D4.cp=D4CP[4]; setSky(true,true); hunt.night=true; p.nightBloom.forEach(f=>f.scale.setScalar(.6)); SND.setMood('hush'); setTimeout(()=>SND.setMood('explore'),100);
+        d4Arrive('obs','Chapter 4 · The Observatory',d4Cam(14,-194,30,2,-212,24),[2,-212,25],[[null,'Night comes fast in the desert. The observatory sits on the highest mesa, under more stars than she’s ever seen.'],['You','There’s someone up here. With a little telescope.']],()=>callout('Talk to the {p:stargazer}.',4)); } } }
+  // the telescope: the moon, and a tiny light on it
+  if(D4.step==='scope'&&y>30&&Math.hypot(P.x-p.ledge[0],P.z-p.ledge[1])<2.6&&!D4.moon){ D4.moon=1; d4Moon(); }
+  if(D4.boss) d4BossTick(dt,T);
+  if(D4.step==='scope'&&!D4.said.goat&&Math.hypot(P.x+6,P.z+203)<6){ D4.said.goat=1; s1Say('Looks too steep… oh wait. Those rocks go around like stairs.',2.8); } }
+function d4FloodArmLate(){ setTimeout(()=>{ if(D4&&D4.step==='slot') d4FloodArm(); },3200); }
+function d4Moon(){ const p=world.props, [cx,cz,top]=p.ledge; const mp=new THREE.Vector3(-120,90,-260); P.state='idle'; SND.view();
+  playScene(null,()=>{ SND.setMood('fight'); d4BossStart(); },{title:'',shots:[
+    {cut:1,cam:{at:()=>[cx+1.8,cz+2.2,top+2]},look:{at:()=>[cx,cz,top+1.4]},move:0,hold:2.6,who:'You',text:'Okay, telescope. Show me the moon.',start(){ P.x=cx+.2; P.z=cz+.4; P.ang=Math.PI*1.1; }},
+    {cut:1,cam:{at:()=>[cx,cz,top+2.2]},look:{at:()=>[mp.x,mp.z,mp.y]},move:0,hold:3.6,text:'The moon, huge and silver. And there, on the dark edge… one tiny light. Blinking. Blink. Blink-blink.'},
+    {cut:1,cam:{at:()=>[cx+1.8,cz+2.2,top+2]},look:{at:()=>[cx,cz,top+1.4]},move:0,hold:3,who:'You',text:'That’s… a light. Up there. Like somebody left a light on.'},
+    {cut:1,cam:{at:()=>d4Cam(cx+6,cz+8,top+5,23,-223,16)},look:{at:()=>[23,-223,16]},move:0,hold:3,text:'Down in the crater, the glowing rock cracks open. Something huge and shining climbs out.',start(){ SND.rumble(); shake=.6; }}]}); }
+// Stingshade: a giant glowing scorpion. Red ring = get out (roll or jump)
+function d4BossStart(){ const p=world.props; D4.step='boss'; const m=addMob('scorp',23,-219); m.s1=1; m.hp=m.maxhp=m.hp*9; m.o.g.scale.multiplyScalar(2.4); m.state='chase'; m.boss=1; m.o.g.traverse(o=>{ if(o.isMesh&&o.material&&o.material.emissive!==undefined){ o.material=o.material.clone(); o.material.emissive=col('#3fd8c0'); o.material.emissiveIntensity=.35; } }); D4.boss={m,t:4,ring:null};
+  const r=new THREE.Mesh(new THREE.RingGeometry(1.7,2.2,32),new THREE.MeshBasicMaterial({color:col('#e0485e'),transparent:true,opacity:0,depthWrite:false,side:THREE.DoubleSide})); r.rotation.x=-Math.PI/2; world.scene.add(r); D4.boss.rm=r;
+  callout('{m:Stingshade}! When you see a {m:red ring} under you, {s:roll} out of it!',5); s1Say('Okay. Big glowing scorpion. Totally fine.',2.4); }
+function d4BossTick(dt,T){ const b=D4.boss, m=b.m; if(!m) return;
+  if(m.hp<=0||m.state==='gone'){ D4.boss=null; b.rm.visible=false; d4Ending(); return; }
+  b.t-=dt; if(!b.ring&&b.t<=0&&Math.hypot(P.x-m.x,P.z-m.z)<14){ b.ring={x:P.x,z:P.z,t:0}; SND.warn(); }
+  if(b.ring){ const R=b.ring; R.t+=dt; b.rm.position.set(R.x,(P.y!=null?P.y:CH(R.x,R.z))+.06,R.z); b.rm.material.opacity=.35+.35*Math.sin(R.t*18); b.rm.scale.setScalar(1+R.t*.3);
+    if(R.t>=1.1){ shake=.35; SND.crash(); for(let i=0;i<8;i++) puff(R.x,CH(R.x,R.z)+.4,R.z,TEX.teal,.6,rand(-3,3),rand(2,5),rand(-3,3),.6,-6); if(Math.hypot(P.x-R.x,P.z-R.z)<2.3&&!(P.y!=null&&P.y>CH(P.x,P.z)+1.2)) hurtP(14,R.x,R.z); b.ring=null; b.rm.material.opacity=0; b.t=rand(3.2,5); } } }
+function d4Ending(){ const p=world.props, ds=D4ST(); for(const m of mobs){ m.state='gone'; m.o.g.visible=false; m.tg.visible=false; } SND.fanfare(); setSky(true,true); p.nightBloom.forEach(f=>f.scale.setScalar(1.2));
+  const n=p.stella.position, c=d4Cam(n.x+3,n.z+4,n.y+2.4,n.x-2,n.z-3,n.y+1);
+  setTimeout(()=>playScene(null,()=>{ ds.done=1; ds.reads.bloom2=1; save(); SND.keep(); s1Card('note','Keepsake','A pressed desert flower',()=>{ endHunt('captured'); },'A queen-of-the-night bloom, pressed flat in an envelope. The note inside: “Everything on this earth was put here for you. —R”'); },{title:'The Stars Come Back',shots:[
+    {cut:1,cam:{at:()=>c},look:{at:()=>[n.x-2,n.z-3,n.y+3]},drift:[0,.3,0],move:0,hold:3.4,text:'Stingshade curls up and goes still, its glow fading to a soft shimmer. One by one, the stars come back.',start(){ P.x=n.x-1.4; P.z=n.z-1.6; P.y=null; }},
+    {cut:1,cam:{at:()=>c},look:{at:()=>[n.x,n.z,n.y+1.5]},move:0,hold:3,who:'Stella',text:'Would you look at that. I’ve never seen it so bright.'},
+    {cut:1,cam:{at:()=>c},look:{at:()=>[n.x,n.z,n.y+1.5]},move:0,hold:3.4,who:'Stella',text:'Oh. Someone left this at my door, a long time ago. A man in a silver suit. He said, “a little fox will come for it.”'},
+    {cut:1,cam:{at:()=>c},look:{at:()=>[P.x,P.z,(P.y!=null?P.y:CH(P.x,P.z))+1]},move:0,hold:2.6,who:'You',text:'For… me?'}]}),1600); }
+function d4Target(){ const p=world.props, s=D4&&D4.step; if(s==='town') return {x:p.ladTower.x,z:p.ladTower.z}; if(s==='bridge') return {x:30,z:-41}; if(s==='mesa') return {x:p.ladderTop[0],z:p.ladderTop[1]}; if(s==='slot') return {x:38,z:-121}; if(s==='junk') return (P.y>20)?{x:p.signTop[0],z:p.signTop[1]-.8}:(P.y>8.5)?{x:37.1,z:-142.4}:{x:30,z:-128}; if(s==='talk') return {x:9,z:-200.4}; if(s==='scope') return {x:p.goat[0][0],z:p.goat[0][1]}; if(s==='boss') return {x:23,z:-221}; return {x:p.obs[0],z:p.obs[1]}; }
+function d4Objective(){ const s=D4&&D4.step; return {town:'Visit the {p:gift shop}, then climb the {p:water tower} ladder',bridge:'Cross the rope bridge east to {p:Red Mesa}',mesa:'Find the ladder down on the north edge of the mesa',slot:'Run north through the {p:slot canyon}',junk:'Climb the cars and the {p:sign tower}. Ride the zipline north',talk:'Talk to the {p:stargazer}',scope:'Climb the rock steps to the {p:telescope ledge}',boss:'Calm {m:Stingshade}'}[s]||'Explore'; }
+function d4Meta(){ return '<span class="chip" style="background:#c8643c">Story 4 · Desert</span>'; }
+function d4Respawn(){ return (D4&&D4.cp)||[0,4]; }
+window.__d4=()=>({D4,world,P,mobs,team});
 
 function startHunt(variant){
   const V0=variant, MIS=variant==='tower'?'tower':variant==='story1'?'story1':variant==='story2'?'story2':variant==='sketch4'?'sketch4':null, ST4=variant==='s1nest', ST2=variant==='s2falls';
@@ -2950,22 +3101,22 @@ function endHunt0(result){
   if(hunt.done) return; hunt.done=true;
   const v=hunt.variant, BK=v==='wyrm'?'wyrm':'brute', r0=rank(BK);
   const h=S.hunts[v]||(S.hunts[v]={clears:0,captures:0,best:0});
-  const gained=hunt.story2?[]:hunt.gained.slice(); if(v==='angry'&&result!=='failed') gained.push('horn','core'); if(hunt.twist&&hunt.twist.id==='fullmoon'&&result!=='failed') gained.push('core');
-  if(result==='captured'){ h.captures++; const ex=hunt.story2?[]:BK==='wyrm'?['scale','scale',Math.random()<.5?'fang':'sungem']:['thorn','hide',Math.random()<.5?'horn':'core']; gained.push(...ex); if(false){ hunt.finds.push('A baby Tumblebrute followed you home!'); } }
+  const gained=(hunt.story2||hunt.d4)?[]:hunt.gained.slice(); if(v==='angry'&&result!=='failed') gained.push('horn','core'); if(hunt.twist&&hunt.twist.id==='fullmoon'&&result!=='failed') gained.push('core');
+  if(result==='captured'){ h.captures++; const ex=(hunt.story2||hunt.d4)?[]:BK==='wyrm'?['scale','scale',Math.random()<.5?'fang':'sungem']:['thorn','hide',Math.random()<.5?'horn':'core']; gained.push(...ex); if(false){ hunt.finds.push('A baby Tumblebrute followed you home!'); } }
   if(result==='hunted') h.clears++; if(result!=='failed') S.winDay=dayKey();
   if(result!=='failed'){ logFox({k:'hunt',id:BK,faints:P.faints,v}); bump('hunt'); if(result==='captured') bump('capture'); if(P.faints===0) bump('norescue'); if(hunt.hornsBroke) bump('horns'); }
   if(result!=='failed'){ h.best=h.best?Math.min(h.best,Math.round(hunt.t)):Math.round(hunt.t); }
   for(const g of gained) S.mats[g]=(S.mats[g]||0)+1;
   save();
   const counts={}; for(const g of gained) counts[g]=(counts[g]||0)+1;
-  const nm=v==='angry'?'Angry Tumblebrute':BK==='wyrm'?'Dune Wyrm':'Tumblebrute'; const title=hunt.story2&&result!=='failed'?'The Bogmaw is calm':hunt.story4&&result!=='failed'?'The Tumblebrute is calm':result==='captured'?nm+' captured!':result==='hunted'?nm+' hunted!':'The kitties carried you home';
-  const r1=rank(BK), PID=BK==='wyrm'?'babyWyrm':'babyBrute'; if(v!=='angry'&&!hunt.story2&&r1>=3&&!S.pets.includes(PID)){ S.pets.push(PID); S.flags.newPet=PID; save(); hunt.finds.push('A baby '+nm+' is waiting for you in the Pet Lounge!'); }
+  const nm=v==='angry'?'Angry Tumblebrute':BK==='wyrm'?'Dune Wyrm':'Tumblebrute'; const title=hunt.d4&&result!=='failed'?'The stars came back':hunt.story2&&result!=='failed'?'The Bogmaw is calm':hunt.story4&&result!=='failed'?'The Tumblebrute is calm':result==='captured'?nm+' captured!':result==='hunted'?nm+' hunted!':'The kitties carried you home';
+  const r1=rank(BK), PID=BK==='wyrm'?'babyWyrm':'babyBrute'; if(v!=='angry'&&!hunt.story2&&!hunt.d4&&r1>=3&&!S.pets.includes(PID)){ S.pets.push(PID); S.flags.newPet=PID; save(); hunt.finds.push('A baby '+nm+' is waiting for you in the Pet Lounge!'); }
   let rankHTML=''; if(r1>r0&&!hunt.story2){ const unl=(BK==='wyrm'?['','Dune Wyrm Field Guide page added to your {p:reading nook}','Weak spots added to the Field Guide','Baby Dune Wyrm moved into your {p:Pet Lounge}']:['','Field Guide page added to your {p:reading nook}','Weak spots added to the Field Guide · {i:Lilac bow} unlocked · {m:The Mojave} is open! Ask Juniper.','Baby Tumblebrute moved into your {p:Pet Lounge} · {m:Angry Tumblebrute} + {i:Gold bow} unlocked'])[r1]; rankHTML='<div class="rankup"><b>Mastery up! '+stars(r1)+' '+RANKS[r1]+'</b><span>'+fmt(unl)+'</span></div>'; } else if(v!=='angry'&&r1<3&&result!=='failed'&&!hunt.story2){ const left=RANK_AT[r1]-wins(BK); rankHTML='<p style="margin:0;font:800 13px/1.4 var(--ui);color:#5b4a62">'+nm+': '+wins(BK)+' of 5 wins · '+left+' more for '+RANKS[r1+1]+(BK==='brute'&&r1<2?' (opens the Mojave)':'')+'</p>'; }
   hunt.pend=(v!=='angry'&&result!=='failed'&&!hunt.story4&&!hunt.story2)?nextSceneFor(BK):null;
   if(hunt.pend) rankHTML+='<div class="rankup" style="background:#2b2752;color:#fff6e9"><b>New story scene · '+SCENES[hunt.pend].n+' of 4</b><span>'+esc(SCENES[hunt.pend].title)+'</span></div>';
   const mm=Math.floor(hunt.t/60), ss=Math.floor(hunt.t%60);
   $('resCard').innerHTML='<p class="eyebrow">'+(result==='failed'?'Hunt failed':'Hunt complete')+' · '+mm+'m '+String(ss).padStart(2,'0')+'s</p><h2>'+title+'</h2>'+rankHTML+
-    (Object.keys(counts).length?'<div class="loot">'+Object.entries(counts).map(([k,n])=>'<span class="'+(RARE[k]?'rare':'')+'">'+MATS[k]+' ×'+n+'</span>').join('')+'</div>':'<p style="margin:0;font:700 18px/1.2 var(--hand)">'+(hunt.story2?'You calmed it without hurting it. Your bag is full of swamp finds.':'Nothing carved this time. Bring better gear and more coffee.')+'</p>')+
+    (Object.keys(counts).length?'<div class="loot">'+Object.entries(counts).map(([k,n])=>'<span class="'+(RARE[k]?'rare':'')+'">'+MATS[k]+' ×'+n+'</span>').join('')+'</div>':'<p style="margin:0;font:700 18px/1.2 var(--hand)">'+(hunt.d4?'Stingshade is sleeping. The desert sky is full of stars again.':hunt.story2?'You calmed it without hurting it. Your bag is full of swamp finds.':'Nothing carved this time. Bring better gear and more coffee.')+'</p>')+
     (hunt.finds.length?'<p class="eyebrow" style="margin-top:4px">Found on this hunt</p><div class="loot">'+hunt.finds.map(f=>'<span class="rare">'+esc(f)+'</span>').join('')+'</div>':'')+
     (hunt.story2?s2FoundHTML():BK==='wyrm'?'<p class="eyebrow" style="margin-top:4px">Still out there in the Mojave</p><p style="margin:0;font:700 18px/1.25 var(--hand);color:#5b4a62">'+(mSecretsLeft()?mSecretsLeft()+' of '+MSECRETS.length+' desert secrets still hidden.':'Every desert secret found. Nice.')+'</p>':'<p class="eyebrow" style="margin-top:4px">Still out there in the canyon</p><p style="margin:0;font:700 18px/1.25 var(--hand);color:#5b4a62">'+(secretsLeft()?secretsLeft()+' of '+secretsTotal+' secrets still hidden. Check your Field Notes for hints.':'Every canyon secret found. Nice.')+'</p>')+
     (result!=='failed'&&!hunt.hornsBroke&&!hunt.story2?'<p style="margin:0;font:700 17px/1.25 var(--hand);color:#5b4a62">'+(BK==='wyrm'?'Tip: break its fangs for a rare Wyrm Fang.':'Tip: break its horns for a rare Moon-Bramble Horn.')+'</p>':'')+
