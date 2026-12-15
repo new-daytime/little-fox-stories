@@ -1722,6 +1722,37 @@ function missionTick(dt,T){ if(hunt.mission==='story1') return s1Tick(dt,T); if(
 function mProg(k){ if(!mProgEl){ mProgEl=document.createElement('div'); mProgEl.style.cssText='position:fixed;left:50%;bottom:calc(120px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);width:180px;height:12px;border-radius:999px;background:rgba(20,15,30,.55);overflow:hidden;z-index:30;pointer-events:none'; mProgEl.innerHTML='<div style="height:100%;width:0;background:#f2c14e;border-radius:999px"></div>'; document.body.appendChild(mProgEl); } mProgEl.style.display=k==null?'none':''; if(k!=null) mProgEl.firstElementChild.style.width=Math.min(100,k*100)+'%'; }
 function startMission(id){ if(id==='tower') startHunt('tower'); }
 
+/* =============== SHARED FIXES (Dec 15): camera swipe, buttons by the menu, see-through blockers =============== */
+// 1) Swipe on the right half of the screen (or drag with the mouse, or Q / E keys) to turn the camera around the fox.
+(function(){ let dr=null; const K=.0085;
+  const turn=d=>{ if(window.lowCam){ const lc=window.lowCam; if(lc.yaw==null) lc.yaw=P.ang+Math.PI; lc.yaw-=d; lc.hold=performance.now()+2600; } else { camYawT-=d; window.__userYaw=1; } };
+  addEventListener('pointerdown',e=>{ if(typeof mode==='undefined'||mode!=='hunt'||scene||!$('sheet').hidden) return; if(e.target&&e.target.closest&&e.target.closest('button')) return; if(e.pointerType!=='mouse'&&e.clientX<innerWidth*.55) return; dr={id:e.pointerId,x:e.clientX,y:e.clientY,moved:false}; },true);
+  addEventListener('pointermove',e=>{ if(!dr||e.pointerId!==dr.id) return; const dx=e.clientX-dr.x; if(!dr.moved&&Math.abs(dx)>14) dr.moved=true; if(dr.moved){ turn(dx*K); dr.x=e.clientX; } },true);
+  const up=e=>{ if(dr&&e.pointerId===dr.id) dr=null; }; addEventListener('pointerup',up,true); addEventListener('pointercancel',up,true);
+  const keys={}; addEventListener('keydown',e=>{ if(e.key==='q'||e.key==='Q') keys.q=1; if(e.key==='e'||e.key==='E') keys.e=1; }); addEventListener('keyup',e=>{ if(e.key==='q'||e.key==='Q') keys.q=0; if(e.key==='e'||e.key==='E') keys.e=0; });
+  let last=performance.now(); (function loop(){ requestAnimationFrame(loop); const now=performance.now(), dt=Math.min(.05,(now-last)/1000); last=now; try{ if(mode==='hunt'&&!scene){ if(keys.q) turn(-2.2*dt); if(keys.e) turn(2.2*dt); } }catch(e){} })();
+  window.__turnCam=turn; })();
+// 2) View High/Low and Pause sit right next to the menu button at the top, never down by the action buttons.
+setInterval(()=>{ try{ const v=[...document.querySelectorAll('button')].find(b=>/^View: /.test(b.textContent)); const pz=document.getElementById('s1pause'); const mb=document.getElementById('menuBtn'), sb=document.getElementById('soundBtn');
+  let r=mb&&mb.getBoundingClientRect(); const row=r&&r.width>0; if(!row) r=sb&&sb.getBoundingClientRect(); if(!r||!r.height) return;
+  if(row){ const rgt=innerWidth-r.left+8; if(pz){ pz.style.top=(r.top+(r.height-44)/2)+'px'; pz.style.right=rgt+'px'; pz.style.bottom='auto'; } if(v){ v.style.bottom='auto'; v.style.top=(r.top+(r.height-30)/2)+'px'; v.style.right=(rgt+(pz&&pz.style.display!=='none'?52:0))+'px'; } }
+  else { const rgt=Math.max(8,innerWidth-r.right); if(v){ v.style.bottom='auto'; v.style.top=(r.bottom+8)+'px'; v.style.right=rgt+'px'; } if(pz){ const vw=v?v.getBoundingClientRect().width:0; pz.style.top=(r.bottom+8+(30-44)/2)+'px'; pz.style.right=(rgt+vw+8)+'px'; pz.style.bottom='auto'; } } }catch(e){} },400);
+// 3) Anything big between the camera and the fox (tree trunks, walls, decks) turns see-through. Maps opt in with world.fade = [meshes].
+(function(){ const rc=new THREE.Raycaster(), to=new THREE.Vector3(), dir=new THREE.Vector3(); const faded=new Map(); let fr=0;
+  const mat=m=>{ if(!m.userData.fm){ m.material=m.material.clone(); m.material.transparent=true; m.userData.fm=m.material; m.userData.o0=m.material.opacity; } return m.userData.fm; };
+  (function loop(){ requestAnimationFrame(loop); try{ if(typeof mode==='undefined'||!world||!world.fade||!world.fade.length) return; fr++; const hits=new Set();
+    if(mode==='hunt'){ const py=(P.y!=null?P.y:groundH(P.x,P.z)); for(const yy of [.6,1.6]){ to.set(P.x,py+yy,P.z); dir.subVectors(to,camera.position); const L=dir.length(); dir.normalize(); rc.set(camera.position,dir); rc.far=L-.4; for(const h of rc.intersectObjects(world.fade,false)) hits.add(h.object); } }
+    for(const m of hits) if(!faded.has(m)) faded.set(m,1);
+    for(const [m] of faded){ const M=mat(m), tgt=hits.has(m)?.18:m.userData.o0; M.opacity+= (tgt-M.opacity)*.25; M.depthWrite=M.opacity>.9; if(!hits.has(m)&&Math.abs(M.opacity-tgt)<.02){ M.opacity=tgt; M.depthWrite=true; faded.delete(m); } } }catch(e){} })(); })();
+// shared terrain helper: carved walkable ground with LOW banks around it (no tall walls), far mountains only well away from the paths.
+// shapes: ['c',x,z,r,h,edge,raise?] ['cap',ax,az,bx,bz,r,h,edge,raise?] ['r',ax,az,bx,bz,r,h0,h1,edge,raise?]
+function fxShape(s,x,z){ let d,r,hh,e,R; if(s[0]==='c'){ d=Math.hypot(x-s[1],z-s[2]); r=s[3]; hh=s[4]; e=s[5]; R=s[6]; } else if(s[0]==='r'){ const dx=s[3]-s[1], dz=s[4]-s[2], L=dx*dx+dz*dz; const t=Math.max(0,Math.min(1,((x-s[1])*dx+(z-s[2])*dz)/L)); d=d4Seg(x,z,s[1],s[2],s[3],s[4]); r=s[5]; hh=lerp(s[6],s[7],t); e=s[8]; R=s[9]; } else { d=d4Seg(x,z,s[1],s[2],s[3],s[4]); r=s[5]; hh=s[6]; e=s[7]; R=s[8]; } return [d-r,hh,e,R]; }
+const fxSS=k=>{ k=Math.min(1,Math.max(0,k)); return k*k*(3-2*k); };
+function fxCarve(shapes,x,z,base){ let dd=1e9; const res=shapes.map(s=>fxShape(s,x,z)); for(const q of res) if(!q[3]&&q[0]<dd) dd=q[0];
+  let h=base(x,z,dd); for(const [d,hh,e,R] of res){ if(R) continue; const v=hh+(h-hh)*fxSS(d/e); if(v<h) h=v; }
+  for(const [d,hh,e,R] of res){ if(!R) continue; if(d<e) h=hh+(h-hh)*fxSS(d/e); } return h; }
+function fxDist(shapes,x,z){ let dd=1e9; for(const s of shapes){ const q=fxShape(s,x,z); if(q[0]<dd) dd=q[0]; } return dd; }
+
 /* =============== CAMPAIGN 1.0 · STORY 1: THE LONG NIGHT (v2: one-way route) =============== */
 // Hidden test build (story.html). Her live game (canyon.html) never loads this.
 // Route: trail -> arches (winch) -> creek -> pond -> grotto -> ledge -> carved-sun gate -> nest. Things close behind her.
@@ -3039,7 +3070,7 @@ window.__d4=()=>({D4,world,P,mobs,team});
 // close-ups: hide the fox so she never blocks what you're looking at
 { const _sc=s1Close; s1Close=function(x,z,yOff,text,who,cb,dist){ try{ fox.root.visible=false; }catch(e){} return _sc(x,z,yOff,text,who,()=>{ try{ fox.root.visible=true; }catch(e){} cb&&cb(); },dist); }; }
 // View High/Low button lives up with the menu buttons, away from the action buttons
-setInterval(()=>{ try{ const v=[...document.querySelectorAll('button')].find(b=>/^View: /.test(b.textContent)); const sb=document.getElementById('soundBtn'); if(!v||!sb) return; const r=sb.getBoundingClientRect(); if(r.height){ v.style.bottom='auto'; v.style.top=(r.bottom+8)+'px'; v.style.right=Math.max(8,innerWidth-r.right)+'px'; } }catch(e){} },700);
+// (View/Pause buttons now placed by storyfx.js)
 // spiral steps: the camera swings around with you
 function camAround(cx,cz,on){ if(!on){ if(window.__camAround){ window.__camAround=0; camYawT=0; } return; } window.__camAround=1; const a=Math.atan2(P.x-cx,P.z-cz); let d=a-camYawS; d=((d+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI; camYawT=camYawS+d; }
 const D4KEEPS=['canteen','heart','flower'], D4CURS=['dwell','jukebox','dish'], D4NOTES=['joshua','bloom','meteor'];
@@ -3177,329 +3208,445 @@ function d4Target(){ const p=world.props, s=D4&&D4.step; if(s==='town') return {
 function d4Objective(){ const s=D4&&D4.step; if(s==='junk') return D4.taran!=='calm'?'Climb the {p:billboard}, zipline into the {p:sand flats} and calm what’s there':'Climb the cars and the {p:sign tower}. Ride the zipline north'; return {town:'Visit the {p:gift shop}, then climb the {p:water tower} ladder',bridge:'Cross the rope bridge east to {p:Red Mesa}',mesa:'Find the ladder down on the north edge of the mesa',slot:'Run north through the {p:slot canyon}',talk:'Talk to the {p:stargazer}',scope:'Climb the rock steps to the {p:telescope ledge}',boss:'Calm {m:Stingshade}',chase:'Get inside the {p:observatory}!'}[s]||'Explore'; }
 window.__d4f={d4Moon,d4Tarantula,d4BossStart,d4Interact,d4MoonG};
 
-/* =============== STORY 3 SKETCH: THE FOREST (walkable layout, no story yet) =============== */
-// Built on the new map rules: 3 big pearls (Mossgate, Treetop Village, Elder Tree), each with bottom / circle space / top top,
-// curvy cliff paths, side pearls that loop back, goat paths, a baby zipline before the big one, long views from up high.
-// Floors: forest floor F0 = 2, mossy shelf = 6, treetop village = 14, rope bridges 14-17, bell tower 17-22.5, Elder Tree top 34.5. Hills (walls) = 16.
-const F3S=[ // [kind, ...args, height, edge]  c=circle, cap=capsule, r=ramp
-  ['c',0,4,10,2,2],                                                       // Mossgate clearing (bottom)
-  ['c',-11,-11,6,6,1.2],                                                    // mossy shelf (circle space)
-  ['r',2,-6,-6,-12,2.2,2,6,1],                                           // ramp up to the shelf
-  ['cap',-9,4,-20,3,1.8,2,.8],['c',-24,2,5,1,1.5],                          // side: root tunnel -> mushroom grotto
-  ['r',-22,-3,-15,-9,1.9,1,6,.8],                                           // grotto ramps back up to the shelf (loop)
-  ['cap',4,-3,9,-20,2.4,2,1],['cap',9,-20,6,-31,2.4,2,1],['cap',6,-31,12,-42,2.4,2,1],   // the cliff path north (curvy)
-  ['cap',14.6,-13,14.4,-20,2.6,-2,1.2],['cap',14.4,-20,11.2,-31,2.6,-2,1.2],['cap',11.2,-31,17.2,-41,2.6,-2,1.2],  // creek far below the cliff path
-  ['c',13,-52,9,2,2],                                                       // Fern Hollow (medium pearl)
-  ['cap',13,-52,19,-70,6,2,2],['c',19,-70,13,2,2],                          // forest floor under the Treetop Village
-  ['cap',5,-55,-5,-59,1.6,2,.8],['c',-12,-61,7,2,1.6],['cap',-8,-67,9,-66,1.8,2,.8],   // side: hollow log -> hidden garden -> stepping stones back
-  ['cap',27,-84,40,-114,7,-6,1.4],                                          // the ravine under the rope bridges
-  ['c',44,-126,6.5,2,1.5],                                                  // Bell Glade (medium pearl)
-  ['cap',44,-126,38,-137,2.6,2,1],['cap',38,-137,31,-141,2.6,2,1],          // path to the Elder clearing
-  ['c',30,-155,15,2,2.5]];                                                  // Elder Tree clearing (big pearl)
-function f3H(x,z){ let h=16+n2(x*.07,z*.07)*2.5; for(const s of F3S){ let d,r,hh,e; if(s[0]==='c'){ d=Math.hypot(x-s[1],z-s[2]); r=s[3]; hh=s[4]; e=s[5]; } else if(s[0]==='r'){ const dx=s[3]-s[1], dz=s[4]-s[2], L=dx*dx+dz*dz; const t=Math.max(0,Math.min(1,((x-s[1])*dx+(z-s[2])*dz)/L)); d=d4Seg(x,z,s[1],s[2],s[3],s[4]); r=s[5]; hh=lerp(s[6],s[7],t); e=s[8]; } else { d=d4Seg(x,z,s[1],s[2],s[3],s[4]); r=s[5]; hh=s[6]; e=s[7]; }
-    const k=Math.min(1,Math.max(0,(d-r)/e)); const v=hh+(16-hh)*(k*k*(3-2*k)); if(v<h) h=v; }
-  if(h<3&&h>0) h+=(n2(x*.2,z*.2)+1)*.18; return h; }
+/* =============== STORY 3: THE FOREST (v2, Dec 15) — redwood scale, much wider, low banks, see-through trunks =============== */
+// South to north (about 520 long, 230 wide):
+// Ch1 Mossgate clearing (shelf + boulder + baby zip, root tunnel -> mushroom grotto loop) -> the Redwood Walk (narrow trail between giant trunks, creek beside it)
+//     -> Fern Hollow (Ranger Birch's hut) -> side: hollow log -> the hidden Japanese garden (cherry tree, koi, stone lantern) -> stepping stones
+// Ch2 Treetop Village: five giant trees + the great tree in the middle, long narrow plank walks between them, rope ladder, lookout, hanging hut
+// Ch3 The rope bridges over the ravine, the big platform halfway (owl-bear later), the Bell Tree (bells, spiral stairs down, zipline out)
+// Ch4 The Elder Tree: walk INSIDE the hollow trunk and climb the spiral on its inner wall to the top, where the elder lantern hangs. Long zipline home.
+const F3F=2, F3VY=16;
+const F3S=[
+  ['c',0,0,24,2,3],                                                        // Mossgate clearing
+  ['c',-30,-22,10,6.5,1.4,1],['r',-9,-13,-21,-20,2.4,2.1,6.5,1.2,1],         // mossy shelf (raised) + ramp up
+  ['cap',-22,8,-50,12,3,2,1.5],['c',-60,14,9,1,2],                          // root tunnel -> mushroom grotto
+  ['r',-57,7,-37,-17,2.2,1.2,6.5,1.2,1],                                    // grotto ramp back up to the shelf (loop)
+  ['cap',5,-21,18,-52,2.2,2,1.6],['cap',18,-52,6,-82,2.2,2,1.6],['cap',6,-82,22,-112,2.2,2,1.6],['cap',22,-112,16,-146,2.2,2,1.6],   // the Redwood Walk
+  ['cap',22,-26,32,-54,2.4,-2.2,2],['cap',32,-54,20,-84,2.4,-2.2,2],['cap',20,-84,36,-112,2.4,-2.2,2],['cap',36,-112,32,-140,2.4,-2.2,2],  // the creek beside it
+  ['c',20,-160,16,2,3],                                                     // Fern Hollow
+  ['cap',6,-170,-8,-176,2.4,2,1],['c',-26,-182,13,2,2],['cap',-16,-196,8,-202,2.4,2,1],   // hollow log -> hidden garden -> stepping stones
+  ['cap',20,-166,26,-200,12,2,3],['c',30,-218,28,2,3],                      // under the Treetop Village
+  ['cap',60,-238,94,-330,11,-9,2.5],                                        // the ravine under the rope bridges
+  ['c',100,-346,11,2,2.5],                                                  // Bell Glade
+  ['cap',98,-356,84,-376,3,2,1.5],['cap',84,-376,68,-396,3,2,1.5],['cap',68,-396,58,-404,3,2,1.5],   // root path
+  ['c',50,-422,28,2,3]];                                                    // the Elder Tree clearing
+function f3Base(x,z,dd){ return 4.6+n2(x*.05,z*.05)*1.4+22*fxSS((dd-30)/40); }
+function f3H(x,z){ const h=fxCarve(F3S,x,z,f3Base); return h<3.5&&h>0?h+(n2(x*.2,z*.2)+1)*.12:h; }
 REGIONS.forest=(()=>{ const Z=(id,name,x,z,r,h)=>({id,name,x,z,r,h,floor:'#5f8a4a',alt:'#557f42'}); const ZONES=[
-  Z('moss','Mossgate',0,4,9.5,2),Z('rampA','Mossy Ramp',1,-6.8,1.8,2.4),Z('rampB','Mossy Ramp',-4.5,-10.9,1.8,5.4),Z('shelf','Mossy Shelf',-11,-11,5.5,6),
-  Z('grotto','Mushroom Grotto',-24,2,4.5,1),Z('gramp','Mushroom Grotto',-18.5,-6,1.6,3.5),
-  Z('c1','Cliff Path',7.8,-12.5,2,2),Z('c2','Cliff Path',9,-20,2,2),Z('c3','Cliff Path',7.5,-26,2,2),Z('c4','Cliff Path',6,-31,2,2),Z('c5','Cliff Path',9,-36.5,2,2),Z('c6','Cliff Path',12,-42,2,2),
-  Z('hollow','Fern Hollow',13,-52,8.5,2),Z('floor','Under the Village',19,-70,12,2),
-  Z('log','Hollow Log',0,-57,1.5,2),Z('garden','Hidden Garden',-12,-61,6.5,2),Z('stones','Stepping Stones',0,-66.5,1.6,2),
-  Z('ravine','The Ravine',33,-99,6,-6),
-  Z('glade','Bell Glade',44,-126,5.5,2),Z('e1','Root Path',40,-133,2,2),Z('e2','Root Path',34,-139.5,2,2),Z('elder','The Elder Tree',30,-155,14,2)];
-  const PATHS=[{a:'moss',b:'rampA',w:2.2},{a:'rampA',b:'rampB',w:2.2},{a:'rampB',b:'shelf',w:2.2},{a:'moss',b:'grotto',w:2},{a:'grotto',b:'gramp',w:2},{a:'gramp',b:'shelf',w:2},
-    {a:'moss',b:'c1',w:3},{a:'c1',b:'c2',w:3},{a:'c2',b:'c3',w:3},{a:'c3',b:'c4',w:3},{a:'c4',b:'c5',w:3},{a:'c5',b:'c6',w:3},{a:'c6',b:'hollow',w:3},
-    {a:'hollow',b:'floor',w:8},{a:'hollow',b:'log',w:2.4},{a:'log',b:'garden',w:2.4},{a:'garden',b:'stones',w:2.4},{a:'stones',b:'floor',w:2.4},
+  Z('moss','Mossgate',0,0,23,2),Z('ra0','Mossy Ramp',-9,-13,2.2,2.2),Z('rampA','Mossy Ramp',-15,-16.5,2.2,4.3),Z('shelf','Mossy Shelf',-30,-22,9.5,6.5),
+  Z('t1','Root Tunnel',-24,8,2.6,2),Z('t2','Root Tunnel',-42,11,2.6,2),Z('grotto','Mushroom Grotto',-60,14,8.5,1),Z('gr0','Grotto Ramp',-57,7,2.2,1.3),Z('gramp','Grotto Ramp',-47,-5,2,3.9),
+  Z('w1','Redwood Walk',8,-28,2,2),Z('w2','Redwood Walk',18,-52,2,2),Z('w3','Redwood Walk',6,-82,2,2),Z('w4','Redwood Walk',22,-112,2,2),Z('w5','Redwood Walk',16,-146,2,2),
+  Z('hollow','Fern Hollow',20,-160,15,2),Z('log','Hollow Log',-1,-173,2.8,2),Z('garden','Hidden Garden',-26,-182,12,2),Z('stones','Stepping Stones',-4,-199,2.8,2),
+  Z('floor','Under the Village',30,-218,27,2),Z('ravine','The Ravine',77,-284,9,-9),
+  Z('glade','Bell Glade',100,-346,10,2),Z('e1','Root Path',84,-376,2.2,2),Z('e2','Root Path',68,-396,2.2,2),Z('elder','The Elder Tree',50,-422,27,2)];
+  const PATHS=[{a:'moss',b:'ra0',w:2.8},{a:'ra0',b:'rampA',w:2.6},{a:'rampA',b:'shelf',w:2.6},{a:'moss',b:'t1',w:3},{a:'t1',b:'t2',w:3},{a:'t2',b:'grotto',w:3},{a:'grotto',b:'gr0',w:2.6},{a:'gr0',b:'gramp',w:2.6},{a:'gramp',b:'shelf',w:2.4},
+    {a:'moss',b:'w1',w:2.6},{a:'w1',b:'w2',w:2.6},{a:'w2',b:'w3',w:2.6},{a:'w3',b:'w4',w:2.6},{a:'w4',b:'w5',w:2.6},{a:'w5',b:'hollow',w:2.6},
+    {a:'hollow',b:'floor',w:12},{a:'hollow',b:'log',w:2.8},{a:'log',b:'garden',w:2.8},{a:'garden',b:'stones',w:2.8},{a:'stones',b:'floor',w:2.8},
     {a:'glade',b:'e1',w:3},{a:'e1',b:'e2',w:3},{a:'e2',b:'elder',w:3}];
   return {ZONES,PATHS,ZB:Object.fromEntries(ZONES.map(z=>[z.id,z])),STREAM:[],name:'The Whispering Forest'}; })();
-// rope bridge route across the ravine (canopy level), with a wide platform halfway
-const F3BR=[[28.6,-79,14],[31,-88,14.8],[33,-96,15.5],[38,-106,16.2],[43,-115,16.8],[45,-123.6,17]];
+const F3T5=[[14,-200],[48,-200],[54,-228],[30,-244],[8,-226]], F3CTR=[30,-220];
+const F3BR=[[57.5,-232,16],[63,-250,16.5],[70,-270,17.2],[74,-288,17.6],[82,-306,18],[90,-322,18.4],[97.4,-341,19]];
+const F3ELDER={x:50,z:-432,R:7.3,top:44};
 let forest=null;
 function buildForest(){ const scene=new THREE.Scene(); const prev=REGID; setRegion('forest');
-  const env=makeEnv(scene,{top:'#8fc0d8',mid:'#cfe6c0',bottom:'#e6f0d0',fog:'#bfd8b0',fogN:40,fogF:170,sun:'#fff4d6',sunI:1.5,hemiSky:'#d8f0d0',hemiGround:'#3a5a2a',hemiI:.85,sunPos:[30,70,30],moon:[-120,90,-260]});
-  makeTerrain(scene,{w:120,d:210,sx:120,sz:210,cx:10,cz:-75,H:CH,color:(x,y,z)=>{ if(y>12) return (n2(x*.25,z*.25)>0)?'#3f6a34':'#4a7a3a'; if(y>7) return '#5f8a4a'; if(y>4) return '#6a9a52'; if(y<-3) return '#4a5a3a'; if(y<1) return '#6a7a4a'; return (n2(x*.3,z*.3)>.2)?'#6fa058':'#79aa60'; }});
-  const rn=seeded(303), rocks=[], water=[], plats=[], props={}, vines=[];
-  const bark=flat('#6a4a32'), dbark=flat('#4f3624'), wood=flat('#8a6a4a'), leaf=[flat('#3f7a3a'),flat('#4f8a40'),flat('#2f6a3a')], moss=flat('#7aa85a'), rock=flat('#8a8a7a');
-  const tree=(x,z,s,noRock)=>{ const y=CH(x,z); mesh(new THREE.CylinderGeometry(.35*s,.5*s,6*s,6),bark,x,y+3*s,z,scene); const c=mesh(new THREE.ConeGeometry(2.4*s,5*s,7),leaf[(x*7+z*3|0)&1?1:0],x,y+7.2*s,z,scene); mesh(new THREE.ConeGeometry(1.8*s,3.6*s,7),leaf[2],x,y+9.4*s,z,scene); if(!noRock) rocks.push({x,z,r:.6*s,tree:1}); };
-  // the woods: trees crowd the hills (the walls), a few stand in the clearings
-  for(let i=0;i<190;i++){ const x=rand(-48,68), z=rand(-178,28); const h=CH(x,z); if(h<12) continue; tree(x,z,.9+rn()*.7,true); }
-  for(const [x,z] of [[-8,8],[9,7],[-5,-2],[18,-58],[6,-48],[38,-160],[20,-165],[40,-148],[-16,-56]]) tree(x,z,.8+rn()*.3);
-  // ferns + glowing mushrooms on the floor
-  for(let i=0;i<160;i++){ const x=rand(-30,50), z=rand(-172,14); const h=CH(x,z); if(h>4||h<0) continue; const f=mesh(new THREE.ConeGeometry(.5,.6,5),flat(i%2?'#5a9a4a':'#4a8a3a'),x,h+.3,z,scene); f.rotation.y=rand(0,3); }
+  const env=makeEnv(scene,{top:'#8fc0d8',mid:'#cfe6c0',bottom:'#e6f0d0',fog:'#c6dcb8',fogN:45,fogF:270,sun:'#fff4d6',sunI:1.5,hemiSky:'#d8f0d0',hemiGround:'#3a5a2a',hemiI:.85,sunPos:[30,70,30],moon:[-120,90,-260]});
+  makeTerrain(scene,{w:250,d:540,sx:125,sz:270,cx:20,cz:-212,H:CH,color:(x,y,z)=>{ if(y>9) return (n2(x*.12,z*.12)>0)?'#3f6a34':'#4a7a3a'; if(y>4.4) return (n2(x*.3,z*.3)>0)?'#557f42':'#5f8a4a'; if(y<-4) return '#4a5a3a'; if(y<1) return '#6a7a4a'; return (n2(x*.3,z*.3)>.2)?'#6fa058':'#79aa60'; }});
+  const rn=seeded(303), rocks=[], water=[], plats=[], props={}, vines=[], walls=[], fade=[];
+  const bark=flat('#7a4a30'), dbark=flat('#4f3624'), wood=flat('#8a6a4a'), leaf=[flat('#3f7a3a'),flat('#4f8a40'),flat('#2f6a3a')], moss=flat('#7aa85a'), rock=flat('#8a8a7a');
+  // --- the redwoods. Near the paths: real trunks that turn see-through when they block the view. Far away: instanced (cheap).
+  const keepOut=[[30,-220,30],[-10,-232,8],[50,-432,24],[100,-346,12],[-26,-182,14]];
+  const near=[], farT=[], crowns=[];
+  const redwood=(x,z,r,H)=>{ const y=CH(x,z); const t=mesh(new THREE.CylinderGeometry(r*.6,r,H,8),bark,x,y+H/2-.5,z,scene); fade.push(t); rocks.push({x,z,r:r+.1,tree:1}); crowns.push([x,y+H-6,z,r*2.6+3,14+r*3]); return t; };
+  // the Redwood Walk: giant trunks right beside the narrow trail, so you really walk between them
+  const WALK=[[5,-21],[18,-52],[6,-82],[22,-112],[16,-146]];
+  for(let i=0;i<WALK.length-1;i++){ const [ax,az]=WALK[i], [bx,bz]=WALK[i+1], L=Math.hypot(bx-ax,bz-az), nx=-(bz-az)/L, nz=(bx-ax)/L; for(let s=5;s<L;s+=8.5){ const side=((s/8.5|0)+i)%2?1:-1, r=1.6+rn()*1.2, off=2.4+r+.7+rn()*1.5; redwood(lerp(ax,bx,s/L)+nx*side*off,lerp(az,bz,s/L)+nz*side*off,r,52+rn()*20); } }
+  for(let gx=-95;gx<=135;gx+=11) for(let gz=45;gz>=-470;gz-=11){ const x=gx+rand(-4,4), z=gz+rand(-4,4); const dd=fxDist(F3S,x,z); if(dd<2.5) continue; if(keepOut.some(([kx,kz,kr])=>Math.hypot(x-kx,z-kz)<kr)) continue; if(rocks.some(k=>Math.hypot(k.x-x,k.z-z)<k.r+3)) continue; const r=1.3+rn()*1.6, H=46+rn()*24; if(dd<r+2) continue;
+    if(dd<16) redwood(x,z,r,H); else { const y=CH(x,z); farT.push([x,y,z,r,H]); crowns.push([x,y+H-6,z,r*2.6+3,14+r*3]); } }
+  { const tg=new THREE.CylinderGeometry(.6,1,1,7), im=new THREE.InstancedMesh(tg,bark,farT.length), m4=new THREE.Matrix4(), q=new THREE.Quaternion(), sv=new THREE.Vector3(), pv=new THREE.Vector3(); farT.forEach(([x,y,z,r,H],i)=>{ m4.compose(pv.set(x,y+H/2-.5,z),q,sv.set(r,H,r)); im.setMatrixAt(i,m4); }); scene.add(im);
+    const cg=new THREE.ConeGeometry(1,1,8); for(let k=0;k<3;k++){ const set=crowns.filter((c,i)=>i%3===k), ic=new THREE.InstancedMesh(cg,leaf[k],set.length); set.forEach(([x,y,z,r,h],i)=>{ m4.compose(pv.set(x,y,z),q,sv.set(r,h,r)); ic.setMatrixAt(i,m4); }); scene.add(ic); } }
+  // ferns, moss, glowing mushrooms on the floor
+  for(let i=0;i<260;i++){ const x=rand(-80,120), z=rand(-450,30); const dd=fxDist(F3S,x,z); if(dd<-1||dd>8) continue; const h=CH(x,z); const f=mesh(new THREE.ConeGeometry(.6,.7,5),flat(i%2?'#5a9a4a':'#4a8a3a'),x,h+.3,z,scene); f.rotation.y=rand(0,3); }
   const glowM=new THREE.MeshStandardMaterial({color:col('#bfe6ff'),emissive:col('#7fd0ff'),emissiveIntensity:.7});
-  for(let i=0;i<26;i++){ const a=rn()*6.28, r=rn()*4.5; const x=-24+Math.cos(a)*r, z=2+Math.sin(a)*r; const y=CH(x,z); mesh(new THREE.CylinderGeometry(.06,.08,.5,5),flat('#e8e0cc'),x,y+.25,z,scene); mesh(new THREE.SphereGeometry(.28,8,6,0,6.3,0,1.6),glowM,x,y+.52,z,scene); }
-  // big shrooms in the grotto you can bounce on (teach small)
-  { const x=-25.5, z=4, y=CH(x,z); mesh(new THREE.CylinderGeometry(.3,.4,1,8),flat('#e8e0cc'),x,y+.5,z,scene); mesh(new THREE.SphereGeometry(1.3,12,8,0,6.3,0,1.5),new THREE.MeshStandardMaterial({color:col('#e07a9a'),emissive:col('#e07a9a'),emissiveIntensity:.25}),x,y+1,z,scene); plats.push({x,z,r:1.2,top:y+1.4,bounce:17,cap:9}); }
-  // root tunnel arch you roll under (on the way to the grotto)
-  for(let i=0;i<4;i++){ const x=-13-i*2; const a=mesh(new THREE.TorusGeometry(1.6,.28,6,12,Math.PI),dbark,x,CH(x,3),3,scene); a.rotation.y=Math.PI/2; }
-  // MOSSGATE top top: the big mossy boulder, with a goat path of rock steps from the shelf
-  { const cx=-11, cz=-11, top=10.6; mesh(new THREE.CylinderGeometry(1.9,2.4,top-5,8),rock,cx,(top+5)/2,cz,scene); mesh(new THREE.SphereGeometry(2,8,6,0,6.3,0,1.4),moss,cx,top-.4,cz,scene); rocks.push({x:cx,z:cz,r:2.2,top,tree:1}); plats.push({x:cx,z:cz,r:2.15,top});
-    const st=[]; for(let i=0;i<10;i++){ const a=2.4+i*.55, y=6.45+i*.44; const x=cx+Math.sin(a)*3.1, z=cz+Math.cos(a)*3.1; const m=mesh(new THREE.BoxGeometry(1.3,.4,1.1),rock,x,y-.2,z,scene); m.rotation.y=a; plats.push({x,z,r:.8,top:y}); st.push([x,z,y]); } props.goat1=st; props.boulder=[cx,cz,top]; }
-  // baby zipline: boulder top -> down into the clearing (the first one, the easy one)
-  const zipline=(a,b)=>{ const L=Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2]); const c=new THREE.Mesh(new THREE.CylinderGeometry(.04,.04,L,5),flat('#3a2c22')); c.position.set((a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2); c.lookAt(b[0],b[1],b[2]); c.rotateX(Math.PI/2); scene.add(c); mesh(new THREE.CylinderGeometry(.12,.12,3,5),dbark,b[0],CH(b[0],b[2])+1.5,b[2],scene); return {a,b}; };
-  props.zip0=zipline([-10.2,11.8,-10.2],[6,3.4,7]);
-  // the creek below the cliff path
-  { const wm=new THREE.MeshStandardMaterial({color:col('#5aa0b8'),transparent:true,opacity:.8,roughness:.2}); for(const [ax,az,bx,bz] of [[14.6,-13,14.4,-20],[14.4,-20,11.2,-31],[11.2,-31,17.2,-41]]){ const L=Math.hypot(bx-ax,bz-az); const w=new THREE.Mesh(new THREE.PlaneGeometry(2.6,L+2),wm); w.rotation.x=-Math.PI/2; w.rotation.z=-Math.atan2(bx-ax,bz-az); w.position.set((ax+bx)/2,-1.5,(az+bz)/2); scene.add(w); } }
-  // Fern Hollow: the ranger hut
-  { const [x,z]=[19,-48], y=CH(x,z); const g=new THREE.Group(); g.position.set(x,y,z); g.rotation.y=-.6; mesh(new THREE.BoxGeometry(4,2.6,3.4),wood,0,1.3,0,g); const r=mesh(new THREE.ConeGeometry(3.4,1.8,4),flat('#7a3a28'),0,3.5,0,g); r.rotation.y=Math.PI/4; mesh(new THREE.BoxGeometry(1,1.8,.1),dbark,0,.9,1.72,g); scene.add(g); rocks.push({x,z,r:2.4}); }
-  // the hollow log you roll through, and the hidden garden (koi pond, blossoms, stone lantern)
-  { const lg=mesh(new THREE.CylinderGeometry(1.5,1.5,9,12,1,true),new THREE.MeshToonMaterial({color:col('#6a4a32'),side:THREE.DoubleSide}),0,3.2,-57,scene); lg.rotation.z=Math.PI/2; lg.rotation.y=Math.atan2(10,4)-Math.PI/2; }
-  { const [x,z]=[-13,-62]; const y=CH(x,z); const pm=new THREE.MeshStandardMaterial({color:col('#4a90a8'),transparent:true,opacity:.85,roughness:.15}); const p=new THREE.Mesh(new THREE.CircleGeometry(3,20),pm); p.rotation.x=-Math.PI/2; p.position.set(x,y+.06,z); scene.add(p); water.push({x,z,r:3,y:y+.06});
-    for(let i=0;i<4;i++){ const k=mesh(new THREE.SphereGeometry(.22,8,6),flat(i%2?'#f2a24c':'#f6f0e8'),x+rand(-2,2),y-.05,z+rand(-2,2),scene); k.scale.set(1.6,.6,.8); (props.koi=props.koi||[]).push(k); }
-    for(const [bx,bz] of [[-17,-57],[-7,-57],[-16,-66]]){ const by=CH(bx,bz); mesh(new THREE.CylinderGeometry(.25,.35,3,6),dbark,bx,by+1.5,bz,scene); mesh(new THREE.DodecahedronGeometry(1.8,1),flat('#f6c0d0'),bx,by+3.6,bz,scene); rocks.push({x:bx,z:bz,r:.5,tree:1}); }
-    const lx=-9, lz=-63, ly=CH(lx,lz); mesh(new THREE.BoxGeometry(.6,1,.6),rock,lx,ly+.5,lz,scene); mesh(new THREE.BoxGeometry(.8,.5,.8),flat('#ffe6a8'),lx,ly+1.25,lz,scene); mesh(new THREE.ConeGeometry(.75,.5,4),rock,lx,ly+1.75,lz,scene); props.garden=[x,z]; }
-  // TREETOP VILLAGE: four giant trees, platforms around them, walkways to a center deck (circle space), a lookout on top (top top)
-  const T4=[[13,-64],[25,-63],[26,-76],[14,-78]], VY=14, ctr=[19.5,-70.5];
-  const giant=(x,z,top)=>{ const y=CH(x,z); mesh(new THREE.CylinderGeometry(1.4,1.9,top-y+6,10),bark,x,(top+y+6)/2,z,scene); for(let k=0;k<3;k++) mesh(new THREE.SphereGeometry(4.6-k,10,8),leaf[k],x+rand(-1,1),top+6+k*2.2,z+rand(-1,1),scene); rocks.push({x,z,r:1.6,tree:1}); };
-  T4.forEach(([x,z],i)=>{ giant(x,z,i===2?20.5:VY+2); const ring=mesh(new THREE.CylinderGeometry(3.4,3.4,.3,16),wood,x,VY-.15,z,scene); plats.push({x,z,r:3.4,top:VY});
-    for(let a=0;a<6.28;a+=.52) mesh(new THREE.CylinderGeometry(.06,.06,1,4),dbark,x+Math.sin(a)*3.3,VY+.5,z+Math.cos(a)*3.3,scene); });
-  mesh(new THREE.CylinderGeometry(2.8,2.8,.3,16),wood,ctr[0],VY-.15,ctr[1],scene); plats.push({x:ctr[0],z:ctr[1],r:2.8,top:VY});
-  const walk=(a,b,y0,y1,sag,wide)=>{ const n=Math.max(2,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/1.05)); const out=[]; for(let i=0;i<=n;i++){ const t=i/n, x=lerp(a[0],b[0],t), z=lerp(a[1],b[1],t), y=lerp(y0,y1,t)-Math.sin(t*Math.PI)*(sag||0); const p=mesh(new THREE.BoxGeometry(wide?2:1.5,.12,wide?1.1:.9),wood,x,y-.06,z,scene); p.rotation.y=Math.atan2(b[0]-a[0],b[1]-a[1]); plats.push({x,z,r:wide?1.05:.85,top:y}); out.push([x,z,y]); if(i%3===0) for(const sd of [-1,1]) mesh(new THREE.CylinderGeometry(.04,.04,1,4),dbark,x+Math.cos(p.rotation.y)*sd*.75,y+.5,z-Math.sin(p.rotation.y)*sd*.75,scene); } return out; };
-  T4.forEach(([x,z])=>{ const dx=ctr[0]-x, dz=ctr[1]-z, d=Math.hypot(dx,dz); walk([x+dx/d*3.2,z+dz/d*3.2],[ctr[0]-dx/d*2.6,ctr[1]-dz/d*2.6],VY,VY,.15,1); });
-  // the rope ladder up from the forest floor (climb it like a vine)
+  const shroom=(x,z)=>{ const y=CH(x,z); mesh(new THREE.CylinderGeometry(.06,.08,.5,5),flat('#e8e0cc'),x,y+.25,z,scene); mesh(new THREE.SphereGeometry(.28,8,6,0,6.3,0,1.6),glowM,x,y+.52,z,scene); };
+  for(let i=0;i<34;i++){ const a=rn()*6.28, r=rn()*8; shroom(-60+Math.cos(a)*r,14+Math.sin(a)*r); }
+  { const x=-63, z=17, y=CH(x,z); mesh(new THREE.CylinderGeometry(.3,.4,1,8),flat('#e8e0cc'),x,y+.5,z,scene); mesh(new THREE.SphereGeometry(1.5,12,8,0,6.3,0,1.5),new THREE.MeshStandardMaterial({color:col('#e07a9a'),emissive:col('#e07a9a'),emissiveIntensity:.25}),x,y+1,z,scene); plats.push({x,z,r:1.4,top:y+1.4,bounce:17,cap:9}); }
+  for(let i=0;i<7;i++){ const x=-26-i*3.6, z=8+i*.55; const a=mesh(new THREE.TorusGeometry(2.2,.34,6,12,Math.PI),dbark,x,CH(x,z),z,scene); a.rotation.y=Math.PI/2+.1; }   // root arches over the tunnel
+  // MOSSGATE: a few giants inside the clearing, the mossy boulder on the shelf (goat steps up), the baby zipline down
+  for(const [x,z,r] of [[-12,10,2.2],[13,8,2.6],[8,-10,1.8],[-6,-4,1.6]]) redwood(x,z,r,60);
+  { const cx=-32, cz=-24, top=12; mesh(new THREE.CylinderGeometry(2.2,2.8,top-5.5,9),rock,cx,(top+5.5)/2,cz,scene); mesh(new THREE.SphereGeometry(2.3,9,6,0,6.3,0,1.4),moss,cx,top-.4,cz,scene); rocks.push({x:cx,z:cz,r:2.6,top,tree:1}); plats.push({x:cx,z:cz,r:2.5,top});
+    const st=[]; for(let i=0;i<13;i++){ const a=2.2+i*.48, y=6.95+i*.39; const x=cx+Math.sin(a)*3.7, z=cz+Math.cos(a)*3.7; const m=mesh(new THREE.BoxGeometry(1.5,.45,1.3),rock,x,y-.22,z,scene); m.rotation.y=a; plats.push({x,z,r:1,top:y}); st.push([x,z,y]); } props.goat1=st; props.boulder=[cx,cz,top]; }
+  const zipline=(a,b)=>{ const L=Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2]); const c=new THREE.Mesh(new THREE.CylinderGeometry(.05,.05,L,5),flat('#3a2c22')); c.position.set((a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2); c.lookAt(b[0],b[1],b[2]); c.rotateX(Math.PI/2); scene.add(c); mesh(new THREE.CylinderGeometry(.14,.14,3,5),dbark,b[0],CH(b[0],b[2])+1.5,b[2],scene); return {a,b,L}; };
+  props.zip0=zipline([-31,13.8,-21.6],[2,3.4,6]);
+  // the creek beside the Redwood Walk
+  { const wm=new THREE.MeshStandardMaterial({color:col('#5aa0b8'),transparent:true,opacity:.8,roughness:.2}); for(const [ax,az,bx,bz] of [[22,-26,32,-54],[32,-54,20,-84],[20,-84,36,-112],[36,-112,32,-140]]){ const L=Math.hypot(bx-ax,bz-az); const w=new THREE.Mesh(new THREE.PlaneGeometry(3.4,L+3),wm); w.rotation.x=-Math.PI/2; w.rotation.z=-Math.atan2(bx-ax,bz-az); w.position.set((ax+bx)/2,-1.4,(az+bz)/2); scene.add(w); } }
+  // FERN HOLLOW: Ranger Birch's hut
+  { const [x,z]=[32,-152], y=CH(x,z); const g=new THREE.Group(); g.position.set(x,y,z); g.rotation.y=-.6; mesh(new THREE.BoxGeometry(5,3,4),wood,0,1.5,0,g); const r=mesh(new THREE.ConeGeometry(4.2,2,4),flat('#7a3a28'),0,4,0,g); r.rotation.y=Math.PI/4; mesh(new THREE.BoxGeometry(1.1,2,.1),dbark,0,1,2.02,g); scene.add(g); rocks.push({x,z,r:3}); fade.push(g.children[0]);
+    const b=d4Person({shirt:'#5a7a4a',hat:'cowboy',hatC:'#6a5a3a',beard:'#c8c0b0',pants:'#4a3a2a'}); b.position.set(29,y,-148.5); b.rotation.y=2.6; scene.add(b); props.birch=[29,-148.5,y]; }
+  // the hollow log and the hidden garden (cherry blossom tree, koi pond, stone lantern) that doesn't belong in a redwood forest
+  { const lg=mesh(new THREE.CylinderGeometry(1.7,1.7,15,12,1,true),new THREE.MeshToonMaterial({color:col('#6a4a32'),side:THREE.DoubleSide}),-1,3.4,-173,scene); lg.rotation.z=Math.PI/2; lg.rotation.y=Math.atan2(14,6)-Math.PI/2; }
+  { const [x,z]=[-28,-184]; const y=CH(x,z); const pm=new THREE.MeshStandardMaterial({color:col('#4a90a8'),transparent:true,opacity:.85,roughness:.15}); const p=new THREE.Mesh(new THREE.CircleGeometry(4,22),pm); p.rotation.x=-Math.PI/2; p.position.set(x,y+.06,z); scene.add(p); water.push({x,z,r:4,y:y+.06});
+    for(let i=0;i<5;i++){ const k=mesh(new THREE.SphereGeometry(.24,8,6),flat(i%2?'#f2a24c':'#f6f0e8'),x,y-.05,z,scene); k.scale.set(1.6,.6,.8); (props.koi=props.koi||[]).push(k); }
+    const ct=[-20,-176], cy=CH(ct[0],ct[1]); const tr=mesh(new THREE.CylinderGeometry(.35,.55,4,7),flat('#5a3a32'),ct[0],cy+2,ct[1],scene); tr.rotation.z=.12; for(let k=0;k<6;k++) mesh(new THREE.DodecahedronGeometry(1.6+rn()*.8,1),flat(k%2?'#f6c0d0':'#f2a8c0'),ct[0]+rand(-2.2,2.2),cy+4.6+rand(-.6,1),ct[1]+rand(-2.2,2.2),scene); rocks.push({x:ct[0],z:ct[1],r:.7,tree:1}); props.cherry=ct;
+    props.petals=[]; for(let i=0;i<24;i++){ const pt=mesh(new THREE.PlaneGeometry(.18,.14),new THREE.MeshBasicMaterial({color:col('#f6c0d0'),side:THREE.DoubleSide}),ct[0],cy+4,ct[1],scene); props.petals.push({m:pt,p:rn()*10}); }
+    const lx=-35, lz=-188, ly=CH(lx,lz); mesh(new THREE.BoxGeometry(.7,1.2,.7),rock,lx,ly+.6,lz,scene); mesh(new THREE.BoxGeometry(.9,.6,.9),flat('#ffe6a8'),lx,ly+1.5,lz,scene); mesh(new THREE.ConeGeometry(.85,.6,4),rock,lx,ly+2.1,lz,scene);
+    for(let i=0;i<7;i++){ const a=i*.9; mesh(new THREE.DodecahedronGeometry(.5,0),rock,x+Math.cos(a)*4.4,y+.2,z+Math.sin(a)*4.4,scene); }
+    { const bu=new THREE.Group(); mesh(new THREE.SphereGeometry(.35,10,8),toon('#a8a0a0'),0,.35,0,bu); mesh(new THREE.SphereGeometry(.24,10,8),toon('#b8b0b0'),0,.62,.22,bu); for(const s of [-.09,.09]) mesh(new THREE.CylinderGeometry(.04,.05,.42,5),toon('#b8b0b0'),s,.95,.18,bu); mesh(new THREE.SphereGeometry(.1,6,5),toon('#ffffff'),0,.36,-.33,bu); bu.position.set(-33,CH(-33,-176),-176); bu.rotation.y=.8; scene.add(bu); props.bunny=bu; }
+    for(let i=0;i<14;i++){ const sx=lerp(-16,8,i/13), sz=lerp(-196,-202,i/13); mesh(new THREE.CylinderGeometry(.6,.7,.3,9),rock,sx,CH(sx,sz)+.12,sz,scene); } props.garden=[x,z]; }
+  // TREETOP VILLAGE: the great tree in the middle (the kitty elders' deck), five giants around it, long narrow plank walks between them
+  const giant=(x,z,top,r)=>{ const y=CH(x,z); const t=mesh(new THREE.CylinderGeometry(r*.75,r,top-y+14,10),bark,x,(top+y+14)/2,z,scene); fade.push(t); for(let k=0;k<3;k++) mesh(new THREE.ConeGeometry(7-k*1.4,9,9),leaf[k],x+rand(-1,1),top+27+k*4,z+rand(-1,1),scene); rocks.push({x,z,r,tree:1}); };
+  const deckRing=(x,z,r,y)=>{ mesh(new THREE.CylinderGeometry(r,r,.3,18),wood,x,y-.15,z,scene); plats.push({x,z,r,top:y}); for(let a=0;a<6.28;a+=.4) mesh(new THREE.CylinderGeometry(.06,.06,1,4),dbark,x+Math.sin(a)*(r-.1),y+.5,z+Math.cos(a)*(r-.1),scene); };
+  const walk=(a,b,y0,y1,sag,w)=>{ const L=Math.hypot(b[0]-a[0],b[1]-a[1]), n=Math.max(2,Math.ceil(L/.7)), ry=Math.atan2(b[0]-a[0],b[1]-a[1]); const out=[]; for(let i=0;i<=n;i++){ const t=i/n, x=lerp(a[0],b[0],t), z=lerp(a[1],b[1],t), y=lerp(y0,y1,t)-Math.sin(t*Math.PI)*(sag||0); if(i%1===0){ const p=mesh(new THREE.BoxGeometry(w||1.6,.14,.78),wood,x,y-.07,z,scene); p.rotation.y=ry; } plats.push({x,z,r:(w||1.6)*.55,top:y}); out.push([x,z,y]); if(i%4===0) for(const sd of [-1,1]) mesh(new THREE.CylinderGeometry(.04,.04,1.1,4),dbark,x+Math.cos(ry)*sd*((w||1.6)/2+.1),y+.55,z-Math.sin(ry)*sd*((w||1.6)/2+.1),scene); }
+    for(const sd of [-1,1]){ const rp=new THREE.Mesh(new THREE.CylinderGeometry(.03,.03,L,4),flat('#c9a56f')); rp.position.set((a[0]+b[0])/2+Math.cos(ry)*sd*((w||1.6)/2+.1),(y0+y1)/2+1-(sag||0)*.6,(a[1]+b[1])/2-Math.sin(ry)*sd*((w||1.6)/2+.1)); rp.rotation.x=Math.PI/2; rp.rotation.y=ry; scene.add(rp); } return out; };
+  giant(F3CTR[0],F3CTR[1],F3VY,3.2); deckRing(F3CTR[0],F3CTR[1],6.2,F3VY);
+  F3T5.forEach(([x,z],i)=>{ giant(x,z,i===2?24:F3VY,2.2); deckRing(x,z,4.4,F3VY); const dx=F3CTR[0]-x, dz=F3CTR[1]-z, d=Math.hypot(dx,dz); walk([x+dx/d*4.2,z+dz/d*4.2],[F3CTR[0]-dx/d*6,F3CTR[1]-dz/d*6],F3VY,F3VY,.3); });
+  for(const [i,j] of [[0,1],[1,2],[2,3],[3,4],[4,0]]){ const [ax,az]=F3T5[i], [bx,bz]=F3T5[j], d=Math.hypot(bx-ax,bz-az), ux=(bx-ax)/d, uz=(bz-az)/d; walk([ax+ux*4.2,az+uz*4.2],[bx-ux*4.2,bz-uz*4.2],F3VY,F3VY,.5,1.3); }
   const ladder=(x,z,y0,y1,ux,uz,lx,lz)=>{ const pts=[]; const n=Math.ceil((y1-y0)/.6); for(let i=0;i<=n;i++) pts.push(new THREE.Vector3(x,y0+(y1-y0)*i/n,z)); for(let i=0;i<n;i+=2) mesh(new THREE.BoxGeometry(.9,.07,.1),wood,x,y0+(y1-y0)*i/n,z,scene); for(const s of [-.45,.45]) mesh(new THREE.CylinderGeometry(.035,.035,y1-y0,4),flat('#c9a56f'),x+(uz?s:0),(y0+y1)/2,z+(ux?s:0),scene); return {x:x-ux*.4,z:z-uz*.4,ux,uz,top:y1+.05,lx,lz,path:pts,len:y1-y0,cliff:false,ropes:[]}; };
-  vines.push(ladder(13,-60.2,CH(13,-60.2)+.1,VY+.05,0,-1,13,-61.6));
-  // lookout on the tallest tree (top top) + its ladder
-  plats.push({x:26,z:-76,r:2.6,top:20.5}); mesh(new THREE.CylinderGeometry(2.6,2.6,.3,14),wood,26,20.35,-76,scene); vines.push(ladder(26,-72.5,VY+.05,20.55,0,-1,26,-74)); props.lookout=[26,-76,20.5];
-  // side: the hanging hut, reached by jump stumps; a baby zipline takes you back to the center deck
-  { const hx=7, hz=-73; mesh(new THREE.BoxGeometry(3,2.2,3),wood,hx,VY+1.4,hz,scene); mesh(new THREE.ConeGeometry(2.6,1.4,4),flat('#7a3a28'),hx,VY+3.2,hz,scene).rotation.y=Math.PI/4; mesh(new THREE.CylinderGeometry(2.3,2.3,.3,12),wood,hx,VY+.05,hz,scene); plats.push({x:hx,z:hz,r:2.3,top:VY+.3}); for(const s of [-1,1]) mesh(new THREE.CylinderGeometry(.03,.03,8,4),flat('#c9a56f'),hx+s,VY+5,hz,scene);
-    for(const [x,z,y] of [[10.6,-76.4,14.3],[9.2,-74.6,14.7]]){ mesh(new THREE.CylinderGeometry(.55,.65,y-CH(x,z),8),dbark,x,(y+CH(x,z))/2,z,scene); plats.push({x,z,r:.62,top:y}); }
-    props.hut=[hx,hz,VY+.3]; props.zipHut=zipline([hx+.8,VY+1.8,hz+1],[ctr[0]-1.6,VY+.6,ctr[1]]); }
-  // the rope bridges over the ravine, with a big platform halfway (where a mini-boss can wait)
-  props.bridge=[]; for(let i=0;i<F3BR.length-1;i++){ const a=F3BR[i], b=F3BR[i+1]; props.bridge.push(...walk([a[0],a[1]],[b[0],b[1]],a[2],b[2],.45)); }
-  mesh(new THREE.CylinderGeometry(3.2,3.2,.3,14),wood,33,15.35,-96,scene); plats.push({x:33,z:-96,r:3.2,top:15.5}); mesh(new THREE.CylinderGeometry(.5,.7,24,8),bark,33,3.5,-96,scene);
-  { const wm=new THREE.MeshStandardMaterial({color:col('#5aa0b8'),transparent:true,opacity:.75,roughness:.2}); const w=new THREE.Mesh(new THREE.PlaneGeometry(6,34),wm); w.rotation.x=-Math.PI/2; w.rotation.z=-Math.atan2(13,-30); w.position.set(33.5,-5.5,-99); scene.add(w); }
-  // BELL GLADE: the bell tree (ring at the bridge end, bells + lookout on top, spiral stairs down to the glade)
-  { const bx=45, bz=-127.2; giant(bx,bz,24); mesh(new THREE.CylinderGeometry(3.2,3.2,.3,14),wood,bx,16.85,bz,scene); plats.push({x:bx,z:bz,r:3.2,top:17}); plats.push({x:bx,z:bz,r:2.6,top:22.5}); mesh(new THREE.CylinderGeometry(2.6,2.6,.3,14),wood,bx,22.35,bz,scene); vines.push(ladder(bx,-123.9,17.05,22.55,0,-1,bx,-125.4));
-    props.bells=[]; for(let i=0;i<3;i++){ const a=i*2.1+.5; const bl=mesh(new THREE.ConeGeometry(.45,.7,10,1,true),new THREE.MeshToonMaterial({color:col(['#d9b36c','#c9a056','#e8c47a'][i]),side:THREE.DoubleSide}),bx+Math.sin(a)*2.9,21.6,bz+Math.cos(a)*2.9,scene); props.bells.push(bl); }
-    const st=[]; for(let i=0;i<34;i++){ const a=3.6+i*.36, y=16.55-i*.44; const x=bx+Math.sin(a)*4.3, z=bz+Math.cos(a)*4.3; if(y<CH(x,z)+.2) break; const m=mesh(new THREE.BoxGeometry(1.4,.2,1),wood,x,y-.1,z,scene); m.rotation.y=a; plats.push({x,z,r:.82,top:y}); st.push([x,z,y]); } props.bellStairs=st; props.bellTop=[bx,bz,22.5]; }
-  // THE ELDER TREE: a huge trunk with a spiral path all the way to the canopy (goat path), a locked door at the bottom, a whispering stump
-  { const ex=30, ez=-158, top=34.5; mesh(new THREE.CylinderGeometry(4.2,5.4,top+2,14),bark,ex,(top+2)/2,ez,scene); for(let k=0;k<5;k++) mesh(new THREE.SphereGeometry(8-k*1.2,12,10),leaf[k%3],ex+rand(-2,2),top+11+k*2.4,ez+rand(-2,2),scene); for(let k=0;k<5;k++){ const a=k*1.26; const br=mesh(new THREE.CylinderGeometry(.35,.6,7,6),bark,ex+Math.sin(a)*2.5,top+4,ez+Math.cos(a)*2.5,scene); br.rotation.z=Math.sin(a)*.5; br.rotation.x=Math.cos(a)*.5; } rocks.push({x:ex,z:ez,r:4.6,top,tree:1});
-    mesh(new THREE.CylinderGeometry(4.8,4.8,.3,16),wood,ex,top-.12,ez,scene); plats.push({x:ex,z:ez,r:6.4,top}); mesh(new THREE.CylinderGeometry(6.4,6.4,.2,18),wood,ex,top-.2,ez,scene);
-    const st=[]; for(let i=0;i<72;i++){ const a=Math.PI+i*.34, y=2.55+i*.445; if(y>top-.1) break; const x=ex+Math.sin(a)*5.7, z=ez+Math.cos(a)*5.7; const m=mesh(new THREE.BoxGeometry(1.6,.22,1.1),wood,x,y-.11,z,scene); m.rotation.y=a; plats.push({x,z,r:.95,top:y}); st.push([x,z,y]); if(i%4===0) mesh(new THREE.CylinderGeometry(.05,.05,1.2,4),dbark,ex+Math.sin(a)*6.5,y+.6,ez+Math.cos(a)*6.5,scene); } props.elderSteps=st; props.elderTop=[ex,ez,top];
-    mesh(new THREE.BoxGeometry(1.6,2.6,.3),dbark,ex,CH(ex,ez+5)+1.3,ez+4.95,scene); mesh(new THREE.SphereGeometry(.12,6,5),flat('#d9b36c'),ex+.5,CH(ex,ez+5)+1.3,ez+5.15,scene); props.door=[ex,ez+5.6];
-    const sx=18, sz=-150; mesh(new THREE.CylinderGeometry(1.2,1.5,1,10),bark,sx,CH(sx,sz)+.5,sz,scene); mesh(new THREE.CylinderGeometry(1.15,1.15,.05,14),flat('#c9a56f'),sx,CH(sx,sz)+1.02,sz,scene); rocks.push({x:sx,z:sz,r:1.4}); props.stump=[sx,sz];
-    props.zipBig=zipline([ex-.5,top+1.6,ez+5],[ctr[0]+1.6,VY+1.2,ctr[1]-1]); }
-  // fireflies over the floor
-  props.flies=[]; for(let i=0;i<40;i++){ const s=glowSprite(TEX.warm,.5,.7); const x=rand(-10,45), z=rand(-165,0); s.position.set(x,CH(x,z)+rand(1,4),z); scene.add(s); props.flies.push({s,x,z,p:rand(0,6)}); }
+  // the rope ladder: the kitty lowers it from the south tree (it's how you get up at all)
+  vines.push(ladder(14,-195.2,CH(14,-195.2)+.1,F3VY+.05,0,-1,14,-197)); props.ladder=[14,-195.2];
+  // lookout on the tallest tree: from up here you can see the Elder Tree and its lantern, far away
+  plats.push({x:54,z:-228,r:3.2,top:24}); mesh(new THREE.CylinderGeometry(3.2,3.2,.3,14),wood,54,23.85,-228,scene); for(let a=0;a<6.28;a+=.45) mesh(new THREE.CylinderGeometry(.06,.06,1,4),dbark,54+Math.sin(a)*3.1,24.5,-228+Math.cos(a)*3.1,scene); vines.push(ladder(54,-225,F3VY+.05,24.05,0,-1,54,-226.6)); props.lookout=[54,-228,24];
+  // the hanging hut (side pearl), jump stumps out to it, a zipline back to the great tree
+  { const hx=-10, hz=-232; mesh(new THREE.BoxGeometry(3.4,2.4,3.4),wood,hx,F3VY+1.5,hz,scene); mesh(new THREE.ConeGeometry(3,1.5,4),flat('#7a3a28'),hx,F3VY+3.4,hz,scene).rotation.y=Math.PI/4; mesh(new THREE.CylinderGeometry(2.8,2.8,.3,12),wood,hx,F3VY+.15,hz,scene); plats.push({x:hx,z:hz,r:2.8,top:F3VY+.3}); for(const s of [-1,1]) mesh(new THREE.CylinderGeometry(.03,.03,10,4),flat('#c9a56f'),hx+s,F3VY+6,hz,scene);
+    for(const [x,z,y] of [[1,-228.4,16.3],[-3.6,-230,16.7]]){ mesh(new THREE.CylinderGeometry(.6,.7,y-CH(x,z),8),dbark,x,(y+CH(x,z))/2,z,scene); plats.push({x,z,r:.7,top:y}); }
+    props.hut=[hx,hz,F3VY+.3]; props.zipHut=zipline([hx+1,F3VY+2,hz+1.2],[F3CTR[0]-3,F3VY+.8,F3CTR[1]+3]); }
+  // the kitty elders on the great tree deck, and the alarm horn
+  props.elders=[]; for(const [dx,dz,c] of [[-2.4,2.6,'#a8a8b0'],[0,3.4,'#d8c8b0'],[2.4,2.6,'#8a7a6a']]){ const k=new THREE.Group(); mesh(new THREE.SphereGeometry(.5,10,8),toon(c),0,.5,0,k).scale.set(1,1.1,1.2); mesh(new THREE.SphereGeometry(.36,10,8),toon(c),0,1.1,.3,k); for(const s of [-.18,.18]) mesh(new THREE.ConeGeometry(.12,.26,4),toon(c),s,1.42,.3,k); mesh(new THREE.BoxGeometry(.5,.05,.3),toon('#6a4a8a'),0,.98,.1,k); k.position.set(F3CTR[0]+dx,F3VY,F3CTR[1]+dz); k.rotation.y=Math.atan2(-dx,-dz)+Math.PI; scene.add(k); props.elders.push(k); }
+  { const hn=mesh(new THREE.ConeGeometry(.45,1.6,10,1,true),new THREE.MeshToonMaterial({color:col('#d9b36c'),side:THREE.DoubleSide}),F3CTR[0]+4.6,F3VY+1.4,F3CTR[1]-2.4,scene); hn.rotation.z=1.2; props.horn=[F3CTR[0]+4.2,F3CTR[1]-2.4]; }
+  // the rope bridges over the ravine, with the big platform halfway (the owl-bear's nest is underneath)
+  props.bridge=[]; for(let i=0;i<F3BR.length-1;i++){ const a=F3BR[i], b=F3BR[i+1]; props.bridge.push(...walk([a[0],a[1]],[b[0],b[1]],a[2],b[2],.4,1.5)); }
+  deckRing(70,-270,5.4,17.2); mesh(new THREE.CylinderGeometry(.9,1.2,30,8),bark,70,2.5,-270,scene); props.plat=[70,-270,17.2];
+  { const nest=new THREE.Mesh(new THREE.TorusGeometry(2.4,.9,6,14),flat('#6a5a3a')); nest.rotation.x=Math.PI/2; nest.position.set(70,9,-270); scene.add(nest); }
+  { const wm=new THREE.MeshStandardMaterial({color:col('#5aa0b8'),transparent:true,opacity:.75,roughness:.2}); const L=Math.hypot(34,92); const w=new THREE.Mesh(new THREE.PlaneGeometry(8,L+6),wm); w.rotation.x=-Math.PI/2; w.rotation.z=-Math.atan2(34,-92); w.position.set(77,-8.4,-284); scene.add(w); }
+  // BELL GLADE: the bell tree (ring where the bridges land, bells up top, spiral stairs down to the glade, a zipline out to the root path)
+  { const bx=100, bz=-346; giant(bx,bz,26,2.4); deckRing(bx,bz,4.4,19); plats.push({x:bx,z:bz,r:3.4,top:26}); mesh(new THREE.CylinderGeometry(3.4,3.4,.3,14),wood,bx,25.85,bz,scene); vines.push(ladder(bx,-342.6,19.05,26.05,0,-1,bx,-344.2));
+    props.bells=[]; for(let i=0;i<3;i++){ const a=i*2.1+.5; const bl=mesh(new THREE.ConeGeometry(.55,.85,10,1,true),new THREE.MeshToonMaterial({color:col(['#d9b36c','#c9a056','#e8c47a'][i]),side:THREE.DoubleSide}),bx+Math.sin(a)*3.1,28,bz+Math.cos(a)*3.1,scene); props.bells.push(bl); mesh(new THREE.CylinderGeometry(.03,.03,2,4),flat('#c9a56f'),bx+Math.sin(a)*3.1,29.2,bz+Math.cos(a)*3.1,scene); }
+    const st=[]; for(let i=0;i<80;i++){ const a=3.4+i*.21, y=18.7-i*.29; const x=bx+Math.sin(a)*5.6, z=bz+Math.cos(a)*5.6; if(y<CH(x,z)+.15) break; const m=mesh(new THREE.BoxGeometry(1.7,.2,1.2),wood,x,y-.1,z,scene); m.rotation.y=a; plats.push({x,z,r:.95,top:y}); st.push([x,z,y]); } props.bellStairs=st; props.bellTop=[bx,bz,26];
+    props.zipBell=zipline([bx-.6,27.6,bz-2.4],[80,3.6,-382]); }
+  // THE ELDER TREE: a huge hollow trunk. The door is on the south side; inside, a spiral of steps climbs the inner wall to the top. The elder lantern hangs high in its branches.
+  { const {x:ex,z:ez,R,top}=F3ELDER; const tm=new THREE.MeshToonMaterial({color:col('#6a4430'),transparent:true,opacity:1,side:THREE.DoubleSide}); const tw=new THREE.Mesh(new THREE.CylinderGeometry(R+.2,R+1.6,top+1,22,1,true),tm); tw.position.set(ex,top/2,ez); scene.add(tw); fade.push(tw);
+    for(let k=0;k<7;k++){ const a=k*.9+.4; if(Math.abs(((a+Math.PI)%(2*Math.PI))-Math.PI)<.6) continue; const rt=mesh(new THREE.CylinderGeometry(.6,1.4,7,6),dbark,ex+Math.sin(a)*(R+2.6),2.4,ez+Math.cos(a)*(R+2.6),scene); rt.rotation.x=Math.cos(a)*.9; rt.rotation.z=-Math.sin(a)*.9; }
+    const door=0; for(let a=0;a<6.28;a+=.3){ const da=Math.abs(((a-door+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI); if(da<.3) continue; walls.push({cx:ex,cz:ez,R,a0:a-.15,a1:a+.15,y0:-2,y1:top-.6}); }
+    { const fr=mesh(new THREE.TorusGeometry(1.5,.3,6,12,Math.PI),dbark,ex,CH(ex,ez+R)+1.6,ez+R+.2,scene); fr.rotation.y=0; }
+    const st=[], stM=[]; for(let i=0;i<170;i++){ const a=door+.7+i*.2, y=2.4+i*.27; if(y>top-.15) break; const x=ex+Math.sin(a)*5.4, z=ez+Math.cos(a)*5.4; const m=mesh(new THREE.BoxGeometry(1.8,.22,1.25),wood,x,y-.11,z,scene); m.rotation.y=a; plats.push({x,z,r:.95,top:y}); st.push([x,z,y]); stM.push(m); if(i%9===0){ const s=glowSprite(TEX.teal,.9,.5); s.position.set(ex+Math.sin(a)*6.6,y+1,ez+Math.cos(a)*6.6); scene.add(s); } } props.elderSteps=st; props.elderStepM=stM;
+    mesh(new THREE.CylinderGeometry(R+2,R+2,.4,22),wood,ex,top-.2,ez,scene); plats.push({x:ex,z:ez,r:R+2,top}); for(let a=0;a<6.28;a+=.35) mesh(new THREE.CylinderGeometry(.07,.07,1.1,4),dbark,ex+Math.sin(a)*(R+1.9),top+.55,ez+Math.cos(a)*(R+1.9),scene);
+    for(let k=0;k<6;k++){ const a=k*1.05; const br=mesh(new THREE.CylinderGeometry(.5,1,12,6),bark,ex+Math.sin(a)*6,top+6,ez+Math.cos(a)*6,scene); br.rotation.z=Math.sin(a)*.8; br.rotation.x=-Math.cos(a)*.8; fade.push(br); }
+    for(let k=0;k<5;k++) mesh(new THREE.SphereGeometry(12-k*1.6,12,10),leaf[k%3],ex+rand(-3,3),top+16+k*3,ez+rand(-3,3),scene);
+    // the elder lantern, hanging from a high branch: it glows over the whole forest (you can see it from the village lookout)
+    { const lx=ex+6, lz=ez+1, ly=top+9; mesh(new THREE.CylinderGeometry(.03,.03,3,4),flat('#3a2c22'),lx,ly+1.8,lz,scene); const lb=new THREE.Group(); lb.position.set(lx,ly,lz); scene.add(lb); mesh(new THREE.CylinderGeometry(.7,.8,1.4,8),new THREE.MeshStandardMaterial({color:col('#ffe6a8'),emissive:col('#ffcf6b'),emissiveIntensity:1.1}),0,0,0,lb); mesh(new THREE.ConeGeometry(.95,.6,8),dbark,0,1,0,lb); const g1=glowSprite(TEX.warm,9,.85); g1.material.fog=false; lb.add(g1); const g2=glowSprite(TEX.warm,26,.35); g2.material.fog=false; lb.add(g2); props.lantern={g:lb,g1,g2,x:lx,z:lz,y:ly}; }
+    props.elderTop=[ex,ez,top]; props.elderTw=tw; props.zipBig=zipline([ex-1,top+1.7,ez+R+1.2],[F3CTR[0]+2,F3VY+1.2,F3CTR[1]-2]); }
+  // fog that hangs on the forest floor, and fireflies
+  props.fogs=[]; for(let i=0;i<70;i++){ const pts=[[30,-218,24],[50,-416,22],[16,-120,30],[0,0,18]][i%4]; const a=rn()*6.28, r=rn()*pts[2]; const s=glowSprite(TEX.white,rand(9,15),.16); s.material.blending=THREE.NormalBlending; const x=pts[0]+Math.cos(a)*r, z=pts[1]+Math.sin(a)*r; s.position.set(x,CH(x,z)+1.1,z); scene.add(s); props.fogs.push({s,x,z,p:rn()*6}); }
+  props.flies=[]; for(let i=0;i<70;i++){ const s=glowSprite(TEX.warm,.5,.7); const x=rand(-20,90), z=rand(-430,0); s.position.set(x,CH(x,z)+rand(1,4),z); scene.add(s); props.flies.push({s,x,z,p:rand(0,6)}); }
+  props.hush=makeHushed(); hushedFade(props.hush,0); props.hush.position.set(4,CH(4,-236),-236); scene.add(props.hush);
   const zg={}; for(const z of REGIONS.forest.ZONES){ zg[z.id]=new THREE.Group(); scene.add(zg[z.id]); }
   setRegion(prev);
-  return {scene,env,zg,rocks,water,plats,vines,props,ridgeTops:[],gaps:[],brambles:[],darks:[]};
+  return {scene,env,zg,rocks,water,plats,vines,props,walls,fade,ridgeTops:[],gaps:[],brambles:[],darks:[]};
 }
-setTimeout(()=>{ MOBT.beetle=Object.assign({},MOBT.crab,{name:'Acorn Beetle',drop:'ore',hp:50}); MAPB.forest={cx:10,cz:-75,hw:60,hd:105}; },0);
+setTimeout(()=>{ MOBT.beetle=Object.assign({},MOBT.crab,{name:'Acorn Beetle',drop:'ore',hp:50}); MAPB.forest={cx:20,cz:-212,hw:120,hd:262}; },0);
 { const _mm3=makeMob; makeMob=function(kind){ if(kind==='beetle'){ const o=_mm3('crab'); o.body.traverse(m=>{ if(m.isMesh&&m.material&&m.material.color){ m.material=m.material.clone(); m.material.color.lerp(col('#7a5a3a'),.75); } }); return o; } return _mm3(kind); }; }
-// ---------- the sketch run: walk it, feel it ----------
+// ---------- the sketch run: walk it, feel it (story beats are placeholders until the story build) ----------
 let F3=null;
 function f3Start(addI){ brute.root.visible=false; B.x=900; B.z=900; B.state='roam'; hunt.rain=false; hunt.night=false; setSky(false,true); SND.setMood('explore');
-  F3={addI,zip:null,said:{}}; M={story:3,ch:1,step:'walk',stepT:0,addI,objs:[],flies:[],lights:[],rocks:[],blocks:[],cp:[0,9],quip:{},areas:{}};
-  s1Kitties(Math.max(1,SST().kits||1)); P.x=0; P.z=10; P.y=null; team.forEach((k,i)=>{ k.x=P.x-1+i; k.z=P.z+1.5; }); world.vines=world.vines||[];
+  F3={addI,zip:null,said:{},bunny:false}; M={story:3,ch:1,step:'walk',stepT:0,addI,objs:[],flies:[],lights:[],rocks:[],blocks:[],cp:[0,16],quip:{},areas:{}};
+  s1Kitties(Math.max(1,SST().kits||1)); P.x=0; P.z=16; P.y=null; team.forEach((k,i)=>{ k.x=P.x-1+i; k.z=P.z+1.5; }); world.vines=world.vines||[];
   const p=world.props, add=o=>{ addI(o); return inter[inter.length-1]; }, glow=(c,s)=>()=>{ const g=new THREE.Group(); const sp=glowSprite(c||TEX.teal,s||1.4,.6); sp.position.y=.8; g.add(sp); g.userData.glow=sp; return g; };
-  add({kind:'m-f3zip',id:'zip0',x:p.zip0.a[0],z:p.zip0.a[2],yy:p.boulder[2],r:1.6,act:'Ride the little zipline',build:glow()});
-  add({kind:'m-f3zip',id:'zipHut',x:p.hut[0]+.6,z:p.hut[1]+.8,yy:p.hut[2],r:1.5,act:'Ride the zipline back',build:glow()});
-  add({kind:'m-f3zip',id:'zipBig',x:p.elderTop[0],z:p.elderTop[1]+4.4,yy:p.elderTop[2],r:1.8,act:'Ride the long zipline home',build:glow(TEX.teal,2)});
-  add({kind:'m-f3look',id:'bell',x:p.bellTop[0],z:p.bellTop[1],yy:p.bellTop[2],r:2,act:'Ring the bells',build:glow(TEX.warm,1.6)});
-  for(const [x,z] of [[4,-2],[-5,6],[16,-54],[22,-66],[28,-150],[36,-160]]){ const m=addMob('beetle',x,z); m.s1=1; }
-  callout('Forest sketch: no story yet, just the layout. Walk it. Big pearls have 3 levels, look for the {s:rock steps} and the {s:little zipline}.',6); s1Say('Trees. So many trees. It smells like rain.',2.4); }
+  add({kind:'m-f3zip',id:'zip0',x:p.zip0.a[0]-.4,z:p.zip0.a[2]-.8,yy:p.boulder[2],r:1.8,act:'Ride the little zipline',build:glow()});
+  add({kind:'m-f3zip',id:'zipHut',x:p.hut[0]+.8,z:p.hut[1]+1,yy:p.hut[2],r:1.6,act:'Ride the zipline back',build:glow()});
+  add({kind:'m-f3zip',id:'zipBell',x:p.bellTop[0]-.6,z:p.bellTop[1]-1.8,yy:p.bellTop[2],r:1.8,act:'Ride the zipline down',build:glow()});
+  add({kind:'m-f3zip',id:'zipBig',x:p.elderTop[0],z:p.elderTop[1]+F3ELDER.R+.6,yy:p.elderTop[2],r:2,act:'Ride the long zipline home',build:glow(TEX.teal,2)});
+  add({kind:'m-f3look',id:'bell',x:p.bellTop[0],z:p.bellTop[1],yy:p.bellTop[2],r:2.2,act:'Ring the bells',build:glow(TEX.warm,1.6)});
+  add({kind:'m-f3look',id:'lookout',x:p.lookout[0],z:p.lookout[1],yy:p.lookout[2],r:2.4,act:'Look out over the forest',build:glow(TEX.warm,1.4)});
+  add({kind:'m-f3talk',id:'birch',x:p.birch[0],z:p.birch[1]+1,r:2.6,act:'Talk to the ranger',build:()=>new THREE.Group()});
+  add({kind:'m-f3talk',id:'elders',x:F3CTR[0],z:F3CTR[1]+2.2,yy:F3VY,r:2.6,act:'Talk to the kitty elders',build:()=>new THREE.Group()});
+  add({kind:'m-f3look',id:'note',x:p.cherry[0]+.9,z:p.cherry[1]+.9,r:1.8,act:'Look at the base of the cherry tree',build:glow(TEX.warm,1.2)});
+  add({kind:'m-f3look',id:'bunny',x:p.bunny.position.x,z:p.bunny.position.z,r:1.8,act:'Pick up the bunny',build:()=>new THREE.Group()});
+  add({kind:'m-f3look',id:'horn',x:p.horn[0],z:p.horn[1],yy:F3VY,r:1.8,act:'Look at the horn',build:()=>new THREE.Group()});
+  add({kind:'m-f3look',id:'door',x:F3ELDER.x,z:F3ELDER.z+F3ELDER.R+1.6,r:2.2,act:'Look at the Elder Tree door',build:()=>new THREE.Group()});
+  for(const [x,z] of [[6,-6],[-8,8],[14,-60],[24,-150],[28,-162],[44,-410],[60,-416]]){ const m=addMob('beetle',x,z); m.s1=1; }
+  callout('Forest sketch v2: much wider, redwood size. Walk it. {s:Swipe the right side} of the screen to turn the camera.',6); s1Say('These trees are ENORMOUS. I can’t even see the tops.',2.6); }
 function f3Interact(it){ const p=world.props;
-  if(it.kind==='m-f3zip'){ F3.zip={t:0,id:it.id}; P.state='idle'; SND.whoosh(); s1Say(it.id==='zipBig'?'This one’s SO long. Wheeeeee!':'Whee!',1.6); return; }
-  if(it.kind==='m-f3look'){ SND.chime(); setTimeout(()=>SND.chime(),300); setTimeout(()=>SND.chime(),600); p.bells.forEach((b,i)=>setTimeout(()=>{ b.rotation.z=.5; setTimeout(()=>b.rotation.z=0,250); },i*300)); startVista({x:30,z:-150,title:'The Elder Tree',text:'From the bell tower you can see it: the oldest tree in the forest, taller than everything.',say:'Whoa. That tree is HUGE.'},true,'Forest viewpoint'); return; } }
-function f3Tick(dt,T){ if(!F3) return; const p=world.props;
-  p.flies.forEach((f,i)=>{ f.s.position.x=f.x+Math.sin(T*.6+f.p)*1.2; f.s.position.y=CH(f.x,f.z)+2+Math.sin(T*1.3+f.p)*.8; f.s.material.opacity=.4+.4*Math.sin(T*3+f.p); });
-  if(p.koi) p.koi.forEach((k,i)=>{ const a=T*.5+i*1.6; k.position.x=-13+Math.cos(a)*1.6; k.position.z=-62+Math.sin(a)*1.6; k.rotation.y=-a; });
-  if(F3.zip){ const Z=p[F3.zip.id], dur=F3.zip.id==='zipBig'?7:2; F3.zip.t+=dt/dur; const t=Math.min(1,F3.zip.t); P.x=lerp(Z.a[0],Z.b[0],t); P.z=lerp(Z.a[2],Z.b[2],t); P.y=lerp(Z.a[1],Z.b[1],t)-1.1-Math.sin(t*Math.PI)*.5; P.vy=0; P.air=true; P.ang=Math.atan2(Z.b[0]-Z.a[0],Z.b[2]-Z.a[2]); if(t>=1){ F3.zip=null; P.y=Z.b[1]-.6; P.vy=0; P.air=true; } }
-  // fell into the ravine: back to the village
-  if(P.y!=null&&P.y<-3&&!F3.fall){ F3.fall=1; s1Say('Whoa! Okay. Back up top.',2); fade(()=>{ P.x=26; P.z=-78; P.y=14.3; P.air=true; setTimeout(()=>F3.fall=0,600); }); }
+  if(it.kind==='m-f3zip'){ F3.zip={t:0,id:it.id}; P.state='idle'; SND.whoosh(); s1Say(it.id==='zipBig'?'This one goes ALL the way back. Wheeeeee!':'Whee!',1.8); return; }
+  if(it.kind==='m-f3talk'){ if(it.id==='birch') d4Talk([p.birch[0],p.birch[1],p.birch[2]],[['Ranger Birch','Well, hello there. Careful in these woods. The fog’s been sitting low lately.'],['Ranger Birch','Could you do me a favor? A little gray bunny wandered off. Last I saw, she was headed for the hollow log.'],['Ranger Birch','Funny thing. A while back I saw something bright streak right over the trees. Headed for the desert.'],['🦊 You','Something bright?']]);
+      else d4Talk([F3CTR[0],F3CTR[1]+3.4,F3VY],[['Kitty Elder','A visitor! It’s been a long time since anyone climbed our ladder.'],['Kitty Elder','The last one was a pilot. He lit our great lantern, way up in the Elder Tree.'],['🦊 You','A pilot?'],['Kitty Elder','He said it would keep the whole forest bright. And it has. Every night since.']]); return; }
+  if(it.kind==='m-f3look'){
+    if(it.id==='bell'){ SND.chime(); setTimeout(()=>SND.chime(),300); setTimeout(()=>SND.chime(),600); p.bells.forEach((b,i)=>setTimeout(()=>{ b.rotation.z=.5; setTimeout(()=>b.rotation.z=0,250); },i*300)); s1Say('Ding, dong, ding! (In the story, the order matters.)',2.4); return; }
+    if(it.id==='lookout'){ startVista({x:F3ELDER.x,z:F3ELDER.z,title:'The Elder Tree',text:'Way out past the bridges: the oldest tree in the forest. Something glows high in its branches.',say:'That glow… is that a lantern?'},true,'Forest viewpoint'); return; }
+    if(it.id==='note'){ SND.keep&&SND.keep(); s1Say('A cherry blossom tree? Koi fish? None of this makes any sense out here.',3); setTimeout(()=>s1Say('…There’s a note at the base of the tree: “Best birthday plan: no plan.”',3.4),3100); return; }
+    if(it.id==='bunny'){ if(F3.bunny) return; F3.bunny=true; p.bunny.visible=false; SND.rescue&&SND.rescue(); s1Say('Found you! Come on, little one. Ranger Birch is worried.',2.8); callout('You found the {s:lost bunny}. (In the story, she waits for you at camp.)',4); return; }
+    if(it.id==='horn'){ s1Say('A big horn. For warning the whole village. (In the story, you hold off the thorn squirrels here.)',3); return; }
+    if(it.id==='door'){ s1Say('The Elder Tree is hollow! There’s a way in.',2.4); return; } } }
+function f3Tick(dt,T){ if(!F3) return; const p=world.props; o5Walls();
+  p.flies.forEach(f=>{ f.s.position.x=f.x+Math.sin(T*.6+f.p)*1.2; f.s.position.y=CH(f.x,f.z)+2+Math.sin(T*1.3+f.p)*.8; f.s.material.opacity=.4+.4*Math.sin(T*3+f.p); });
+  p.fogs.forEach(f=>{ f.s.position.x=f.x+Math.sin(T*.12+f.p)*3; });
+  if(p.koi) p.koi.forEach((k,i)=>{ const a=T*.5+i*1.25; k.position.x=-28+Math.cos(a)*2.4; k.position.z=-184+Math.sin(a)*2.4; k.rotation.y=-a; });
+  if(p.petals) p.petals.forEach(o=>{ const t=(T*.25+o.p)%4; o.m.position.set(p.cherry[0]+Math.sin(o.p*3+T*.7)*(1+t),CH(p.cherry[0],p.cherry[1])+5-t*1.2,p.cherry[1]+Math.cos(o.p*2+T*.5)*(1+t)); o.m.rotation.set(T+o.p,T*.7,0); });
+  { const L=p.lantern; L.g.rotation.z=Math.sin(T*.9)*.05; L.g1.material.opacity=.75+.1*Math.sin(T*2.3); }
+  if(F3.zip){ const Z=p[F3.zip.id], dur=Math.max(2.4,Z.L/16); F3.zip.t+=dt/dur; const t=Math.min(1,F3.zip.t); P.x=lerp(Z.a[0],Z.b[0],t); P.z=lerp(Z.a[2],Z.b[2],t); P.y=lerp(Z.a[1],Z.b[1],t)-1.1-Math.sin(t*Math.PI)*.6; P.vy=0; P.air=true; P.ang=Math.atan2(Z.b[0]-Z.a[0],Z.b[2]-Z.a[2]); if(t>=1){ F3.zip=null; P.y=Z.b[1]-.6; P.vy=0; P.air=true; } }
+  // fell into the ravine: back to the start of the bridges
+  if(P.y!=null&&P.y<-5&&!F3.fall){ F3.fall=1; s1Say('Whoa! Okay. Back up top.',2); fade(()=>{ P.x=F3BR[0][0]-1.5; P.z=F3BR[0][1]+2.5; P.y=F3VY+.3; P.air=true; setTimeout(()=>F3.fall=0,600); }); }
   const y=(P.y!=null?P.y:CH(P.x,P.z));
-  if(!F3.said.goat&&Math.hypot(P.x+11,P.z+11)<5.5&&y>5){ F3.said.goat=1; s1Say('That boulder looks too steep… oh, wait. Rock steps. Like stairs.',2.8); }
-  if(!F3.said.view&&y>10&&Math.hypot(P.x+11,P.z+11)<2.5){ F3.said.view=1; s1Say('You can see the whole clearing from up here. And a zipline!',2.6); }
-  if(!F3.said.lad&&Math.hypot(P.x-13,P.z+60)<3&&y<4){ F3.said.lad=1; s1Say('A rope ladder… up into the trees!',2.2); }
-  if(!F3.said.bridge&&Math.hypot(P.x-28.6,P.z+79)<3&&y>13){ F3.said.bridge=1; s1Say('Rope bridges. Over THAT drop. Don’t look down…',2.6); }
-  if(!F3.said.elder&&y>30){ F3.said.elder=1; s1Say('The top of the Elder Tree. I can see EVERYTHING.',2.6); }
-  { const z=zoneAt(P.x,P.z); if(z&&!M.quip[z.id]&&Math.hypot(P.x-z.x,P.z-z.z)<z.r&&Math.abs(y-z.h)<2){ M.quip[z.id]=1; const q={shelf:'A mossy shelf. Cozy.',grotto:'Glowing mushrooms! Bouncy ones too.',hollow:'Ferns taller than me.',garden:'A secret garden. With fish!',floor:'There’s a whole village up in those trees.',glade:'Bells? In a tree?',elder:'That’s the biggest tree I’ve ever seen.'}[z.id]; if(q) s1Say(q,2.4); } } }
-function f3Target(){ const p=world.props, y=(P.y!=null?P.y:CH(P.x,P.z)); if(P.z>-46) return {x:12,z:-44}; if(P.z>-60&&y<4) return {x:13,z:-60.6}; if(y>12&&P.z>-80) return {x:28.6,z:-79}; if(P.z>-122&&y>12) return {x:45,z:-123.6}; if(P.z>-140) return {x:34,z:-139.5}; if(y<30) return {x:p.elderSteps[0][0],z:p.elderSteps[0][1]}; return {x:p.elderTop[0],z:p.elderTop[1]+4.4}; }
-function f3Objective(){ const y=(P.y!=null?P.y:CH(P.x,P.z)); if(P.z>-46) return 'Explore {p:Mossgate}, then take the cliff path north'; if(P.z>-60&&y<4) return 'Climb the rope ladder up to the {p:Treetop Village}'; if(y>12&&P.z>-80) return 'Cross the {p:rope bridges} over the ravine'; if(P.z>-140) return 'Ring the bells, then go down to the {p:Elder Tree}'; return 'Climb the {p:Elder Tree}'; }
-function f3Meta(){ return '<span class="chip" style="background:#4f8a40">Story 3 · Sketch</span>'; }
-function f3Respawn(){ return [0,9]; }
+  // inside the Elder Tree: the trunk goes see-through and the camera swings around the spiral with you
+  { const E=F3ELDER, inside=Math.hypot(P.x-E.x,P.z-E.z)<E.R-.2&&y<E.top-.4; p.elderTw.material.opacity=lerp(p.elderTw.material.opacity,inside?.12:1,Math.min(1,dt*5)); p.elderTw.material.depthWrite=!inside; if(inside) camAround(E.x,E.z,true); else if(F3.inE) camAround(0,0,false); if(inside||F3.inE){ p.elderStepM.forEach(m=>m.visible=!inside||m.position.y<y+2.2); } if(inside&&!F3.said.inE){ F3.said.inE=1; s1Say('It’s hollow all the way up! Stairs, round and round the inside…',2.8); } F3.inE=inside; }
+  { const d=Math.hypot(P.x-p.hush.position.x,P.z-p.hush.position.z); hushedFade(p.hush,d<46&&d>14?.8:0); if(d<40&&!F3.said.hush){ F3.said.hush=1; s1Say('…Someone’s standing in the fog down there. Watching.',2.8); } }
+  if(!F3.said.goat&&Math.hypot(P.x+32,P.z+24)<6.5&&y>6){ F3.said.goat=1; s1Say('That boulder looks too steep… oh, wait. Rock steps. Like stairs.',2.8); }
+  if(!F3.said.view&&y>11&&Math.hypot(P.x+32,P.z+24)<2.6){ F3.said.view=1; s1Say('You can see the whole clearing from up here. And a zipline!',2.6); }
+  if(!F3.said.walk&&P.z<-30&&P.z>-40){ F3.said.walk=1; s1Say('The path squeezes right between the trunks. I feel like a mouse.',2.8); }
+  if(!F3.said.lad&&Math.hypot(P.x-14,P.z+195)<4&&y<4){ F3.said.lad=1; s1Say('A rope ladder… up into the trees!',2.2); }
+  if(!F3.said.bridge&&Math.hypot(P.x-F3BR[0][0],P.z-F3BR[0][1])<3&&y>14){ F3.said.bridge=1; s1Say('Rope bridges. Over THAT drop. Don’t look down…',2.6); }
+  if(!F3.said.top&&y>F3ELDER.top-1&&Math.hypot(P.x-F3ELDER.x,P.z-F3ELDER.z)<F3ELDER.R+2){ F3.said.top=1; s1Say('The top of the Elder Tree. And the lantern… it’s so warm.',2.8); }
+  { const z=zoneAt(P.x,P.z); if(z&&!M.quip[z.id]&&Math.hypot(P.x-z.x,P.z-z.z)<z.r&&Math.abs(y-z.h)<2){ M.quip[z.id]=1; const q={shelf:'A mossy shelf. Cozy.',grotto:'Glowing mushrooms! Bouncy ones too.',hollow:'Ferns taller than me.',garden:'Wait… a garden? Out here?',floor:'There’s a whole village up in those trees.',glade:'Bells? In a tree?',elder:'That’s the biggest tree I’ve ever seen.'}[z.id]; if(q) s1Say(q,2.4); } } }
+function f3Target(){ const p=world.props, y=(P.y!=null?P.y:CH(P.x,P.z)); if(P.z>-20) return {x:5,z:-22}; if(P.z>-145&&y<5) return {x:16,z:-146}; if(P.z>-195&&y<5) return {x:14,z:-195.6}; if(y>12&&P.z>-233&&P.x<56) return {x:F3BR[0][0],z:F3BR[0][1]}; if(P.z>-340&&y>12) return {x:F3BR[6][0],z:F3BR[6][1]}; if(P.z>-400&&y<12) return {x:68,z:-396}; if(y<F3ELDER.top-1) return {x:F3ELDER.x,z:F3ELDER.z+F3ELDER.R+1}; return {x:p.elderTop[0],z:p.elderTop[1]+F3ELDER.R+.6}; }
+function f3Objective(){ const y=(P.y!=null?P.y:CH(P.x,P.z)); if(P.z>-20) return 'Explore {p:Mossgate}, then take the {p:Redwood Walk} north'; if(P.z>-150&&y<5) return 'Follow the narrow trail between the giants to {p:Fern Hollow}'; if(P.z>-195&&y<5) return 'Climb the rope ladder up to the {p:Treetop Village}'; if(y>12&&P.z>-233&&P.x<56) return 'Walk the plank paths, then cross the {p:rope bridges}'; if(P.z>-340&&y>12) return 'Cross the bridges to the {p:Bell Tree}'; if(y<F3ELDER.top-1) return 'Go inside the {p:Elder Tree} and climb'; return 'Ride the long zipline home'; }
+function f3Meta(){ return '<span class="chip" style="background:#4f8a40">Story 3 · Sketch v2</span>'; }
+function f3Respawn(){ return [0,16]; }
 window.__f3=()=>({F3,world,P});
 // test menu: walk the forest sketch
 setTimeout(()=>{ const b=[...document.querySelectorAll('button')].find(x=>x.textContent==='Test'); if(!b) return; const oc=b.onclick; b.onclick=e=>{ oc(e); setTimeout(()=>{ const o=document.querySelector('#sheet .opts'); if(o&&!o.querySelector('.f3b')){ const n=document.createElement('button'); n.className='f3b gold'; n.textContent='Forest sketch (walk it)'; n.onclick=()=>{ closeSheet(); startHunt('sketch3'); }; o.appendChild(n); } },80); }; },520);
 
-/* =============== STORY 5 SKETCH: THE OCEAN (walkable layout, no story yet) =============== */
-// South to north: Kanan-style cliff road (F16 -> F1) -> Zuma beach + tide pools -> the waves push you back (Gatekeeper) -> the turtle (Ride) ->
-// open water: scattered islands, whirlpools, blowholes (Joyride), lighthouse you climb INSIDE -> the oil rig on its legs (3 decks, radio room you walk into,
-// lockers north, dock) -> the dive (current spirals you down) -> the deep trench (kelp, jellies) -> the sea cave (octopus sleeping).
-const O5W=0;                       // sea level
-const O5S=[ // carved land (min): [kind,...args,height,edge]
-  ['r',-14,22,6,12,3.2,16,12,1.2],['r',6,12,-8,2,3.2,12,8,1.2],['r',-8,2,8,-8,3.2,8,4.5,1.2],['r',8,-8,-2,-17,3.2,4.5,1.4,1.2],   // the cliff road, zig-zagging down
-  ['c',-14,22,4.5,16,1.5],                                                    // the turnout at the top (start)
-  ['cap',-45,-22,45,-22,6,1,3],                                               // Zuma beach
-  ['c',-34,-20,6,1,2]];                                                       // tide pools (side pearl, west)
-const O5I=[ // islands + pads raised from the sea floor (max): [x,z,r,top,edge]
-  [-30,-82,8,2,4],[-27,-86,3.4,8.5,1.2],                                      // A: lighthouse island + its rocky bluff (small blowhole up)
-  [26,-98,9,2,4],                                                             // B: big island (blowholes, semi-boss spot)
-  [-16,-124,6.5,2,3.5],                                                       // C: the misty island (the Hushed watch you)
-  [32,-140,5,2,3]];                                                           // D: little island near the rig (otter net is on the rig leg)
-function o5Sea(x,z){ if(z>-22) return 24; const k=Math.min(1,(-22-z)/40); let d=lerp(-1.4,-9,k*k*(3-2*k)); if(z<-196){ const t=Math.min(1,(-196-z)/10); d=lerp(d,-12,t); } return d; }
-function o5H(x,z){ let h=o5Sea(x,z); if(z>-30&&z<=-22) h=lerp(o5Sea(x,-30.01),24,Math.pow((z+30)/8,2));
-  if(z>-30) h+=n2(x*.1,z*.1)*1.5;
-  for(const s of O5S){ let d,r,hh,e; if(s[0]==='c'){ d=Math.hypot(x-s[1],z-s[2]); r=s[3]; hh=s[4]; e=s[5]; } else if(s[0]==='r'){ const dx=s[3]-s[1], dz=s[4]-s[2], L=dx*dx+dz*dz; const t=Math.max(0,Math.min(1,((x-s[1])*dx+(z-s[2])*dz)/L)); d=d4Seg(x,z,s[1],s[2],s[3],s[4]); r=s[5]; hh=lerp(s[6],s[7],t); e=s[8]; } else { d=d4Seg(x,z,s[1],s[2],s[3],s[4]); r=s[5]; hh=s[6]; e=s[7]; }
-    const k=Math.min(1,Math.max(0,(d-r)/e)); const v=hh+(24-hh)*(k*k*(3-2*k)); if(v<h) h=v; }
-  for(const [ix,iz,r,top,e] of O5I){ const d=Math.hypot(x-ix,z-iz); const k=Math.min(1,Math.max(0,(d-r)/e)); const v=lerp(top,-9,k*k*(3-2*k)); if(v>h) h=v; }
-  // the deep trench past the rig, and the sea cave at its end
-  { const d=d4Seg(x,z,0,-206,4,-268); const k=Math.min(1,Math.max(0,(d-8)/3)); const v=lerp(-32,-12,k*k*(3-2*k)); if(z<-198&&v<h) h=v; }
-  { const d=Math.hypot(x-4,z+276); const k=Math.min(1,Math.max(0,(d-12)/2)); const v=lerp(-32,6,k*k*(3-2*k)); if(z<-262&&v<h) h=v; else if(z<-262&&d>14) h=Math.max(h,6); }
+/* =============== STORY 5: THE OCEAN (v2, Dec 15) — open hillside, real waves, a big oil rig of catwalks and rooms =============== */
+// Ch1 The Shore: Kanan Road down a walkable hillside (no walls behind you) -> Zuma Beach, baby sea turtles hatching -> the surf (waves push you back, big ones hurt) -> the turtle
+// Ch2 Open Water: islands with fishing nets (Old Gulp's fight), whirlpools between them, blowholes, the lighthouse, the washed-up supply boat (radio log), the otter on the rig leg
+// Ch3 The Oil Rig: long to the north, wide to the west. Boat landing -> landing deck -> control room (haywire) -> radio room (R's voice) -> high catwalk north
+//     -> crew quarters (the mechanic) -> engine room (oil sludge) -> dive deck (suits, the moon pool). Side: derrick crow's nest, helipad, flare boom.
+// Ch4 The Deep: dive through the moon pool -> kelp, glowing meadow, sunken piano, anglerfish -> the trench -> Whirlmaw's sea cave
+const O5W=0;
+const O5S=[ // land shapes: [kind,...args,height,edge,raise]
+  ['r',-14,22,6,12,3.2,16,12,1.2],['r',6,12,-8,2,3.2,12,8,1.2],['r',-8,2,8,-8,3.2,8,4.5,1.2],['r',8,-8,-2,-17,3.2,4.5,1.4,1.2],   // Kanan Road, zig-zagging down the hill
+  ['c',-14,22,4.5,16,1.5],                                                 // the turnout at the top (start)
+  ['cap',-50,-23,50,-23,6,1,3,1],['c',-40,-20,6,1,2,1],                    // Zuma Beach + tide pools
+  ['c',-30,-82,8,2,4,1],['c',-27,-86,3.4,8.5,1.2,1],                        // A: lighthouse island + bluff
+  ['c',26,-98,9,2,4,1],                                                    // B: blowhole island (Old Gulp's perch)
+  ['c',-16,-124,7,2,3.5,1],                                                // C: misty island
+  ['c',32,-140,6,2,3,1]];                                                  // D: the little island with the washed-up supply boat
+function o5Base(x,z,dd){ if(z>-20) return 1.2+(z+20)*.4+n2(x*.08,z*.08)*.8+12*fxSS((Math.abs(x)-46)/26); let d=lerp(1.2,-9,fxSS((-20-z)/36)); if(z<-262){ d=lerp(d,-13,fxSS((-262-z)/10)); } return d; }
+function o5H(x,z){ let h=fxCarve(O5S,x,z,o5Base);
+  { const d=d4Seg(x,z,-12,-278,-6,-330); const k=Math.min(1,Math.max(0,(d-9)/3)); const v=lerp(-32,-13,k*k*(3-2*k)); if(z<-266&&v<h) h=v; }
+  { const d=Math.hypot(x+4,z+344); const k=Math.min(1,Math.max(0,(d-12)/2)); const v=lerp(-32,6,k*k*(3-2*k)); if(z<-332&&v<h) h=v; else if(z<-332&&d>14) h=Math.max(h,6); }
   return h; }
 REGIONS.ocean=(()=>{ const Z=(id,name,x,z,r,h)=>({id,name,x,z,r,h,floor:'#e9d6a8',alt:'#e0cc98'}); const ZONES=[
-  Z('top','Kanan Road',-14,22,4,16),Z('r1','Cliff Road',-4,17,2.4,14),Z('r2','Cliff Road',6,12,2.4,12),Z('r3','Cliff Road',-1,7,2.4,10),Z('r4','Cliff Road',-8,2,2.4,8),Z('r5','Cliff Road',0,-3,2.4,6),Z('r6','Cliff Road',8,-8,2.4,4.5),Z('r7','Cliff Road',3,-12.5,2.4,3),
-  Z('beach','Zuma Beach',0,-22,30,1),Z('pools','Tide Pools',-34,-20,5.5,1),
-  Z('surf','The Surf',0,-40,30,-2),Z('sea1','Open Water',0,-75,34,-6),Z('sea2','Open Water',0,-115,36,-9),Z('sea3','Open Water',0,-155,36,-9),Z('sea4','Open Water',0,-188,30,-9),
-  Z('isA','Lighthouse Island',-30,-82,8,2),Z('isB','Blowhole Island',26,-98,9,2),Z('isC','Misty Island',-16,-124,6.5,2),Z('isD','Little Island',32,-140,5,2),
-  Z('trench','The Deep',2,-235,7.5,-32),Z('trench2','The Deep',3,-252,7.5,-32),Z('cave','Sea Cave',4,-276,11,-32)];
-  const PATHS=[{a:'top',b:'r1',w:3},{a:'r1',b:'r2',w:3},{a:'r2',b:'r3',w:3},{a:'r3',b:'r4',w:3},{a:'r4',b:'r5',w:3},{a:'r5',b:'r6',w:3},{a:'r6',b:'r7',w:3},{a:'r7',b:'beach',w:3},{a:'beach',b:'pools',w:6},
-    {a:'beach',b:'surf',w:40},{a:'surf',b:'sea1',w:50},{a:'sea1',b:'sea2',w:60},{a:'sea2',b:'sea3',w:60},{a:'sea3',b:'sea4',w:50},{a:'sea1',b:'isA',w:14},{a:'sea2',b:'isB',w:16},{a:'sea2',b:'isC',w:12},{a:'sea3',b:'isD',w:10},
-    {a:'trench',b:'trench2',w:12},{a:'trench2',b:'cave',w:12}];
+  Z('top','Kanan Road',-14,22,4,16),Z('hill1','The Hillside',-14,10,16,10),Z('hill2','The Hillside',14,4,14,7),Z('hill3','The Hillside',-4,-8,16,4),
+  Z('beach','Zuma Beach',0,-23,34,1),Z('pools','Tide Pools',-40,-20,5.5,1),
+  Z('surf','The Surf',0,-46,40,-2),Z('sea1','Open Water',0,-80,40,-6),Z('sea2','Open Water',0,-118,42,-9),Z('sea3','Open Water',-6,-156,44,-9),Z('sea4','Open Water',-16,-196,46,-9),Z('sea5','Open Water',-16,-236,46,-9),
+  Z('isA','Lighthouse Island',-30,-82,8,2),Z('isB','Blowhole Island',26,-98,9,2),Z('isC','Misty Island',-16,-124,7,2),Z('isD','Little Island',32,-140,6,2),
+  Z('deep1','The Deep',-12,-282,8.5,-32),Z('deep2','The Deep',-9,-306,8.5,-32),Z('deep3','The Deep',-6,-326,8.5,-32),Z('cave','Sea Cave',-4,-344,11,-32)];
+  const PATHS=[{a:'top',b:'hill1',w:4},{a:'hill1',b:'hill2',w:10},{a:'hill1',b:'hill3',w:10},{a:'hill2',b:'hill3',w:10},{a:'hill3',b:'beach',w:10},{a:'beach',b:'pools',w:6},
+    {a:'beach',b:'surf',w:40},{a:'surf',b:'sea1',w:50},{a:'sea1',b:'sea2',w:60},{a:'sea2',b:'sea3',w:60},{a:'sea3',b:'sea4',w:56},{a:'sea4',b:'sea5',w:56},{a:'sea1',b:'isA',w:14},{a:'sea2',b:'isB',w:16},{a:'sea2',b:'isC',w:12},{a:'sea3',b:'isD',w:10},
+    {a:'deep1',b:'deep2',w:9},{a:'deep2',b:'deep3',w:9},{a:'deep3',b:'cave',w:9}];
   return {ZONES,PATHS,ZB:Object.fromEntries(ZONES.map(z=>[z.id,z])),STREAM:[],name:'The Pacific'}; })();
-const O5RIG={x:0,z:-176,decks:[7.5,12.5,17.5],pad:22.5};
+// the rig: decks (x,z,w,d,y) joined by catwalks and gangway stairs
+const O5D={land:[-6,-178,18,12,8],ctrl:[-24,-194,14,12,12.5],radio:[-50,-210,12,12,12.5],quart:[-34,-246,16,12,12.5],eng:[-8,-232,14,14,8],dive:[-6,-262,16,12,4.5],heli:[-60,-240,0,0,18]};
+const O5RIG={x:-6,z:-178,decks:[8,12.5,12.5],pad:18};
 let ocean=null;
 function buildOcean(){ const scene=new THREE.Scene(); const prev=REGID; setRegion('ocean');
-  const env=makeEnv(scene,{top:'#6fb4e0',mid:'#bfe2f2',bottom:'#e6f4f8',fog:'#cfe6ee',fogN:60,fogF:240,sun:'#fff6e0',sunI:1.6,hemiSky:'#d8f0ff',hemiGround:'#5a7a8a',hemiI:.85,sunPos:[40,70,40],moon:[-120,90,-260]});
-  makeTerrain(scene,{w:150,d:330,sx:150,sz:330,cx:5,cz:-130,H:CH,color:(x,y,z)=>{ if(y>14) return (n2(x*.2,z*.2)>0)?'#8a9a5a':'#7a8a4a'; if(y>5) return '#b0a070'; if(y>-.5) return (n2(x*.4,z*.4)>.2)?'#ead8a8':'#e2cc96'; if(y>-6) return '#c8b88a'; if(y>-14) return '#7a8a7a'; return '#3a4a5a'; }});
-  const rocks=[], water=[], plats=[], props={}, vines=[], walls=[]; const rn=seeded(505);
-  const wood=flat('#8a6a4a'), dk=flat('#4a3a2a'), rust=flat('#9a5a3a'), steel=flat('#8a929c'), dsteel=flat('#5a626c'), rock=flat('#7a7a72'), white=flat('#efeae0'), red=flat('#c9304e');
-  // the ocean surface (visual) + the swim water (stops before the trench so you can walk the bottom there)
-  { const wm=new THREE.MeshStandardMaterial({color:col('#3f9ac0'),transparent:true,opacity:.72,roughness:.15,metalness:.1}); const w=new THREE.Mesh(new THREE.PlaneGeometry(170,250,40,60),wm); w.rotation.x=-Math.PI/2; w.position.set(5,O5W,-145); scene.add(w); props.sea=w;
-    for(let z=-30;z>=-170;z-=20) for(let x=-60;x<=70;x+=20) water.push({x,z,r:15,y:O5W}); }
-  // foam line + waves on the beach
-  props.waves=[]; for(let i=0;i<4;i++){ const f=new THREE.Mesh(new THREE.BoxGeometry(90,.25,1.2),new THREE.MeshBasicMaterial({color:col('#ffffff'),transparent:true,opacity:.7})); f.position.set(0,.15,-30-i*5); scene.add(f); props.waves.push(f); }
-  // the cliff road: guard rail posts + a road sign
+  const env=makeEnv(scene,{top:'#6fb4e0',mid:'#bfe2f2',bottom:'#e6f4f8',fog:'#cfe6ee',fogN:70,fogF:280,sun:'#fff6e0',sunI:1.6,hemiSky:'#d8f0ff',hemiGround:'#5a7a8a',hemiI:.85,sunPos:[40,70,40],moon:[-120,90,-260]});
+  makeTerrain(scene,{w:180,d:420,sx:120,sz:280,cx:-5,cz:-160,H:CH,color:(x,y,z)=>{ if(y>6&&z>-20) return (n2(x*.2,z*.2)>0)?'#8a9a5a':'#9aa86a'; if(y>2.2&&z>-22) return (n2(x*.3,z*.3)>0)?'#b8a878':'#a8a070'; if(y>-.5) return (n2(x*.4,z*.4)>.2)?'#ead8a8':'#e2cc96'; if(y>-6) return '#c8b88a'; if(y>-14) return '#7a8a7a'; return '#3a4a5a'; }});
+  const rocks=[], water=[], plats=[], props={}, vines=[], walls=[], fade=[]; const rn=seeded(505);
+  const wood=flat('#8a6a4a'), dk=flat('#4a3a2a'), rust=flat('#9a5a3a'), steel=flat('#8a929c'), dsteel=flat('#5a626c'), rock=flat('#7a7a72'), white=flat('#efeae0'), red=flat('#c9304e'), yel=flat('#e8c440'), grate=flat('#6a727c');
+  // the ocean surface + swim water (stops before the trench so you can walk the bottom there)
+  { const wm=new THREE.MeshStandardMaterial({color:col('#3f9ac0'),transparent:true,opacity:.72,roughness:.15,metalness:.1}); const w=new THREE.Mesh(new THREE.PlaneGeometry(220,300,40,60),wm); w.rotation.x=-Math.PI/2; w.position.set(-5,O5W,-170); scene.add(w); props.sea=w;
+    for(let z=-30;z>=-270;z-=18) for(let x=-80;x<=60;x+=18) water.push({x,z,r:14,y:O5W}); }
+  // hillside brush + Kanan Road guard rails and sign
+  for(let i=0;i<70;i++){ const x=rand(-40,40), z=rand(-14,30); const y=CH(x,z); const b=mesh(new THREE.DodecahedronGeometry(rand(.5,1.1),0),flat(i%3?'#7a8a4a':'#9a9a5a'),x,y+.3,z,scene); b.scale.y=.6; }
   for(const [ax,az,bx,bz] of [[-14,22,6,12],[6,12,-8,2],[-8,2,8,-8],[8,-8,-2,-17]]){ const L=Math.hypot(bx-ax,bz-az), n=Math.floor(L/2.2); const nx=-(bz-az)/L, nz=(bx-ax)/L; for(let i=0;i<=n;i++){ const t=i/n, x=lerp(ax,bx,t)+nx*3.4, z=lerp(az,bz,t)+nz*3.4; mesh(new THREE.BoxGeometry(.18,.8,.18),white,x,CH(x,z)+.4,z,scene); } }
-  { const g=new THREE.Group(); g.position.set(-17.5,16,20.5); mesh(new THREE.CylinderGeometry(.08,.08,2.4,5),steel,0,1.2,0,g); const cv=document.createElement('canvas'); cv.width=256; cv.height=96; const cx=cv.getContext('2d'); cx.fillStyle='#2f7a4a'; cx.fillRect(0,0,256,96); cx.strokeStyle='#fff'; cx.lineWidth=5; cx.strokeRect(6,6,244,84); cx.fillStyle='#fff'; cx.font='bold 34px sans-serif'; cx.textAlign='center'; cx.fillText('KANAN RD',128,44); cx.font='bold 24px sans-serif'; cx.fillText('ZUMA BEACH ↓',128,78); const s=new THREE.Mesh(new THREE.PlaneGeometry(2.2,.85),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(cv),side:THREE.DoubleSide})); s.position.set(0,2.2,0); g.add(s); g.rotation.y=.6; scene.add(g); props.sign=[-17.5,20.5]; }
-  // the beach: lifeguard tower, towels, tide pools with little rock rings
-  { const x=12, z=-20; const y=CH(x,z); for(const [a,b] of [[-1,-1],[1,-1],[-1,1],[1,1]]) mesh(new THREE.CylinderGeometry(.08,.08,3,5),wood,x+a*.9,y+1.5,z+b*.9,scene); mesh(new THREE.BoxGeometry(2.4,1.6,2.4),flat('#5fb0d8'),x,y+3.8,z,scene); mesh(new THREE.BoxGeometry(2.8,.2,2.8),red,x,y+4.7,z,scene); plats.push({x,z,r:1.4,top:y+3}); rocks.push({x,z,r:.5,tree:1}); }
+  { const g=new THREE.Group(); g.position.set(-17.5,CH(-17.5,20.5),20.5); mesh(new THREE.CylinderGeometry(.08,.08,2.4,5),steel,0,1.2,0,g); const cv=document.createElement('canvas'); cv.width=256; cv.height=96; const cx=cv.getContext('2d'); cx.fillStyle='#2f7a4a'; cx.fillRect(0,0,256,96); cx.strokeStyle='#fff'; cx.lineWidth=5; cx.strokeRect(6,6,244,84); cx.fillStyle='#fff'; cx.font='bold 34px sans-serif'; cx.textAlign='center'; cx.fillText('KANAN RD',128,44); cx.font='bold 24px sans-serif'; cx.fillText('ZUMA BEACH ↓',128,78); const s=new THREE.Mesh(new THREE.PlaneGeometry(2.2,.85),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(cv),side:THREE.DoubleSide})); s.position.set(0,2.2,0); g.add(s); g.rotation.y=.6; scene.add(g); }
+  // the beach: lifeguard tower, towels, tide pools, and the turtle nests (baby sea turtles hatch when you walk by)
+  { const x=16, z=-19; const y=CH(x,z); for(const [a,b] of [[-1,-1],[1,-1],[-1,1],[1,1]]) mesh(new THREE.CylinderGeometry(.08,.08,3,5),wood,x+a*.9,y+1.5,z+b*.9,scene); mesh(new THREE.BoxGeometry(2.4,1.6,2.4),flat('#5fb0d8'),x,y+3.8,z,scene); mesh(new THREE.BoxGeometry(2.8,.2,2.8),red,x,y+4.7,z,scene); plats.push({x,z,r:1.4,top:y+3}); rocks.push({x,z,r:.5,tree:1}); }
   for(const [x,z,c] of [[-6,-19,'#f2b2c0'],[-3,-21,'#ffd36b']]) mesh(new THREE.BoxGeometry(1.2,.05,2),flat(c),x,CH(x,z)+.05,z,scene);
-  for(let i=0;i<5;i++){ const a=i*1.25, x=-34+Math.cos(a)*3, z=-20+Math.sin(a)*3; const pm=new THREE.Mesh(new THREE.CircleGeometry(1.1,12),new THREE.MeshStandardMaterial({color:col('#4aa0b8'),roughness:.1})); pm.rotation.x=-Math.PI/2; pm.position.set(x,CH(x,z)+.08,z); scene.add(pm); for(let k=0;k<5;k++){ const b=k*1.26; mesh(new THREE.DodecahedronGeometry(.35,0),rock,x+Math.cos(b)*1.25,CH(x,z)+.15,z+Math.sin(b)*1.25,scene); } mesh(new THREE.SphereGeometry(.18,6,5),flat(i%2?'#e07a9a':'#f2a24c'),x,CH(x,z)+.12,z,scene); }
-  // ISLAND A: palms, a rocky bluff (small blowhole up onto it), and the LIGHTHOUSE you climb INSIDE (spiral hugs the inner wall)
-  const palm=(x,z,s)=>{ const y=CH(x,z); const t=mesh(new THREE.CylinderGeometry(.18*s,.26*s,4.5*s,6),flat('#9a7a52'),x,y+2.2*s,z,scene); t.rotation.z=.15; for(let k=0;k<6;k++){ const l=mesh(new THREE.BoxGeometry(2.4*s,.08,.6*s),flat('#4f9a4a'),x+Math.cos(k*1.05)*1.1*s+.3,y+4.4*s,z+Math.sin(k*1.05)*1.1*s,scene); l.rotation.y=-k*1.05; l.rotation.z=-.35; } rocks.push({x,z,r:.35,tree:1}); };
-  for(const [x,z] of [[-35,-78],[-24,-77],[-33,-88],[22,-92],[31,-102],[20,-104],[-13,-120],[34,-138]]) palm(x,z,.9+rn()*.3);
+  for(let i=0;i<5;i++){ const a=i*1.25, x=-40+Math.cos(a)*3, z=-20+Math.sin(a)*3; const pm=new THREE.Mesh(new THREE.CircleGeometry(1.1,12),new THREE.MeshStandardMaterial({color:col('#4aa0b8'),roughness:.1})); pm.rotation.x=-Math.PI/2; pm.position.set(x,CH(x,z)+.08,z); scene.add(pm); for(let k=0;k<5;k++){ const b=k*1.26; mesh(new THREE.DodecahedronGeometry(.35,0),rock,x+Math.cos(b)*1.25,CH(x,z)+.15,z+Math.sin(b)*1.25,scene); } mesh(new THREE.SphereGeometry(.18,6,5),flat(i%2?'#e07a9a':'#f2a24c'),x,CH(x,z)+.12,z,scene); }
+  props.nests=[]; for(const [x,z] of [[-16,-20],[6,-21],[28,-20]]){ const y=CH(x,z); const m=mesh(new THREE.SphereGeometry(1,10,6,0,6.3,0,1.2),flat('#d8c498'),x,y-.4,z,scene); props.nests.push({x,z,y,m,hatched:false,babies:[]}); }
+  // the rip channel: a darker strip of water where the waves don't break as hard
+  { const rm=new THREE.Mesh(new THREE.PlaneGeometry(10,36),new THREE.MeshBasicMaterial({color:col('#2f7aa0'),transparent:true,opacity:.35,depthWrite:false})); rm.rotation.x=-Math.PI/2; rm.position.set(-2,O5W+.03,-46); scene.add(rm); }
+  // the surf: big rolling swells in sets of three, coming in from the open sea
+  props.swell=[]; for(let i=0;i<3;i++){ const g=new THREE.Group(); const body=new THREE.Mesh(new THREE.CylinderGeometry(2.2,2.2,130,12),new THREE.MeshStandardMaterial({color:col('#6cc0e0'),transparent:true,opacity:.9,roughness:.2})); body.rotation.z=Math.PI/2; g.add(body); const foam=new THREE.Mesh(new THREE.BoxGeometry(130,.35,1),new THREE.MeshBasicMaterial({color:col('#ffffff'),transparent:true,opacity:.9})); foam.position.set(0,2.15,.4); foam.scale.y=1.6; g.add(foam); const gap=new THREE.Mesh(new THREE.BoxGeometry(9,4,4),new THREE.MeshBasicMaterial({color:col('#3f9ac0'),transparent:true,opacity:0})); g.add(gap); g.position.set(0,-2,-70); g.visible=false; scene.add(g); props.swell.push({g,foam,body,z:-70,on:false,big:i===2,hit:false}); }
+  props.foam=[]; for(let i=0;i<3;i++){ const f=new THREE.Mesh(new THREE.BoxGeometry(100,.2,1.4),new THREE.MeshBasicMaterial({color:col('#ffffff'),transparent:true,opacity:.6})); f.position.set(0,.12,-29-i*1.5); scene.add(f); props.foam.push(f); }
+  // ISLANDS: palms, coconut palm (curiosity), lighthouse you climb INSIDE, blowholes, the three fishing nets (Old Gulp's fight), the pelican's perch
+  const palm=(x,z,s)=>{ const y=CH(x,z); const t=mesh(new THREE.CylinderGeometry(.18*s,.26*s,4.5*s,6),flat('#9a7a52'),x,y+2.2*s,z,scene); t.rotation.z=.15; for(let k=0;k<6;k++){ const l=mesh(new THREE.BoxGeometry(2.4*s,.08,.6*s),flat('#4f9a4a'),x+Math.cos(k*1.05)*1.1*s+.3,y+4.4*s,z+Math.sin(k*1.05)*1.1*s,scene); l.rotation.y=-k*1.05; l.rotation.z=-.35; } rocks.push({x,z,r:.35,tree:1}); return [x,y+4.3*s,z]; };
+  for(const [x,z] of [[-35,-78],[-24,-77],[-33,-88],[22,-92],[20,-104],[-13,-120],[34,-136]]) palm(x,z,.9+rn()*.3);
+  props.coco=palm(31,-102,1.15); props.cocos=[];
   { const cx=-33, cz=-80, R=3.4, top=14.5, y0=CH(cx,cz); const tm=new THREE.MeshToonMaterial({color:col('#efeae0'),transparent:true,opacity:1}); const tw=new THREE.Mesh(new THREE.CylinderGeometry(R*.92,R,top-y0,18,1,true),tm); tw.material.side=THREE.DoubleSide; tw.position.set(cx,(top+y0)/2,cz); scene.add(tw);
     for(let k=0;k<4;k++) mesh(new THREE.CylinderGeometry(R+.02,R+.02,.6,18,1,true),new THREE.MeshToonMaterial({color:col('#c9304e'),side:THREE.DoubleSide}),cx,y0+2+k*3,cz,scene);
     const door=0; for(let a=0;a<6.28;a+=.42){ if(Math.abs(((a-door+Math.PI)%(2*Math.PI))-Math.PI)<.45) continue; walls.push({cx,cz,R:R-.15,a0:a-.21,a1:a+.21,y0:y0-1,y1:top-.4}); }
-    const st=[]; for(let i=0;i<26;i++){ const a=door+.7+i*.5, y=y0+.45+i*.45; if(y>top-.3) break; const x=cx+Math.sin(a)*2.2, z=cz+Math.cos(a)*2.2; const m=mesh(new THREE.BoxGeometry(1.3,.18,.9),wood,x,y-.09,z,scene); m.rotation.y=a; plats.push({x,z,r:.78,top:y}); st.push([x,z,y]); }
+    const st=[]; for(let i=0;i<40;i++){ const a=door+.7+i*.36, y=y0+.4+i*.3; if(y>top-.3) break; const x=cx+Math.sin(a)*2.2, z=cz+Math.cos(a)*2.2; const m=mesh(new THREE.BoxGeometry(1.3,.18,.9),wood,x,y-.09,z,scene); m.rotation.y=a; plats.push({x,z,r:.8,top:y}); st.push([x,z,y]); }
     const bal=mesh(new THREE.CylinderGeometry(R+1.2,R+1.2,.3,18),dk,cx,top-.15,cz,scene); plats.push({x:cx,z:cz,r:R+1.2,top}); const lamp=mesh(new THREE.CylinderGeometry(1.4,1.4,1.6,10),new THREE.MeshStandardMaterial({color:col('#ffe6a8'),emissive:col('#ffd36b'),emissiveIntensity:.8,transparent:true,opacity:.85}),cx,top+.9,cz,scene); const cap=mesh(new THREE.ConeGeometry(1.8,1.4,10),red,cx,top+2.4,cz,scene);
     props.lh={cx,cz,R,top,tw,steps:st,hide:[bal,lamp,cap]}; }
-  // blowholes (the ocean's Joyride): small one on island A up onto the bluff, big one on island B across to island C
   props.blow=[]; const vent=(x,z,to,big)=>{ const y=CH(x,z); mesh(new THREE.CylinderGeometry(.7,1.1,.5,10),rock,x,y+.15,z,scene); const sp=new THREE.Mesh(new THREE.CylinderGeometry(.35,.7,big?8:5,8,1,true),new THREE.MeshBasicMaterial({color:col('#e6f6ff'),transparent:true,opacity:0,depthWrite:false,side:THREE.DoubleSide})); sp.position.set(x,y+(big?4:2.5),z); scene.add(sp); props.blow.push({x,z,y,to,big,sp,ph:rn()*3}); };
-  vent(-31.5,-82,[-27.2,-86.3,8.5],0); vent(29,-95,[-14,-122,2],1);
-  // ISLAND B: big rocks around a clearing (semi-boss spot later)
-  for(let i=0;i<7;i++){ const a=i*.9, x=26+Math.cos(a)*7, z=-98+Math.sin(a)*7; mesh(new THREE.DodecahedronGeometry(1.3,0),rock,x,CH(x,z)+.6,z,scene); rocks.push({x,z,r:1.1,tree:1}); }
-  // ISLAND C: misty, dead trees, a Hushed standing in the fog
-  for(let i=0;i<5;i++){ const a=i*1.3, x=-16+Math.cos(a)*4, z=-124+Math.sin(a)*4; const t=mesh(new THREE.CylinderGeometry(.12,.2,3.5,5),flat('#5a5a5a'),x,CH(x,z)+1.7,z,scene); t.rotation.z=rand(-.3,.3); }
+  vent(-31.5,-82,[-27.2,-86.3,8.5],0); vent(29,-95,[-14,-122,2],1); vent(-12,-127,[30,-138,2],1);
+  for(let i=0;i<7;i++){ const a=i*.9, x=26+Math.cos(a)*7.4, z=-98+Math.sin(a)*7.4; mesh(new THREE.DodecahedronGeometry(1.3,0),rock,x,CH(x,z)+.6,z,scene); rocks.push({x,z,r:1.1,tree:1}); }
+  for(let i=0;i<5;i++){ const a=i*1.3, x=-16+Math.cos(a)*4.4, z=-124+Math.sin(a)*4.4; const t=mesh(new THREE.CylinderGeometry(.12,.2,3.5,5),flat('#5a5a5a'),x,CH(x,z)+1.7,z,scene); t.rotation.z=rand(-.3,.3); }
   props.mist=[]; for(let i=0;i<16;i++){ const s=glowSprite(TEX.white,6,.18); s.position.set(-16+rand(-7,7),3+rand(0,2),-124+rand(-7,7)); scene.add(s); props.mist.push(s); }
-  props.hushIsle=makeHushed(); hushedFade(props.hushIsle,0); props.hushIsle.position.set(-17,CH(-17,-126),-126); scene.add(props.hushIsle);
-  // whirlpools between the islands
-  props.whirl=[]; for(const [x,z] of [[2,-100],[-22,-150],[16,-122]]){ const g=new THREE.Group(); for(let k=0;k<3;k++){ const r=new THREE.Mesh(new THREE.RingGeometry(1.2+k*1.6,1.6+k*1.6,24,1,0,4.6),new THREE.MeshBasicMaterial({color:col('#e6f6ff'),transparent:true,opacity:.5-k*.12,side:THREE.DoubleSide,depthWrite:false})); r.rotation.x=-Math.PI/2; r.position.y=.08; g.add(r); } g.position.set(x,O5W,z); scene.add(g); props.whirl.push({g,x,z}); }
-  // THE OIL RIG: 4 big legs, three decks, stairs, a radio room you walk into, lockers north, a dock down to the water
-  { const {x:rx,z:rz,decks,pad}=O5RIG, H=11;
-    for(const [a,b] of [[-H,-H],[H,-H],[-H,H],[H,H]]){ mesh(new THREE.CylinderGeometry(1.1,1.4,decks[2]+14,10),rust,rx+a,(decks[2]-14)/2,rz+b,scene); rocks.push({x:rx+a,z:rz+b,r:1.4,tree:1}); for(let k=0;k<4;k++) mesh(new THREE.TorusGeometry(1.25,.12,5,12),dsteel,rx+a,-6+k*5,rz+b,scene).rotation.x=Math.PI/2; }
-    props.decks=[]; const deck=(y,half,c0)=>{ const c=new THREE.MeshToonMaterial({color:c0.color.clone(),transparent:true,opacity:1}); const dm=mesh(new THREE.BoxGeometry(half*2,.4,half*2),c,rx,y-.2,rz,scene); props.decks.push({m:dm,y,half,mat:c}); for(let gx=-half+3;gx<=half-3;gx+=4.5) for(let gz=-half+3;gz<=half-3;gz+=4.5) plats.push({x:rx+gx,z:rz+gz,r:3.3,top:y}); for(const s of [-1,1]){ const rl=mesh(new THREE.BoxGeometry(half*2,.9,.08),c,rx,y+.45,rz+s*half,scene); } };
-    deck(decks[0],13,dsteel); deck(decks[1],10,steel); deck(decks[2],7,dsteel);
-    { const hm=new THREE.MeshToonMaterial({color:col('#3a3a44'),transparent:true,opacity:1}); mesh(new THREE.CylinderGeometry(5,5,.3,20),hm,rx+4,pad-.15,rz+4,scene); props.decks.push({y:pad,half:6,mat:hm,cx:rx+4,cz:rz+4}); } plats.push({x:rx+4,z:rz+4,r:5,top:pad}); const hp=new THREE.Mesh(new THREE.RingGeometry(2.6,3,20),new THREE.MeshBasicMaterial({color:col('#f2c14e')})); hp.rotation.x=-Math.PI/2; hp.position.set(rx+4,pad+.02,rz+4); scene.add(hp);
-    const stairs=(ax,az,y0,bx,bz,y1)=>{ const n=Math.ceil((y1-y0)/.42), o=[]; for(let i=1;i<=n;i++){ const t=i/n, x=lerp(ax,bx,t), z=lerp(az,bz,t), y=lerp(y0,y1,t); const m=mesh(new THREE.BoxGeometry(1.6,.15,.7),flat('#e8c440'),x,y-.08,z,scene); m.rotation.y=Math.atan2(bx-ax,bz-az); plats.push({x,z,r:.8,top:y}); o.push([x,z,y]); } return o; };
-    props.stairs1=stairs(rx-8,rz+8,decks[0],rx-8,rz-2,decks[1]); props.stairs2=stairs(rx+6,rz-6,decks[1],rx+6,rz+3,decks[2]); props.stairs3=stairs(rx+2,rz-2,decks[2],rx+2,rz-1.2+.0,decks[2]+.4).concat(stairs(rx+2,rz-1.2,decks[2]+.4,rx+5.6,rz+1.6,pad));
-    // the radio room on deck 2 (east side): walls you can't walk through, a door, the roof fades when you're inside
-    { const cx=rx+5.5, cz=rz+5.5, w=4.2, y=decks[1]; const wm=new THREE.MeshToonMaterial({color:col('#d8d0c0'),transparent:true,opacity:1}); const box=new THREE.Group(); box.position.set(cx,y,cz); for(const [sx,sz,rw,rd] of [[0,-w,w*2,.2],[-w,0,.2,w*2],[w,0,.2,w*2]]) mesh(new THREE.BoxGeometry(rw,3,rd),wm,sx,1.5,sz,box); mesh(new THREE.BoxGeometry(w-1.2,3,.2),wm,-(w+1.2)/2-.0+.0,1.5,w,box); mesh(new THREE.BoxGeometry(w-1.2,3,.2),wm,(w+1.2)/2,1.5,w,box); const roof=mesh(new THREE.BoxGeometry(w*2+.4,.25,w*2+.4),flat('#9a5a3a'),0,3.1,0,box); scene.add(box);
-      for(const [x1,z1,x2,z2] of [[cx-w,cz-w,cx+w,cz-w],[cx-w,cz-w,cx-w,cz+w],[cx+w,cz-w,cx+w,cz+w],[cx-w,cz+w,cx-1.2,cz+w],[cx+1.2,cz+w,cx+w,cz+w]]) walls.push({x1,z1,x2,z2,y0:y-.5,y1:y+3});
-      const desk=mesh(new THREE.BoxGeometry(3,1,1),flat('#5a4a3a'),cx,y+.5,cz-w+1,scene); const rad=mesh(new THREE.BoxGeometry(1.4,.8,.7),flat('#3a4a3a'),cx-.6,y+1.4,cz-w+1,scene); const dial=new THREE.Mesh(new THREE.CircleGeometry(.18,10),new THREE.MeshBasicMaterial({color:col('#7fffb0')})); dial.position.set(cx-.6,y+1.45,cz-w+1.36); scene.add(dial); props.dial=dial;
-      props.radio={cx,cz,w,y,roof,wm,box}; }
-    // lockers (north edge of deck 1) + the dock down to the water on the north side
-    for(let i=0;i<5;i++) mesh(new THREE.BoxGeometry(.9,2.2,.7),flat(i%2?'#4a7a9a':'#3a6a8a'),rx-4+i*1.05,decks[0]+1.1,rz-12,scene); props.lockers=[rx-1.9,rz-11];
-    mesh(new THREE.BoxGeometry(6,.3,4),wood,rx,1.2,rz-15.5,scene); plats.push({x:rx-1.5,z:rz-15.5,r:2,top:1.35},{x:rx+1.5,z:rz-15.5,r:2,top:1.35}); props.dock=[rx,rz-16];
-    const lad=(x,z,y0,y1,ux,uz,lx,lz)=>{ const pts=[]; const n=Math.ceil((y1-y0)/.6); for(let i=0;i<=n;i++) pts.push(new THREE.Vector3(x,y0+(y1-y0)*i/n,z)); for(let i=0;i<n;i+=2) mesh(new THREE.BoxGeometry(.9,.07,.1),steel,x,y0+(y1-y0)*i/n,z,scene); for(const s of [-.45,.45]) mesh(new THREE.CylinderGeometry(.04,.04,y1-y0,4),steel,x+(uz?s:0),(y0+y1)/2,z+(ux?s:0),scene); return {x:x-ux*.4,z:z-uz*.4,ux,uz,top:y1+.05,lx,lz,path:pts,len:y1-y0,cliff:false,ropes:[]}; };
-    vines.push(lad(rx+3,rz+13.4,O5W-.3,decks[0]+.05,0,-1,rx+3,rz+12)); mesh(new THREE.BoxGeometry(4,.3,2.4),wood,rx+3,O5W-.15,rz+14.6,scene); plats.push({x:rx+3,z:rz+14.6,r:1.6,top:O5W});   // boat landing on the south side
-    props.dockStairs=stairs(rx+2,rz-15.5,1.35,rx+2,rz-11.6,decks[0]);
-    // the otter caught in a net on the south-west leg (end of chapter 2)
-    { const nx=rx-H+1.6, nz=rz+H+1.4; const net=new THREE.Mesh(new THREE.PlaneGeometry(2.4,2,6,5),new THREE.MeshBasicMaterial({color:col('#d8c8a0'),wireframe:true})); net.position.set(nx,.6,nz); net.rotation.y=.8; scene.add(net); const o=new THREE.Group(); const c=toon('#8a6a4a'); mesh(new THREE.SphereGeometry(.38,10,8),c,0,0,0,o); mesh(new THREE.SphereGeometry(.28,10,8),toon('#d8c0a0'),0,.32,.18,o); o.position.set(nx,.35,nz+.1); scene.add(o); props.otter={o,net,x:nx,z:nz}; }
-    // the old rig mechanic (an NPC to talk to later)
-    { const g=d4Person({shirt:'#e8c440',hat:'beanie',hatC:'#3a6a8a',beard:'#7a6a5a',pants:'#3a4a6a'}); g.position.set(rx-6,decks[1],rz+3); g.rotation.y=.8; scene.add(g); props.mech=g; }
-    // machinery + pipes on the decks (obstacles, not just flat floors)
-    for(const [x,z,y,w,h,d] of [[rx-8,rz-6,decks[0],3,2.4,2],[rx+8,rz-8,decks[0],2,3,4],[rx+9,rz+6,decks[0],2.5,2,2.5],[rx-3,rz+6,decks[1],2,2,3]]){ mesh(new THREE.BoxGeometry(w,h,d),flat('#7a828c'),x,y+h/2,z,scene); walls.push({x1:x-w/2,z1:z-d/2,x2:x+w/2,z2:z-d/2,y0:y-.5,y1:y+h},{x1:x-w/2,z1:z+d/2,x2:x+w/2,z2:z+d/2,y0:y-.5,y1:y+h},{x1:x-w/2,z1:z-d/2,x2:x-w/2,z2:z+d/2,y0:y-.5,y1:y+h},{x1:x+w/2,z1:z-d/2,x2:x+w/2,z2:z+d/2,y0:y-.5,y1:y+h}); }
-    for(let i=0;i<3;i++) mesh(new THREE.CylinderGeometry(.3,.3,24,8),flat('#9a6a3a'),rx,decks[0]+.6+i*.7,rz-8+i*.8,scene).rotation.z=Math.PI/2;
-    const der=mesh(new THREE.CylinderGeometry(.6,2.2,16,4,1,true),new THREE.MeshToonMaterial({color:col('#c9304e'),wireframe:true,transparent:true,opacity:1}),rx-5,decks[2]+8,rz-3,scene); props.derrick=der; }
-  // the deep: kelp forest, glowing jellies, a whale passing by, and the sea cave
-  props.kelp=[]; for(let i=0;i<46;i++){ const x=rand(-6,10), z=rand(-262,-206); if(Math.abs(x-lerp(0,4,(z+206)/-62))<2.6&&rn()<.6) continue; const y=CH(x,z); const k=mesh(new THREE.CylinderGeometry(.08,.12,rand(6,14),5),flat('#3f7a4a'),x,y+5,z,scene); props.kelp.push({k,p:rn()*6}); }
-  props.jelly=[]; for(let i=0;i<12;i++){ const g=new THREE.Group(); mesh(new THREE.SphereGeometry(.5,10,8,0,6.3,0,1.6),new THREE.MeshStandardMaterial({color:col('#d8a8f8'),emissive:col('#b07ae0'),emissiveIntensity:.8,transparent:true,opacity:.8}),0,0,0,g); for(let k=0;k<4;k++) mesh(new THREE.CylinderGeometry(.02,.02,1.2,3),flat('#e8c8ff'),Math.cos(k*1.6)*.25,-.6,Math.sin(k*1.6)*.25,g); const x=rand(-4,8), z=rand(-270,-208); g.position.set(x,-26+rand(0,8),z); scene.add(g); props.jelly.push({g,p:rn()*6,y:g.position.y}); }
-  { const wh=new THREE.Group(); const wm=flat('#3a5a7a'); const b=mesh(new THREE.SphereGeometry(4,14,10),wm,0,0,0,wh); b.scale.set(1,.8,2.6); mesh(new THREE.ConeGeometry(2.2,3,4),wm,0,0,-11,wh).rotation.x=-Math.PI/2; wh.position.set(-30,-14,-215); scene.add(wh); props.whale=wh; }
-  { for(let i=0;i<9;i++){ const a=i*.4-1.6; const r=mesh(new THREE.DodecahedronGeometry(5,0),flat('#4a4a5a'),4+Math.sin(a)*12,-24+Math.cos(i)*2,-276+Math.cos(a)*12,scene); r.scale.y=1.6; }
-    const oct=new THREE.Group(); const om=new THREE.MeshStandardMaterial({color:col('#c9607a'),emissive:col('#7a2a4a'),emissiveIntensity:.3}); mesh(new THREE.SphereGeometry(2.4,14,10),om,0,2.6,0,oct).scale.set(1,1.2,1); for(let k=0;k<8;k++){ const a=k*.785; const t=mesh(new THREE.CylinderGeometry(.18,.45,4.5,6),om,Math.sin(a)*2.4,.5,Math.cos(a)*2.4,oct); t.rotation.z=Math.cos(a)*1.2; t.rotation.x=-Math.sin(a)*1.2; } for(const sx of [-.8,.8]) mesh(new THREE.SphereGeometry(.4,8,6),flat('#f6f0e8'),sx,3.2,2,oct); oct.position.set(4,-32,-280); scene.add(oct); props.octo=oct;
-    for(let i=0;i<18;i++){ const x=4+rand(-10,10), z=-276+rand(-9,9); const c=mesh(new THREE.ConeGeometry(.3,rand(.8,2),5),new THREE.MeshStandardMaterial({color:col(['#ff9ab8','#7fe0ff','#ffd36b'][i%3]),emissive:col(['#ff5a8a','#3fb0e0','#f2a24c'][i%3]),emissiveIntensity:.6}),x,CH(x,z)+.6,z,scene); } }
+  props.nets=[]; for(const [x,z] of [[-26,-78],[22,-100],[-18,-121]]){ const y=CH(x,z); const n=new THREE.Mesh(new THREE.PlaneGeometry(2.2,1.4,5,4),new THREE.MeshBasicMaterial({color:col('#d8c8a0'),wireframe:true})); n.position.set(x,y+.5,z); n.rotation.x=-1.2; scene.add(n); mesh(new THREE.CylinderGeometry(.08,.08,1.6,5),wood,x-1.1,y+.8,z,scene); props.nets.push({x,z,y,n,up:false}); }
+  // Old Gulp the pelican: circling over the islands (his fight comes with the story build)
+  { const g=new THREE.Group(); const wm=toon('#f2efe6'); mesh(new THREE.SphereGeometry(1,12,10),wm,0,0,0,g).scale.set(1,.8,1.6); mesh(new THREE.SphereGeometry(.55,10,8),wm,0,.6,1.3,g); const bk=mesh(new THREE.ConeGeometry(.28,2.2,6),toon('#f2b24c'),0,.4,2.6,g); bk.rotation.x=Math.PI/2; mesh(new THREE.SphereGeometry(.3,8,6),toon('#f2c87c'),0,.05,2.2,g).scale.set(1,1.4,2); for(const s of [-1,1]){ const w=mesh(new THREE.BoxGeometry(3.6,.12,1.2),wm,s*2.2,.2,0,g); w.rotation.z=s*.15; (props.gulpW=props.gulpW||[]).push(w); } g.position.set(26,14,-98); scene.add(g); props.gulp=g; }
+  // whirlpools, placed right on the straight lines between islands, so you have to steer around them
+  props.whirl=[]; for(const [x,z] of [[-2,-90],[6,-118],[10,-138],[-10,-158]]){ const g=new THREE.Group(); for(let k=0;k<3;k++){ const r=new THREE.Mesh(new THREE.RingGeometry(1.2+k*1.6,1.6+k*1.6,24,1,0,4.6),new THREE.MeshBasicMaterial({color:col('#e6f6ff'),transparent:true,opacity:.5-k*.12,side:THREE.DoubleSide,depthWrite:false})); r.rotation.x=-Math.PI/2; r.position.y=.08; g.add(r); } g.position.set(x,O5W,z); scene.add(g); props.whirl.push({g,x,z}); }
+  // ISLAND D: the washed-up supply boat (the mechanic's), with his radio log in the cabin
+  { const g=new THREE.Group(); g.position.set(33,CH(33,-141)+.2,-141); g.rotation.set(.12,.9,.25); const hm=toon('#e8e0d0'); const hull=mesh(new THREE.BoxGeometry(3,1.3,7),hm,0,.6,0,g); mesh(new THREE.BoxGeometry(3.1,.25,7.1),toon('#3a6a8a'),0,.1,0,g); mesh(new THREE.BoxGeometry(2.2,1.6,2.4),toon('#f6f2ea'),0,2,-.8,g); mesh(new THREE.BoxGeometry(2.4,.2,2.6),toon('#3a6a8a'),0,2.9,-.8,g); mesh(new THREE.ConeGeometry(1.5,2,4),hm,0,.6,4.2,g).rotation.x=Math.PI/2; scene.add(g); rocks.push({x:33,z:-141,r:2.4,tree:1}); props.boat=[31,-138.6]; }
+  // THE OIL RIG ------------------------------------------------------------
+  const deckM=new THREE.MeshToonMaterial({color:col('#5a626c')}), railM=flat('#e8c440');
+  const deck=(key)=>{ const [cx,cz,w,d,y]=O5D[key]; const m=mesh(new THREE.BoxGeometry(w,.4,d),deckM,cx,y-.2,cz,scene); fade.push(m); for(let gx=-w/2+1.6;gx<=w/2-1.5;gx+=2.6) for(let gz=-d/2+1.6;gz<=d/2-1.5;gz+=2.6){ if(key==='dive'&&Math.abs(gx)<3&&Math.abs(gz)<3) continue; plats.push({x:cx+gx,z:cz+gz,r:2.1,top:y,deck:key}); }
+    for(const [lx,lz] of [[-w/2+1,-d/2+1],[w/2-1,-d/2+1],[-w/2+1,d/2-1],[w/2-1,d/2-1]]){ mesh(new THREE.CylinderGeometry(.8,1.1,y+12,8),flat('#9a5a3a'),cx+lx,(y-12)/2,cz+lz,scene); rocks.push({x:cx+lx,z:cz+lz,r:1.1,tree:1,top:.6}); for(let k=0;k<3;k++) mesh(new THREE.TorusGeometry(.95,.1,5,12),dsteel,cx+lx,-5+k*4,cz+lz,scene).rotation.x=Math.PI/2; }
+    for(const [sx,sz,rw,rd] of [[0,-d/2,w,.08],[0,d/2,w,.08],[-w/2,0,.08,d],[w/2,0,.08,d]]) mesh(new THREE.BoxGeometry(rw,.9,rd),railM,cx+sx,y+.45,cz+sz,scene); };
+  for(const k of ['land','ctrl','radio','quart','eng','dive']) deck(k);
+  // catwalks (narrow grated walkways with yellow rails) and gangway stairs
+  const cat=(a,b,w)=>{ const L=Math.hypot(b[0]-a[0],b[1]-a[1]), n=Math.max(2,Math.ceil(L/.7)), ry=Math.atan2(b[0]-a[0],b[1]-a[1]); const o=[]; const W=w||1.5; const m=new THREE.Mesh(new THREE.BoxGeometry(W,.14,L),grate); m.position.set((a[0]+b[0])/2,(a[2]+b[2])/2-.07,(a[1]+b[1])/2); m.rotation.y=ry; m.rotation.x=-Math.atan2(b[2]-a[2],L); scene.add(m); fade.push(m);
+    for(let i=0;i<=n;i++){ const t=i/n, x=lerp(a[0],b[0],t), z=lerp(a[1],b[1],t), y=lerp(a[2],b[2],t); plats.push({x,z,r:W*.55,top:y}); o.push([x,z,y]); if(i%3===0) for(const sd of [-1,1]) mesh(new THREE.CylinderGeometry(.04,.04,1,4),railM,x+Math.cos(ry)*sd*(W/2),y+.5,z-Math.sin(ry)*sd*(W/2),scene); }
+    for(const sd of [-1,1]){ const rp=new THREE.Mesh(new THREE.BoxGeometry(.06,.06,L),railM); rp.position.set((a[0]+b[0])/2+Math.cos(ry)*sd*(W/2),(a[2]+b[2])/2+1,(a[1]+b[1])/2-Math.sin(ry)*sd*(W/2)); rp.rotation.y=ry; rp.rotation.x=-Math.atan2(b[2]-a[2],L); scene.add(rp); } return o; };
+  const stairs=(a,b)=>{ const L=Math.hypot(b[0]-a[0],b[1]-a[1]), n=Math.max(3,Math.ceil(Math.abs(b[2]-a[2])/.36)), ry=Math.atan2(b[0]-a[0],b[1]-a[1]), o=[]; for(let i=0;i<=n;i++){ const t=i/n, x=lerp(a[0],b[0],t), z=lerp(a[1],b[1],t), y=lerp(a[2],b[2],t); const m=mesh(new THREE.BoxGeometry(1.7,.14,L/n+.15),yel,x,y-.07,z,scene); m.rotation.y=ry; fade.push(m); plats.push({x,z,r:.95,top:y}); o.push([x,z,y]); } for(const sd of [-1,1]){ const rp=new THREE.Mesh(new THREE.BoxGeometry(.06,.06,Math.hypot(L,b[2]-a[2])),railM); rp.position.set((a[0]+b[0])/2+Math.cos(ry)*sd*.85,(a[2]+b[2])/2+1,(a[1]+b[1])/2-Math.sin(ry)*sd*.85); rp.rotation.y=ry; rp.rotation.x=-Math.atan2(b[2]-a[2],L); scene.add(rp); } return o; };
+  const lad=(x,z,y0,y1,ux,uz,lx,lz)=>{ const pts=[]; const n=Math.ceil((y1-y0)/.6); for(let i=0;i<=n;i++) pts.push(new THREE.Vector3(x,y0+(y1-y0)*i/n,z)); for(let i=0;i<n;i+=2) mesh(new THREE.BoxGeometry(.9,.07,.1),steel,x,y0+(y1-y0)*i/n,z,scene); for(const s of [-.45,.45]) mesh(new THREE.CylinderGeometry(.04,.04,y1-y0,4),steel,x+(uz?s:0),(y0+y1)/2,z+(ux?s:0),scene); return {x:x-ux*.4,z:z-uz*.4,ux,uz,top:y1+.05,lx,lz,path:pts,len:y1-y0,cliff:false,ropes:[]}; };
+  // boat landing (sea level, south) -> ladder up to the landing deck
+  mesh(new THREE.BoxGeometry(5,.3,3),wood,-6,O5W-.15,-169.4,scene); plats.push({x:-7.2,z:-169.4,r:1.6,top:O5W},{x:-4.8,z:-169.4,r:1.6,top:O5W}); vines.push(lad(-6,-171.2,O5W,8.05,0,-1,-6,-173)); props.landing=[-6,-169.4];
+  props.path=[];
+  props.path.push(...stairs([-15,-182,8],[-19.5,-189.5,12.5]));                            // landing deck -> control deck
+  props.path.push(...cat([-31,-197,12.5],[-44,-207,12.5]));                               // control deck -> radio deck (west)
+  props.path.push(...stairs([-46,-216,12.5],[-47,-222.5,16]));                              // radio deck -> the high catwalk
+  props.path.push(...cat([-47,-222.5,16],[-41,-234,16]));                                  // the high catwalk, north
+  props.path.push(...stairs([-41,-234,16],[-38,-239.8,12.5]));                              // down to the crew quarters
+  props.path.push(...stairs([-26,-243,12.5],[-15.6,-238,8]));                               // quarters -> engine deck
+  props.path.push(...cat([-8,-239.4,8],[-8,-249,8]));                                      // engine deck -> north
+  props.path.push(...stairs([-8,-249,8],[-8,-255.8,4.5]));                                  // down to the dive deck
+  props.side=[]; props.side.push(...cat([-44.4,-228.2,16],[-55,-236.5,18]));                        // side: up to the helipad
+  mesh(new THREE.CylinderGeometry(6,6,.4,22),deckM,-60,17.8,-240,scene); plats.push({x:-60,z:-240,r:6,top:18}); { const hp=new THREE.Mesh(new THREE.RingGeometry(3.2,3.7,22),new THREE.MeshBasicMaterial({color:col('#f2c14e')})); hp.rotation.x=-Math.PI/2; hp.position.set(-60,18.03,-240); scene.add(hp); mesh(new THREE.CylinderGeometry(1.2,1.6,30,8),flat('#9a5a3a'),-60,3,-240,scene); } props.heli=[-60,-240,18];
+  // the derrick: a tall steel tower on the engine deck you can climb (crow's nest = the rig's top top)
+  { const dx=0, dz=-180; for(const [a,b] of [[-1.6,-1.6],[1.6,-1.6],[-1.6,1.6],[1.6,1.6]]){ const l=mesh(new THREE.CylinderGeometry(.12,.16,22,5),red,dx+a*.6,8+11,dz+b*.6,scene); l.rotation.z=-a*.05; l.rotation.x=b*.05; } for(let k=1;k<8;k++){ const y=8+k*2.8; mesh(new THREE.BoxGeometry(3.4-k*.2,.1,.1),red,dx,y,dz-1.6+k*.06,scene); mesh(new THREE.BoxGeometry(3.4-k*.2,.1,.1),red,dx,y,dz+1.6-k*.06,scene); }
+    mesh(new THREE.CylinderGeometry(2.2,2.2,.3,12),dsteel,dx,30-.15,dz,scene); plats.push({x:dx,z:dz,r:2.2,top:30}); vines.push(lad(dx,dz+2.3,8.05,30.05,0,-1,dx,dz+.4)); rocks.push({x:dx,z:dz,r:1.4,tree:1,top:28}); props.nest=[dx,dz,30]; }
+  // the flare boom: a long arm off the landing deck with a fire at the end (the brightest light out here)
+  { const b=mesh(new THREE.BoxGeometry(1,1,26),steel,8,12,-172,scene); b.rotation.y=-1.25; b.rotation.x=.25; const fx=20.5, fz=-168, fy=16; const fl=glowSprite(TEX.warm,6,.9); fl.position.set(fx,fy,fz); fl.material.fog=false; scene.add(fl); const f2=glowSprite(TEX.warm,3,.9); f2.position.set(fx,fy+1.4,fz); scene.add(f2); props.flare=[fl,f2]; }
+  // lifeboats: bright orange capsules hanging off the landing deck
+  for(const z of [-174,-181]){ const lm=flat('#f28a2c'); const lb=mesh(new THREE.CylinderGeometry(1,1,3,10),lm,3.6,6.4,z,scene); lb.rotation.x=Math.PI/2; mesh(new THREE.SphereGeometry(1,10,8),lm,3.6,6.4,z-1.5,scene); mesh(new THREE.SphereGeometry(1,10,8),lm,3.6,6.4,z+1.5,scene); }
+  // ROOMS: walk through the door and you're really inside (roof off, the outside goes dark around you)
+  props.rooms=[]; const room=(id,cx,cz,w,d,y,doors,col0)=>{ const wm=new THREE.MeshToonMaterial({color:col(col0||'#d8d0c0')}); const H=3.2, g=new THREE.Group(); scene.add(g); const segs=[];
+      const side=(x1,z1,x2,z2,gaps)=>{ // gaps: list of [t0,t1] along the side
+        let t=0; const L=Math.hypot(x2-x1,z2-z1); const cuts=(gaps||[]).slice().sort((a,b)=>a[0]-b[0]); const parts=[]; for(const [g0,g1] of cuts){ if(g0>t) parts.push([t,g0]); t=g1; } if(t<1) parts.push([t,1]);
+        for(const [a,b] of parts){ const ax=lerp(x1,x2,a), az=lerp(z1,z2,a), bx=lerp(x1,x2,b), bz=lerp(z1,z2,b), l=Math.hypot(bx-ax,bz-az); if(l<.05) continue; const m=new THREE.Mesh(new THREE.BoxGeometry(l,H,.22),wm.clone()); m.position.set((ax+bx)/2,y+H/2,(az+bz)/2); m.rotation.y=-Math.atan2(bz-az,bx-ax); g.add(m); fade.push(m); walls.push({x1:ax,z1:az,x2:bx,z2:bz,y0:y-.6,y1:y+H}); }
+        if((gaps||[]).length){ for(const [g0,g1] of gaps){ const m=new THREE.Mesh(new THREE.BoxGeometry((g1-g0)*L,.5,.24),wm); m.position.set(lerp(x1,x2,(g0+g1)/2),y+H-.25,lerp(z1,z2,(g0+g1)/2)); m.rotation.y=-Math.atan2(z2-z1,x2-x1); g.add(m); } } };
+      const x0=cx-w/2, x1=cx+w/2, z0=cz-d/2, z1=cz+d/2; side(x0,z0,x1,z0,doors.n); side(x0,z1,x1,z1,doors.s); side(x0,z0,x0,z1,doors.w); side(x1,z0,x1,z1,doors.e);
+      const roof=mesh(new THREE.BoxGeometry(w+.5,.3,d+.5),flat('#7a828c'),cx,y+H+.15,cz,scene); const lt=glowSprite(TEX.warm,3,.35); lt.position.set(cx,y+H-.4,cz); scene.add(lt);
+      const R={id,cx,cz,w,d,y,roof,g}; props.rooms.push(R); return R; };
+  // control room (control deck): screens flicker, gauges spin, the big buttons do silly things
+  { const R=room('ctrl',-24,-195,8,6,12.5,{s:[[.4,.6]]},'#cfd6dc'); props.screens=[]; for(let i=0;i<4;i++){ mesh(new THREE.BoxGeometry(1.6,1,.6),flat('#3a4048'),-27+i*2,13,-197.6,scene); const sc=new THREE.Mesh(new THREE.PlaneGeometry(1.3,.8),new THREE.MeshBasicMaterial({color:col('#4ae08a')})); sc.position.set(-27+i*2,14,-197.7+.02); sc.rotation.x=-.2; scene.add(sc); props.screens.push(sc); }
+    props.btns=[]; for(let i=0;i<3;i++){ const b=mesh(new THREE.CylinderGeometry(.25,.25,.18,12),flat(['#e04848','#48a0e0','#e8c440'][i]),-25.5+i*1.5,13.1,-196.2,scene); props.btns.push(b); } mesh(new THREE.BoxGeometry(5,.9,.9),flat('#4a5058'),-24,12.95,-196.2,scene);
+    const al=mesh(new THREE.SphereGeometry(.22,8,6),new THREE.MeshBasicMaterial({color:col('#ff4a3a')}),-20.6,15.2,-197.5,scene); props.alarm=al; }
+  // radio room (radio deck): the radio, the black box on the desk (R's voice is on it)
+  { room('radio',-51,-211,7,6,12.5,{e:[[.35,.65]]},'#d8d0c0'); mesh(new THREE.BoxGeometry(3,1,1),flat('#5a4a3a'),-52,13,-213.4,scene); mesh(new THREE.BoxGeometry(1.4,.8,.7),flat('#3a4a3a'),-52.6,13.9,-213.4,scene); const dial=new THREE.Mesh(new THREE.CircleGeometry(.18,10),new THREE.MeshBasicMaterial({color:col('#7fffb0')})); dial.position.set(-52.6,13.95,-213.04); scene.add(dial); props.dial=dial;
+    const bb=mesh(new THREE.BoxGeometry(.7,.45,.5),flat('#f28a2c'),-51,13.72,-213.2,scene); props.blackbox=bb; }
+  // crew quarters: bunks, the galley table, the old mechanic (he points you to the dive suits)
+  { room('quart',-34,-247,12,7,12.5,{s:[[.15,.32]],e:[[.4,.65]]},'#e0d4c0'); for(let i=0;i<3;i++){ mesh(new THREE.BoxGeometry(2,.5,1),flat('#6a7a9a'),-38.6+i*2.4,13.1,-249.6,scene); mesh(new THREE.BoxGeometry(2,.5,1),flat('#6a7a9a'),-38.6+i*2.4,14.5,-249.6,scene); } mesh(new THREE.BoxGeometry(3,.8,1.6),flat('#8a6a4a'),-30.5,12.9,-246,scene);
+    const g=d4Person({shirt:'#e8c440',hat:'beanie',hatC:'#3a6a8a',beard:'#7a6a5a',pants:'#3a4a6a'}); g.position.set(-31,12.5,-244.4); g.rotation.y=2.6; scene.add(g); props.mech=g; }
+  // engine room: pumps, pipes, and oil sludge leaking where the Hushed broke things (slows you down)
+  { room('eng',-8,-231,10,9,8,{s:[[.3,.5]],n:[[.4,.6]],w:[[.55,.8]]},'#b8b0a0'); for(const [x,z] of [[-11,-228],[-5,-228],[-11,-234]]){ mesh(new THREE.CylinderGeometry(.9,.9,2.4,12),flat('#4a5a6a'),x,9.2,z,scene); walls.push({x1:x-.9,z1:z,x2:x+.9,z2:z,y0:7.5,y1:10.4},{x1:x,z1:z-.9,x2:x,z2:z+.9,y0:7.5,y1:10.4}); }
+    for(let i=0;i<3;i++) mesh(new THREE.CylinderGeometry(.22,.22,10,8),flat('#9a6a3a'),-8,10.4+i*.5,-231,scene).rotation.z=Math.PI/2;
+    props.sludge=[]; for(const [x,z,r] of [[-6,-233,1.8],[-9,-235,1.4],[-8,-239.5,1.2],[-8,-244,1.3]]){ const s=new THREE.Mesh(new THREE.CircleGeometry(r,16),new THREE.MeshStandardMaterial({color:col('#1a1a1e'),roughness:.05,metalness:.4})); s.rotation.x=-Math.PI/2; s.position.set(x,8.03,z); scene.add(s); props.sludge.push({x,z,r}); } }
+  // dive deck: lockers with dive suits, and the moon pool (a square hole straight down to the sea)
+  { const [cx,cz,,,y]=O5D.dive; for(let i=0;i<5;i++) mesh(new THREE.BoxGeometry(.9,2.2,.7),flat(i%2?'#4a7a9a':'#3a6a8a'),cx-4+i*1.05,y+1.1,cz-5.2,scene); props.lockers=[cx-2,cz-4];
+    const mp=new THREE.Mesh(new THREE.PlaneGeometry(5.6,5.6),new THREE.MeshBasicMaterial({color:col('#1f5a7a')})); mp.rotation.x=-Math.PI/2; mp.position.set(cx,O5W+.05,cz); scene.add(mp); for(const [sx,sz,w,d] of [[0,-3,6,.3],[0,3,6,.3],[-3,0,.3,6],[3,0,.3,6]]) mesh(new THREE.BoxGeometry(w,.35,d),yel,cx+sx,y+.1,cz+sz,scene); props.moon=[cx,cz]; }
+  // the otter caught in a net on a landing-deck leg (end of chapter 2)
+  { const nx=-14, nz=-171.8; const net=new THREE.Mesh(new THREE.PlaneGeometry(2.4,2,6,5),new THREE.MeshBasicMaterial({color:col('#d8c8a0'),wireframe:true})); net.position.set(nx,.6,nz); net.rotation.y=.4; scene.add(net); const o=new THREE.Group(); const c=toon('#8a6a4a'); mesh(new THREE.SphereGeometry(.38,10,8),c,0,0,0,o); mesh(new THREE.SphereGeometry(.28,10,8),toon('#d8c0a0'),0,.32,.18,o); o.position.set(nx,.35,nz+.1); scene.add(o); props.otter={o,net,x:nx,z:nz}; }
+  // THE DEEP: kelp, the glowing meadow, the sunken piano, an anglerfish, a whale, and Whirlmaw's sea cave
+  props.kelp=[]; for(let i=0;i<70;i++){ const z=rand(-332,-276), cxl=lerp(-12,-6,(-276-z)/54); const x=cxl+rand(-8,8); if(Math.abs(x-cxl)<2.2) continue; const y=CH(x,z); const k=mesh(new THREE.CylinderGeometry(.1,.14,rand(8,16),5),flat('#3f7a4a'),x,y+5,z,scene); props.kelp.push({k,p:rn()*6}); }
+  props.meadow=[]; for(let i=0;i<60;i++){ const a=rn()*6.28, r=rn()*6, x=-9+Math.cos(a)*r, z=-300+Math.sin(a)*r; const s=glowSprite(TEX.teal,.6,.15); s.position.set(x,CH(x,z)+.3,z); scene.add(s); props.meadow.push({s,x,z,l:0}); }
+  { const g=new THREE.Group(); g.position.set(-3,CH(-3,-312),-312); g.rotation.set(.1,.5,.08); mesh(new THREE.BoxGeometry(3,1.2,1.6),toon('#2a2a30'),0,1.2,0,g); mesh(new THREE.BoxGeometry(2.8,.12,.5),toon('#f2efe6'),0,1.86,.6,g); for(let i=0;i<10;i++) mesh(new THREE.BoxGeometry(.1,.14,.3),toon('#1a1a1e'),-1.2+i*.27,1.92,.45,g); for(const [a,b] of [[-1.3,-.6],[1.3,-.6],[0,.6]]) mesh(new THREE.CylinderGeometry(.08,.08,.8,5),toon('#2a2a30'),a,.4,b,g); for(let i=0;i<8;i++) mesh(new THREE.SphereGeometry(.12,5,4),flat('#c8c0a8'),rand(-1.4,1.4),1.8,rand(-.7,.7),g); scene.add(g); props.piano=[-3,-312]; }
+  { const g=new THREE.Group(); mesh(new THREE.SphereGeometry(.7,10,8),toon('#3a3040'),0,0,0,g).scale.set(1,.8,1.2); const st=mesh(new THREE.CylinderGeometry(.03,.03,1,4),toon('#3a3040'),0,.8,.5,g); st.rotation.x=.6; const lure=glowSprite(TEX.warm,1.6,.9); lure.position.set(0,1.2,1); g.add(lure); scene.add(g); props.angler={g,lure}; }
+  props.jelly=[]; for(let i=0;i<14;i++){ const g=new THREE.Group(); mesh(new THREE.SphereGeometry(.5,10,8,0,6.3,0,1.6),new THREE.MeshStandardMaterial({color:col('#d8a8f8'),emissive:col('#b07ae0'),emissiveIntensity:.8,transparent:true,opacity:.8}),0,0,0,g); for(let k=0;k<4;k++) mesh(new THREE.CylinderGeometry(.02,.02,1.2,3),flat('#e8c8ff'),Math.cos(k*1.6)*.25,-.6,Math.sin(k*1.6)*.25,g); const x=rand(-16,2), z=rand(-330,-280); g.position.set(x,-26+rand(0,8),z); scene.add(g); props.jelly.push({g,p:rn()*6,y:g.position.y}); }
+  { const wh=new THREE.Group(); const wm=flat('#3a5a7a'); const b=mesh(new THREE.SphereGeometry(4,14,10),wm,0,0,0,wh); b.scale.set(1,.8,2.6); mesh(new THREE.ConeGeometry(2.2,3,4),wm,0,0,-11,wh).rotation.x=-Math.PI/2; wh.position.set(-40,-14,-290); scene.add(wh); props.whale=wh; }
+  { for(let i=0;i<9;i++){ const a=i*.4-1.6; const r=mesh(new THREE.DodecahedronGeometry(5,0),flat('#4a4a5a'),-4+Math.sin(a)*12,-24+Math.cos(i)*2,-344+Math.cos(a)*12,scene); r.scale.y=1.6; }
+    const oct=new THREE.Group(); const om=new THREE.MeshStandardMaterial({color:col('#c9607a'),emissive:col('#7a2a4a'),emissiveIntensity:.3}); mesh(new THREE.SphereGeometry(2.4,14,10),om,0,2.6,0,oct).scale.set(1,1.2,1); for(let k=0;k<8;k++){ const a=k*.785; const t=mesh(new THREE.CylinderGeometry(.18,.45,4.5,6),om,Math.sin(a)*2.4,.5,Math.cos(a)*2.4,oct); t.rotation.z=Math.cos(a)*1.2; t.rotation.x=-Math.sin(a)*1.2; } for(const sx of [-.8,.8]) mesh(new THREE.SphereGeometry(.4,8,6),flat('#f6f0e8'),sx,3.2,2,oct); oct.position.set(-4,-32,-348); scene.add(oct); props.octo=oct;
+    for(let i=0;i<18;i++){ const x=-4+rand(-10,10), z=-344+rand(-9,9); mesh(new THREE.ConeGeometry(.3,rand(.8,2),5),new THREE.MeshStandardMaterial({color:col(['#ff9ab8','#7fe0ff','#ffd36b'][i%3]),emissive:col(['#ff5a8a','#3fb0e0','#f2a24c'][i%3]),emissiveIntensity:.6}),x,CH(x,z)+.6,z,scene); } }
   const zg={}; for(const z of REGIONS.ocean.ZONES){ zg[z.id]=new THREE.Group(); scene.add(zg[z.id]); }
   setRegion(prev);
-  return {scene,env,zg,rocks,water,plats,vines,props,walls,ridgeTops:[],gaps:[],brambles:[],darks:[]};
+  return {scene,env,zg,rocks,water,plats,vines,props,walls,fade,ridgeTops:[],gaps:[],brambles:[],darks:[]};
 }
 { const _mm5=makeMob; makeMob=function(kind){ if(kind==='sandcrab'||kind==='jelly'){ const o=_mm5('crab'); o.body.traverse(m=>{ if(m.isMesh&&m.material&&m.material.color){ m.material=m.material.clone(); m.material.color.lerp(col(kind==='jelly'?'#c8a0f0':'#e8b080'),.6); } }); return o; } return _mm5(kind); }; }
-setTimeout(()=>{ MOBT.jelly=Object.assign({},MOBT.crab,{name:'Glow Jelly',hp:40,spd:1.6}); MOBT.sandcrab=Object.assign({},MOBT.crab,{name:'Sand Crab',hp:50}); MAPB.ocean={cx:5,cz:-130,hw:75,hd:165}; },0);
-// walls you can't walk through (room walls, lighthouse wall, machinery), only at their own heights
+setTimeout(()=>{ MOBT.jelly=Object.assign({},MOBT.crab,{name:'Glow Jelly',hp:40,spd:1.6}); MOBT.sandcrab=Object.assign({},MOBT.crab,{name:'Sand Crab',hp:50}); MAPB.ocean={cx:-5,cz:-160,hw:90,hd:210}; },0);
+// walls you can't walk through (room walls, lighthouse + Elder Tree walls, machinery), only at their own heights
 function o5Walls(){ const ws=world.walls||[]; const y=(P.y!=null?P.y:CH(P.x,P.z)); for(const w of ws){ if(y<w.y0||y>w.y1) continue;
   if(w.R!=null){ const dx=P.x-w.cx, dz=P.z-w.cz, d=Math.hypot(dx,dz), a=Math.atan2(dx,dz); let da=((a-(w.a0+w.a1)/2+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI; if(Math.abs(da)>(w.a1-w.a0)/2+.05) continue; const t=.38; if(Math.abs(d-w.R)<t){ const k=d<w.R?(w.R-t)/d:(w.R+t)/d; P.x=w.cx+dx*k; P.z=w.cz+dz*k; } continue; }
   const ex=w.x2-w.x1, ez=w.z2-w.z1, L=ex*ex+ez*ez||1; const t=Math.max(0,Math.min(1,((P.x-w.x1)*ex+(P.z-w.z1)*ez)/L)); const qx=w.x1+ex*t, qz=w.z1+ez*t, dx=P.x-qx, dz=P.z-qz, d=Math.hypot(dx,dz); if(d<.42&&d>0){ P.x=qx+dx/d*.42; P.z=qz+dz/d*.42; } } }
 // ---------- the sketch run: walk it, feel it ----------
 let O5=null;
 function o5Start(addI){ brute.root.visible=false; B.x=900; B.z=900; B.state='roam'; hunt.rain=false; hunt.night=false; setSky(false,true); SND.setMood('explore');
-  O5={addI,said:{},ride:false,turtle:false,blow:null,dive:null,last:[0,-22],wp:{}}; M={story:5,ch:1,step:'walk',stepT:0,addI,objs:[],flies:[],lights:[],rocks:[],blocks:[],cp:[-14,21],quip:{},areas:{}};
+  O5={addI,said:{},ride:false,turtle:false,tRise:0,blow:null,dive:null,last:[0,-22],suit:false,nets:0,set:0,swT:0,room:null}; M={story:5,ch:1,step:'walk',stepT:0,addI,objs:[],flies:[],lights:[],rocks:[],blocks:[],cp:[-14,21],quip:{},areas:{}};
   s1Kitties(Math.max(1,SST().kits||1)); P.x=-14; P.z=21; P.y=null; team.forEach((k,i)=>{ k.x=P.x-1+i; k.z=P.z+1.5; }); const p=world.props;
   if(!p.turtle){ const g=new THREE.Group(); const sh=mesh(new THREE.SphereGeometry(1.6,14,8,0,6.3,0,1.4),toon('#5a7a4a'),0,0,0,g); sh.scale.set(1,.5,1.25); mesh(new THREE.SphereGeometry(.55,10,8),toon('#8aa86a'),0,.05,1.9,g); for(const [a,b] of [[-1.3,.9],[1.3,.9],[-1.1,-1.1],[1.1,-1.1]]){ const f=mesh(new THREE.BoxGeometry(1.1,.12,.5),toon('#8aa86a'),a,-.05,b,g); f.rotation.y=a>0?.4:-.4; } for(const sx of [-.2,.2]) mesh(new THREE.SphereGeometry(.07,5,4),toon('#2b2230'),sx,.25,2.35,g); g.visible=false; world.scene.add(g); p.turtle=g; }
   p.turtle.visible=false;
   const add=o=>{ addI(o); return inter[inter.length-1]; }, glow=(c,s)=>()=>{ const g=new THREE.Group(); const sp=glowSprite(c||TEX.teal,s||1.4,.6); sp.position.y=.8; g.add(sp); g.userData.glow=sp; return g; };
-  add({kind:'m-o5look',id:'otter',x:p.otter.x+1.2,z:p.otter.z+1.2,r:2.6,act:'Look at the net',build:()=>new THREE.Group()});
-  add({kind:'m-o5look',id:'radio',x:p.radio.cx-.6,z:p.radio.cz-p.radio.w+2.2,yy:p.radio.y,r:1.8,act:'Look at the radio',build:()=>new THREE.Group()});
-  add({kind:'m-o5look',id:'lockers',x:p.lockers[0],z:p.lockers[1],yy:O5RIG.decks[0],r:2.2,act:'Open the lockers',build:glow(TEX.warm,1.4)});
-  add({kind:'m-o5look',id:'mech',x:p.mech.position.x+1,z:p.mech.position.z+1,yy:O5RIG.decks[1],r:2.2,act:'Talk to the rig mechanic',build:()=>new THREE.Group()});
-  add({kind:'m-o5dive',x:p.dock[0],z:p.dock[1],yy:1.35,r:2.2,act:'Dive with the turtle',build:glow(TEX.teal,1.8)});
-  add({kind:'m-o5look',id:'octo',x:4,z:-271,yy:-32,r:3,act:'Look at the sleeping octopus',build:()=>new THREE.Group()});
-  for(const [x,z] of [[-8,-20],[6,-24],[-30,-24]]){ const m=addMob('sandcrab',x,z); m.s1=1; }
-  callout('Ocean sketch: no story yet, just the layout. Walk down the {p:cliff road} to the beach, swim out past the waves, then find the {p:oil rig}.',6); s1Say('Salt air. And it’s windy up here.',2.4); }
+  p.nets.forEach((n,i)=>add({kind:'m-o5net',id:'net'+i,x:n.x,z:n.z,r:2.2,act:'Haul up the fishing net',build:glow(TEX.warm,1.2)}));
+  add({kind:'m-o5look',id:'coco',x:p.coco[0]+.6,z:p.coco[2]+.6,r:2,act:'Shake the palm tree',build:()=>new THREE.Group()});
+  add({kind:'m-o5look',id:'boat',x:p.boat[0],z:p.boat[1],r:2.4,act:'Look inside the boat’s cabin',build:glow(TEX.warm,1.2)});
+  add({kind:'m-o5look',id:'otter',x:p.otter.x+1.2,z:p.otter.z+1.4,r:2.6,act:'Free the otter',build:()=>new THREE.Group()});
+  add({kind:'m-o5look',id:'buttons',x:-24,z:-195,yy:12.5,r:2,act:'Press the big buttons',build:()=>new THREE.Group()});
+  add({kind:'m-o5look',id:'radio',x:-51.5,z:-212,yy:12.5,r:1.8,act:'Look at the radio',build:glow(TEX.warm,1)});
+  add({kind:'m-o5look',id:'mech',x:-31.6,z:-245.4,yy:12.5,r:2.2,act:'Talk to the rig mechanic',build:()=>new THREE.Group()});
+  add({kind:'m-o5look',id:'lockers',x:p.lockers[0],z:p.lockers[1],yy:O5D.dive[4],r:2.4,act:'Put on a dive suit',build:glow(TEX.warm,1.4)});
+  add({kind:'m-o5dive',x:p.moon[0],z:p.moon[1]+3.6,yy:O5D.dive[4],r:2.2,act:'Dive through the moon pool',build:glow(TEX.teal,1.8)});
+  add({kind:'m-o5look',id:'nest',x:p.nest[0],z:p.nest[1],yy:p.nest[2],r:2,act:'Look out from the crow’s nest',build:()=>new THREE.Group()});
+  add({kind:'m-o5look',id:'piano',x:p.piano[0]+.5,z:p.piano[1]+1.6,yy:-32,r:2.4,act:'Swim across the keys',build:()=>new THREE.Group()});
+  add({kind:'m-o5look',id:'octo',x:-4,z:-339,yy:-32,r:3,act:'Look at the sleeping octopus',build:()=>new THREE.Group()});
+  for(const [x,z] of [[-8,-20],[8,-24],[-30,-24]]){ const m=addMob('sandcrab',x,z); m.s1=1; }
+  callout('Ocean sketch v2: walk down the hill to the beach, get past the waves, then find the {p:oil rig}. {s:Swipe the right side} to turn the camera.',6); s1Say('Salt air. And it’s windy up here.',2.4); }
 function o5Interact(it){ const p=world.props;
-  if(it.kind==='m-o5look'){ SND.chime(); s1Say({otter:'A baby otter, tangled in an old net! (In the story, you free it here.)',radio:'The radio’s on… just static. Like something’s jamming it.',lockers:'Dive gear! Mask, fins, a little tank. (In the story, this is how you escape.)',mech:'“Not many ways off this rig, kid. Unless you can swim real deep.”',octo:'A giant octopus, fast asleep, curled around something glowing.'}[it.id],3); return; }
-  if(it.kind==='m-o5dive'){ O5.dive={t:0}; P.state='idle'; SND.whoosh(); s1Say('Big breath… and DOWN!',2); p.turtle.visible=true; return; } }
+  if(it.kind==='m-o5net'){ const i=+it.id.slice(3), n=p.nets[i]; if(n.up) return; n.up=true; O5.nets++; SND.collect&&SND.collect(); n.n.position.y+=1.2; n.n.rotation.x=0; s1Say(O5.nets<3?'Heave… ho! Fish! ('+O5.nets+' of 3 nets)':'That’s all three nets. Now we have fish. (In the story, you feed Old Gulp here.)',2.8); it.done=true; return; }
+  if(it.kind==='m-o5look'){
+    if(it.id==='coco'){ SND.pop(); const [x,y,z]=p.coco; const c=mesh(new THREE.SphereGeometry(.32,8,6),flat('#6a4a2a'),x+.4,y-.4,z,world.scene); p.cocos.push({m:c,vy:0,t:0}); s1Say(p.cocos.length<2?'Bonk! A coconut! …Did that come from up there?':'Another one! Real coconuts can float across whole oceans.',2.6); return; }
+    if(it.id==='boat'){ SND.radio&&SND.radio(); s1Say('The mechanic’s logbook: “Picked up a voice on the old radio again last night. Same one. Static ate most of it.”',4); setTimeout(()=>s1Say('A voice? Out here?',2),4100); return; }
+    if(it.id==='otter'){ if(O5.otter) return; O5.otter=1; p.otter.net.visible=false; SND.rescue&&SND.rescue(); const o=p.otter.o; let t=0; const iv=setInterval(()=>{ t+=.05; o.position.x-=.12; o.position.z+=.08; o.position.y=.35+Math.sin(t*8)*.15; if(t>3){ clearInterval(iv); o.visible=false; } },50); s1Say('There you go, little one. Go home!',2.4); return; }
+    if(it.id==='buttons'){ const k=(O5.btn=(O5.btn||0)+1)%3; SND.pop(); if(k===1){ SND.warn&&SND.warn(); s1Say('HOOOONK. …That was the foghorn. Oops.',2.4); } else if(k===2){ O5.blink=2; s1Say('Every light on the rig just blinked. Cool.',2.4); } else { O5.crane=2; s1Say('Something outside just swung around. Was that a crane?',2.4); } return; }
+    if(it.id==='radio'){ SND.radio&&SND.radio(); s1Say('The radio’s on… just static. Like something’s jamming it. (In the story, R’s voice is on the black box here.)',3.6); return; }
+    if(it.id==='mech'){ s1Say('“Easiest way off this rig is DOWN, kid. Dive suits are on the north end, by the moon pool.”',3.6); return; }
+    if(it.id==='lockers'){ if(O5.suit) return; O5.suit=true; SND.collect&&SND.collect(); s1Say('A dive suit! Mask, fins, a little tank. It even fits. Sort of.',2.8); callout('Now find the {p:moon pool}: the hole in the middle of the dive deck.',4); return; }
+    if(it.id==='nest'){ startVista({x:-30,z:-225,title:'The Crow’s Nest',text:'The whole rig below you: catwalks, rooms, the helipad, the flare burning out on its arm.',say:'It’s like a little city on stilts.'},true,'Rig viewpoint'); return; }
+    if(it.id==='piano'){ for(let i=0;i<5;i++) setTimeout(()=>SND.chime(),i*260); s1Say('A piano? Down here? …It still plays. Sort of.',2.6); return; }
+    if(it.id==='octo'){ s1Say('A giant octopus, curled around something glowing. Its arms keep twitching… like it’s scared.',3.2); return; } }
+  if(it.kind==='m-o5dive'){ if(!O5.suit){ s1Say('Way too deep to just jump in. I need gear first.',2.4); return; } O5.dive={t:0}; P.state='idle'; SND.whoosh(); s1Say('Big breath… and DOWN!',2); p.turtle.visible=true; return; } }
 function o5Tick(dt,T){ if(!O5) return; const p=world.props, y=(P.y!=null?P.y:CH(P.x,P.z)); o5Walls();
-  p.waves.forEach((f,i)=>{ f.position.z=-30-((T*2+i*5)%20); f.material.opacity=.7*(1-((T*2+i*5)%20)/20); });
-  p.sea.position.y=O5W+Math.sin(T*.8)*.05;
-  // the surf pushes you back toward the beach, in sets (time your swim between them)
-  const inSurf=P.swim&&P.z<-28&&P.z>-48; if(inSurf){ const set=(T%7)<4; const push=set?2.6:.8; P.z+=push*dt; P.st=Math.min(P.st,100); if(set&&Math.random()<dt*6) puff(P.x+rand(-1,1),.3,P.z-1,TEX.white,.6,0,1.5,1.5,.6,0); if(!O5.said.surf){ O5.said.surf=1; s1Say('Whoa, the waves keep pushing me back! Wait for a gap…',2.8); } }
-  if(!O5.turtle&&P.swim&&P.z<-50){ O5.turtle=true; SND.view(); s1Say('Made it past the waves! And… a sea turtle? She wants me to climb on!',3); callout('Your {s:Ride}: the sea turtle. Steer her anywhere in open water.',4.5); }
-  // riding the turtle: faster, no tiring out, she follows you back into the water
-  const ride=O5.turtle&&P.swim&&!O5.dive; p.turtle.visible=ride||!!O5.dive; if(ride){ P.st=100; const lx=O5.lx??P.x, lz=O5.lz??P.z; const dx=P.x-lx, dz=P.z-lz; if(Math.hypot(dx,dz)<1) { P.x+=dx*.9; P.z+=dz*.9; } p.turtle.position.set(P.x,O5W-.35+Math.sin(T*3)*.05,P.z); p.turtle.rotation.y=P.ang; }
+  p.sea.position.y=O5W+Math.sin(T*.8)*.05; p.foam.forEach((f,i)=>{ f.position.z=-29-i*1.5-Math.sin(T*1.2+i)*.6; f.material.opacity=.4+.3*Math.sin(T*1.2+i); });
+  // baby sea turtles: walk near a nest and they hatch and race for the water (toward the brightest horizon)
+  for(const n of p.nests){ if(!n.hatched&&Math.hypot(P.x-n.x,P.z-n.z)<6){ n.hatched=true; for(let i=0;i<7;i++){ const b=new THREE.Group(); mesh(new THREE.SphereGeometry(.16,8,6),toon('#4a6a3a'),0,0,0,b).scale.set(1,.5,1.3); mesh(new THREE.SphereGeometry(.07,6,5),toon('#6a8a5a'),0,0,.22,b); b.position.set(n.x+rand(-.6,.6),n.y+.15,n.z+rand(-.6,.6)); world.scene.add(b); n.babies.push({b,sp:rand(1,1.8),w:rand(0,6)}); } if(!O5.said.hatch){ O5.said.hatch=1; SND.chime(); s1Say('Baby sea turtles! They’re all racing for the water!',2.6); setTimeout(()=>s1Say('Go, go, go! …They’re all heading the same way. Out to sea.',2.8),2700); } }
+    for(const o of n.babies){ if(!o.b.visible) continue; o.b.position.z-=o.sp*dt; o.b.position.x+=Math.sin(T*3+o.w)*.4*dt; o.b.position.y=Math.max(CH(o.b.position.x,o.b.position.z),O5W-.1)+.12; o.b.rotation.y=Math.PI+Math.sin(T*8+o.w)*.3; if(o.b.position.z<-33) o.b.visible=false; } }
+  // THE SURF: swells roll in, in sets of three. They carry you back; the big third one knocks you around. The rip channel (darker water) is calmer.
+  { O5.swT+=dt; const cyc=O5.swT%11; p.swell.forEach((s,i)=>{ const t0=i*2.4; if(cyc>=t0&&cyc<t0+.1&&!s.on){ s.on=true; s.z=-74; s.hit=false; s.g.visible=true; } if(s.on){ s.z+=(7.2+i*.4)*dt; const k=fxSS((s.z+74)/40); s.g.position.set(0,-2+k*1.6*(s.big?1.35:1),s.z); s.g.scale.set(1,s.big?1.35:1,1); s.foam.material.opacity=.4+.6*k; if(s.z>-29){ s.on=false; s.g.visible=false; }
+      const rip=Math.abs(P.x+2)<5; if(P.swim&&Math.abs(P.z-s.z)<2.2&&P.z<-28){ const push=rip?1.5:7; P.z+=push*dt; if(!O5.said.surf){ O5.said.surf=1; s1Say('Whoa! The waves keep carrying me back! Time it between sets…',2.8); } if(s.big&&!rip&&!s.hit){ s.hit=true; if(hurtP(10,P.x,P.z-3)){ SND.crash(); s1Say('Oof! That one HURT.',1.8); } } if(rip&&!O5.said.rip){ O5.said.rip=1; s1Say('It’s calmer right here… the water’s pulling me OUT. A rip current!',3); } } } }); if(P.swim&&P.z<-28&&P.z>-70) P.st=Math.min(100,P.st+6*dt); }
+  // the turtle: she rises up from the deep once you're past the waves (no pop-in), then she's your Ride
+  if(!O5.turtle&&P.swim&&P.z<-72){ O5.turtle=true; O5.tRise=1.6; SND.view&&SND.view(); s1Say('Made it past the waves! Something big is coming up under me…',2.6); setTimeout(()=>{ s1Say('A sea turtle! A BIG one. The babies’ mom? She wants me to climb on!',3); callout('Your {s:Ride}: the sea turtle. Steer her anywhere in open water.',4.5); },2400); }
+  const ride=O5.turtle&&P.swim&&!O5.dive&&y<1; p.turtle.visible=ride||!!O5.dive||O5.tRise>0; if(ride){ P.st=100; const lx=O5.lx??P.x, lz=O5.lz??P.z; const dx=P.x-lx, dz=P.z-lz; if(Math.hypot(dx,dz)<1&&O5.tRise<=0) { P.x+=dx*.9; P.z+=dz*.9; } O5.tRise=Math.max(0,O5.tRise-dt); p.turtle.position.set(P.x,O5W-.35+Math.sin(T*3)*.05-O5.tRise*2.2,P.z); p.turtle.rotation.y=P.ang; if(O5.tRise>0&&Math.random()<dt*20) puff(P.x+rand(-1.5,1.5),.2,P.z+rand(-1.5,1.5),TEX.white,.4,0,1.2,0,.8,0); }
   O5.lx=P.x; O5.lz=P.z;
-  if(!O5.dive&&!O5.blow&&y<-3&&P.z>-200&&P.z<-150&&!P.swim){ fade(()=>{ P.x=O5RIG.x+3; P.z=O5RIG.z+14.6; P.y=null; }); s1Say('Splash! Back to the boat landing.',2); }
-  if(!P.swim&&y>1) O5.last=[P.x,P.z];
+  if(P.plat&&P.plat.top>3&&!O5.dive&&P.z<-160) O5.rigLast=[P.x,P.plat.top,P.z];
+  if(P.swim&&!O5.dive&&O5.rigLast&&P.z<-176&&!O5.fallT){ const [mx,mz]=p.moon; if(O5.suit&&Math.abs(P.x-mx)<3.2&&Math.abs(P.z-mz)<3.2){ O5.dive={t:0}; P.state='idle'; SND.whoosh(); s1Say('Big breath… and DOWN!',2); p.turtle.visible=true; } else { O5.fallT=1; SND.crash(); const L=O5.rigLast; s1Say(Math.abs(P.x-mx)<3.2&&Math.abs(P.z-mz)<3.2?'Splash! Way too deep without gear. Back up!':'Splash! Okay… back up.',2.2); fade(()=>{ P.x=L[0]; P.z=L[2]; P.y=L[1]+.3; P.air=true; P.vy=0; setTimeout(()=>O5.fallT=0,700); }); } }
+  if(!P.swim&&y>1&&y<3&&!O5.dive) O5.last=[P.x,P.z];
   // whirlpools pull you in; get stuck in the middle and you wash up on the last island
-  for(const w of p.whirl){ w.g.rotation.y+=dt*1.6; const dx=w.x-P.x, dz=w.z-P.z, d=Math.hypot(dx,dz); if(P.swim&&d<7){ const pull=(7-d)*.55+.6; P.x+=dx/d*pull*dt+(-dz/d)*1.4*dt; P.z+=dz/d*pull*dt+(dx/d)*1.4*dt; if(!O5.said.whirl){ O5.said.whirl=1; SND.warn(); s1Say('A whirlpool! Swim away, swim AWAY!',2.4); } if(d<1.3){ O5.wpT=(O5.wpT||0)+dt; if(O5.wpT>1.4){ O5.wpT=0; SND.crash(); fade(()=>{ P.x=O5.last[0]; P.z=O5.last[1]; P.y=null; s1Say('Pfft! Okay. Around it this time.',2.2); }); } } } }
-  // blowholes (Joyride): step on one when it puffs and it launches you
-  for(const b of p.blow){ const c=((T+b.ph)%3.2); const on=c<1; b.sp.material.opacity=on?.6:0; b.sp.scale.y=on?1+Math.sin(c*Math.PI)*.3:1; if(!O5.blow&&on&&Math.hypot(P.x-b.x,P.z-b.z)<1&&Math.abs(y-b.y)<1.2){ O5.blow={b,t:0,a:[P.x,y,P.z]}; SND.whoosh(); s1Say(b.big?'WHOOOAAA!':'Wheee!',1.4); if(!O5.said.blow){ O5.said.blow=1; callout('A {s:blowhole}! Stand on it when it puffs and it launches you. Find the big one.',4.5); } } if(!on&&Math.hypot(P.x-b.x,P.z-b.z)<2.5&&!O5.said['bh'+b.big]){ O5.said['bh'+b.big]=1; s1Say('This rock hole keeps puffing water… what if I stand on it?',2.6); } }
+  for(const w of p.whirl){ w.g.rotation.y+=dt*1.6; const dx=w.x-P.x, dz=w.z-P.z, d=Math.hypot(dx,dz); if(P.swim&&d<8){ const pull=(8-d)*.6+.6; P.x+=dx/d*pull*dt+(-dz/d)*1.6*dt; P.z+=dz/d*pull*dt+(dx/d)*1.6*dt; if(!O5.said.whirl){ O5.said.whirl=1; SND.warn&&SND.warn(); s1Say('A whirlpool! Steer AROUND it!',2.4); } if(d<1.3){ O5.wpT=(O5.wpT||0)+dt; if(O5.wpT>1.4){ O5.wpT=0; SND.crash(); fade(()=>{ P.x=O5.last[0]; P.z=O5.last[1]; P.y=null; s1Say('Pfft! Okay. Around it this time.',2.2); }); } } } }
+  // blowholes (Joyride)
+  for(const b of p.blow){ const c=((T+b.ph)%3.2); const on=c<1; b.sp.material.opacity=on?.6:0; b.sp.scale.y=on?1+Math.sin(c*Math.PI)*.3:1; if(!O5.blow&&on&&Math.hypot(P.x-b.x,P.z-b.z)<1.1&&Math.abs(y-b.y)<1.2){ O5.blow={b,t:0,a:[P.x,y,P.z]}; SND.whoosh(); s1Say(b.big?'WHOOOAAA!':'Wheee!',1.4); if(!O5.said.blow){ O5.said.blow=1; callout('A {s:blowhole}! Stand on it when it puffs and it launches you.',4.5); } } if(!on&&Math.hypot(P.x-b.x,P.z-b.z)<2.5&&!O5.said['bh'+b.big]){ O5.said['bh'+b.big]=1; s1Say('This rock hole keeps puffing water… what if I stand on it?',2.6); } }
   if(O5.blow){ const B0=O5.blow, b=B0.b, dur=b.big?2.4:1.2; B0.t+=dt/dur; const t=Math.min(1,B0.t); P.x=lerp(B0.a[0],b.to[0],t); P.z=lerp(B0.a[2],b.to[1],t); P.y=lerp(B0.a[1],b.to[2],t)+Math.sin(t*Math.PI)*(b.big?16:6); P.vy=0; P.air=true; if(t>=1){ O5.blow=null; P.y=b.to[2]+.6; P.air=true; } }
-  // the lighthouse: the walls fade when you're inside; the Hushed on the misty island fade as you get close
-  { const L=p.lh, inside=Math.hypot(P.x-L.cx,P.z-L.cz)<L.R-.3&&y<L.top-.5; L.tw.material.opacity=lerp(L.tw.material.opacity,inside?.18:1,Math.min(1,dt*5)); L.hide.forEach(m=>m.visible=!inside); if(inside) camAround(L.cx,L.cz,true); else if(O5.inLH) camAround(0,0,false); if(inside&&!O5.said.lh){ O5.said.lh=1; s1Say('Inside the lighthouse. The stairs go round and round the wall…',2.6); } O5.inLH=inside; }
-  { const d=Math.hypot(P.x+17,P.z+126); hushedFade(p.hushIsle,d<40&&d>12?.85:Math.max(0,(d-6)/6)*.85*(d<=12?1:0)); if(d<34&&!O5.said.hush){ O5.said.hush=1; s1Say('…Someone’s standing on that island. In the fog. Just… watching.',3); } }
-  // rig decks above you fade so you can see the deck you're on
-  for(const d of p.decks){ const cx=d.cx??O5RIG.x, cz=d.cz??O5RIG.z; const under=y<d.y-1&&Math.abs(P.x-cx)<d.half+3&&Math.abs(P.z-cz)<d.half+3; d.mat.opacity=lerp(d.mat.opacity,under?.12:1,Math.min(1,dt*6)); d.mat.depthWrite=!under; }
-  p.derrick.material.opacity=y>5&&y<O5RIG.decks[2]&&Math.abs(P.z-O5RIG.z)<16?.15:1;
-  // the radio room: roof fades when you step inside
-  { const R=p.radio, inside=Math.abs(P.x-R.cx)<R.w&&Math.abs(P.z-R.cz)<R.w&&y>R.y-.5&&y<R.y+3; R.roof.visible=!inside; R.wm.opacity=lerp(R.wm.opacity,inside?.14:1,Math.min(1,dt*5)); p.dial.material.color.setHex(Math.random()<.5?0x7fffb0:0x2a6a4a); if(inside&&!O5.said.room){ O5.said.room=1; s1Say('A little room. Radio static. Somebody was just here…',2.6); } }
-  // the dive: the current spirals you down for a while (no fade), the turtle swims with you
-  if(O5.dive){ const D=O5.dive; D.t+=dt; const k=Math.min(1,D.t/13), a=D.t*1.4, r=6*(1-k*.5); P.x=lerp(0,2,k)+Math.sin(a)*r; P.z=lerp(-194,-232,k)+Math.cos(a)*r*.6; P.y=lerp(.5,-31.5,k); P.vy=0; P.air=true; P.ang=a+Math.PI/2; p.turtle.position.set(P.x+Math.sin(a+.6)*1.6,P.y-.4,P.z+Math.cos(a+.6)*1.6); p.turtle.rotation.y=a+Math.PI/2;
-    if(D.t>3&&!O5.said.d1){ O5.said.d1=1; s1Say('The current’s got me… it’s pulling me DOWN!',2.4); } if(D.t>7&&!O5.said.d2){ O5.said.d2=1; s1Say('…Is that a WHALE?',2); }
-    if(k>=1){ O5.dive=null; P.y=null; P.air=false; P.x=2; P.z=-232; p.turtle.visible=false; callout('The deep. Walk the trench north to the {p:sea cave}.',4.5); s1Say('It’s so quiet down here. And glowy.',2.4); } }
-  // underwater mood
-  { const deep=y<-6; if(deep!==O5.deep){ O5.deep=deep; world.scene.fog.color.set(deep?'#2a6a8a':'#cfe6ee'); world.scene.fog.near=deep?14:60; world.scene.fog.far=deep?95:240; if(world.scene.background&&world.scene.background.set) world.scene.background.set(deep?'#16405e':'#bfe2f2'); SND.setMood(deep?'hush':'explore'); } }
-  p.kelp.forEach(o=>{ o.k.rotation.z=Math.sin(T*.8+o.p)*.12; }); p.jelly.forEach(o=>{ o.g.position.y=o.y+Math.sin(T*.7+o.p)*.8; }); p.whale.position.x=-30+((T*3)%80); p.whale.rotation.y=Math.PI/2;
-  if(!O5.said.road&&P.z<12&&P.z>8){ O5.said.road=1; s1Say('This road just keeps curving. Don’t look over the edge…',2.6); }
-  { const z=zoneAt(P.x,P.z); if(z&&!M.quip[z.id]&&Math.hypot(P.x-z.x,P.z-z.z)<z.r&&Math.abs(y-z.h)<3){ M.quip[z.id]=1; const q={beach:'Sand everywhere. In my fur. Again.',pools:'Tide pools! Tiny crabs and starfish.',isA:'A lighthouse!',isB:'Big rocks in a circle… like an arena.',isD:'The rig is HUGE up close.',cave:'A cave… with something big inside.'}[z.id]; if(q) s1Say(q,2.4); } } }
-function o5Target(){ const p=world.props, y=(P.y!=null?P.y:CH(P.x,P.z)); if(P.z>-20) return {x:0,z:-24}; if(P.z>-50) return {x:0,z:-52}; if(P.z>-160&&y<6) return {x:O5RIG.x+3,z:O5RIG.z+13.4}; if(y>5&&P.z>-190) return {x:p.dock[0],z:p.dock[1]}; if(y<-20) return {x:4,z:-271}; return {x:p.dock[0],z:p.dock[1]}; }
-function o5Objective(){ const y=(P.y!=null?P.y:CH(P.x,P.z)); if(P.z>-20) return 'Walk the {p:cliff road} down to Zuma Beach'; if(P.z>-50) return 'Swim out past the waves (wait for a gap between sets)'; if(P.z>-160&&y<6) return 'Ride the turtle out to the {p:oil rig}. Try the islands on the way'; if(y>5) return 'Explore the rig: the {p:radio room}, the lockers, then the north dock'; if(y<-20) return 'Walk the trench to the {p:sea cave}'; return 'Explore'; }
-function o5Meta(){ return '<span class="chip" style="background:#3f8ab0">Story 5 · Sketch</span>'; }
+  // Old Gulp circles the islands; coconuts fall and bounce
+  { const a=T*.35; p.gulp.position.set(4+Math.cos(a)*30,15+Math.sin(T*.7)*2,-108+Math.sin(a)*24); p.gulp.rotation.y=-a; p.gulp.rotation.z=.3; (p.gulpW||[]).forEach((w,i)=>w.rotation.z=(i?-1:1)*(.15+Math.sin(T*4)*.25)); if(!O5.said.gulp&&P.z<-80&&P.z>-130){ O5.said.gulp=1; s1Say('That pelican keeps circling… and he looks HUNGRY.',2.6); } }
+  p.cocos.forEach(c=>{ if(c.t>3) return; c.t+=dt; c.vy-=18*dt; c.m.position.y+=c.vy*dt; const g=Math.max(CH(c.m.position.x,c.m.position.z),O5W)+.3; if(c.m.position.y<g){ c.m.position.y=g; c.vy=Math.abs(c.vy)*.35; c.m.position.x+=.4; } });
+  // the lighthouse: walls fade when you're inside
+  { const L=p.lh, inside=Math.hypot(P.x-L.cx,P.z-L.cz)<L.R-.3&&y<L.top-.5; L.tw.material.opacity=lerp(L.tw.material.opacity,inside?.18:1,Math.min(1,dt*5)); L.hide.forEach(m=>m.visible=!inside); if(inside) camAround(L.cx,L.cz,true); else if(O5.inLH) camAround(0,0,false); O5.inLH=inside; }
+  // rig rooms: step through the door and you're inside (roof off, outside goes dark)
+  { let R0=null; for(const R of p.rooms) if(Math.abs(P.x-R.cx)<R.w/2-.15&&Math.abs(P.z-R.cz)<R.d/2-.15&&y>R.y-.6&&y<R.y+3) R0=R; if(R0!==O5.room){ if(O5.room) O5.room.roof.visible=true; O5.room=R0; const f=world.scene.fog; if(R0){ R0.roof.visible=false; f.color.set('#2a2622'); f.near=7; f.far=26; if(world.scene.background&&world.scene.background.set) world.scene.background.set('#2a2622'); if(!O5.said['in'+R0.id]){ O5.said['in'+R0.id]=1; s1Say({ctrl:'The control room. Every screen is going haywire.',radio:'A little radio room. Static… and a black box on the desk.',quart:'Bunks and a kitchen. Somebody lives out here!',eng:'Pumps and pipes. And… ew. Oil, everywhere. Sticky.'}[R0.id],2.8); } } else { O5.deep=null; } } }
+  // engine room sludge: slows you right down
+  if(P.y!=null&&Math.abs(P.y-8)<.4){ for(const s of p.sludge) if(Math.hypot(P.x-s.x,P.z-s.z)<s.r){ P.x=lerp(P.px??P.x,P.x,.35); P.z=lerp(P.pz??P.z,P.z,.35); if(!O5.said.sludge){ O5.said.sludge=1; s1Say('Ugh! Sticky! It’s like walking through syrup.',2.4); } } }
+  // control room screens flicker; buttons do things; the flare flickers
+  p.screens.forEach((s,i)=>s.material.color.setHex(Math.random()<.15?0x1a1a1e:[0x4ae08a,0xe04a4a,0x4ab0e0][(i+(T*3|0))%3])); p.alarm.visible=(T*4|0)%2===0;
+  p.dial.material.color.setHex(Math.random()<.5?0x7fffb0:0x2a6a4a); p.flare[0].scale.setScalar(6+Math.sin(T*9)*.6); p.flare[1].position.y=17.4+Math.sin(T*7)*.3;
+  if(O5.blink>0){ O5.blink-=dt; p.flare.forEach(f=>f.visible=(T*10|0)%2===0); } else p.flare.forEach(f=>f.visible=true);
+  // the dive: down through the moon pool, spiraling with the turtle into the deep
+  if(O5.dive){ const D=O5.dive; D.t+=dt; const k=Math.min(1,D.t/11), a=D.t*1.4, r=5*(1-k*.5); const [mx,mz]=p.moon; P.x=lerp(mx,-12,k)+Math.sin(a)*r*k; P.z=lerp(mz,-280,k)+Math.cos(a)*r*.6*k; P.y=lerp(O5D.dive[4],-31.5,k); P.vy=0; P.air=true; P.ang=a+Math.PI/2; p.turtle.position.set(P.x+Math.sin(a+.6)*1.6,P.y-.4,P.z+Math.cos(a+.6)*1.6); p.turtle.rotation.y=a+Math.PI/2;
+    if(D.t>2.5&&!O5.said.d1){ O5.said.d1=1; s1Say('Splash! And there’s the turtle again. Down, down, down…',2.4); } if(D.t>6.5&&!O5.said.d2){ O5.said.d2=1; s1Say('…Is that a WHALE?',2); }
+    if(k>=1){ O5.dive=null; P.y=null; P.air=false; P.x=-12; P.z=-280; p.turtle.visible=false; callout('The deep. Follow the trench north to the {p:sea cave}.',4.5); s1Say('It’s so quiet down here. And glowy.',2.4); } }
+  // underwater mood (rooms set their own)
+  if(!O5.room){ const deep=y<-6; if(deep!==O5.deep){ O5.deep=deep; const f=world.scene.fog; f.color.set(deep?'#2a6a8a':'#cfe6ee'); f.near=deep?14:70; f.far=deep?95:280; if(world.scene.background&&world.scene.background.set) world.scene.background.set(deep?'#16405e':'#bfe2f2'); SND.setMood(deep?'hush':'explore'); } }
+  p.kelp.forEach(o=>{ o.k.rotation.z=Math.sin(T*.8+o.p)*.12; }); p.jelly.forEach(o=>{ o.g.position.y=o.y+Math.sin(T*.7+o.p)*.8; }); p.whale.position.x=-40+((T*3)%90); p.whale.rotation.y=Math.PI/2;
+  p.meadow.forEach(m=>{ const d=Math.hypot(P.x-m.x,P.z-m.z); if(d<2.4&&y<-20) m.l=1; m.l=Math.max(0,m.l-dt*.35); m.s.material.opacity=.15+m.l*.8; m.s.scale.setScalar(.6+m.l*.9); }); if(!O5.said.meadow&&y<-20&&Math.hypot(P.x+9,P.z+300)<6){ O5.said.meadow=1; s1Say('They light up wherever I swim! They make their own light down here? Lucky.',3); }
+  { const a=T*.4; p.angler.g.position.set(-10+Math.cos(a)*5,-28,-322+Math.sin(a)*4); p.angler.g.rotation.y=-a; p.angler.lure.material.opacity=.6+.3*Math.sin(T*5); }
+  if(!O5.said.road&&P.z<12&&P.z>8){ O5.said.road=1; s1Say('The road zig-zags, but the hill’s not that steep. I could just… walk down.',2.8); }
+  if(!O5.said.rig&&P.swim&&P.z<-150){ O5.said.rig=1; s1Say('Ew. What is that big gray thing doing out here? It smells like old engines.',3); }
+  { const z=zoneAt(P.x,P.z); if(z&&!M.quip[z.id]&&Math.hypot(P.x-z.x,P.z-z.z)<z.r&&Math.abs(y-z.h)<3){ M.quip[z.id]=1; const q={beach:'Sand everywhere. In my fur. Again.',pools:'Tide pools! Tiny crabs and starfish.',isA:'A lighthouse! And a fishing net on the rocks.',isB:'Big rocks in a circle. And a net full of something.',isC:'It’s misty here. Another net…',isD:'A boat! Washed right up on the sand.',cave:'A cave… with something big inside.'}[z.id]; if(q) s1Say(q,2.4); } } }
+function o5Target(){ const p=world.props, y=(P.y!=null?P.y:CH(P.x,P.z)); if(P.z>-20) return {x:0,z:-24}; if(P.z>-74) return {x:-2,z:-76}; if(O5.nets<3&&P.z>-150&&y<6){ const n=p.nets.find(n=>!n.up); return {x:n.x,z:n.z}; } if(!O5.otter&&y<6) return {x:p.otter.x+1.2,z:p.otter.z+1.4}; if(y<6&&P.z>-200) return {x:p.landing[0],z:p.landing[1]}; if(!O5.suit&&y>3) return {x:p.lockers[0],z:p.lockers[1]}; if(y>3) return {x:p.moon[0],z:p.moon[1]+3.6}; if(y<-20) return {x:-4,z:-339}; return {x:p.landing[0],z:p.landing[1]}; }
+function o5Objective(){ const y=(P.y!=null?P.y:CH(P.x,P.z)); if(P.z>-20) return 'Walk down the hill to {p:Zuma Beach}'; if(P.z>-74) return 'Swim out past the waves. Time it between sets, or find the calm {s:rip current}'; if(O5.nets<3&&P.z>-150&&y<6) return 'Haul up the three {s:fishing nets} on the islands ('+O5.nets+'/3)'; if(!O5.otter&&y<6) return 'Something’s caught on the {p:oil rig}’s leg'; if(y<6&&P.z>-200) return 'Climb onto the {p:oil rig} from the boat landing'; if(!O5.suit&&y>3) return 'Explore the rig, north and west. Find the {p:dive suits}'; if(y>3) return 'Dive through the {p:moon pool}'; if(y<-20) return 'Follow the trench to the {p:sea cave}'; return 'Explore'; }
+function o5Meta(){ return '<span class="chip" style="background:#3f8ab0">Story 5 · Sketch v2</span>'; }
 function o5Respawn(){ return O5&&O5.last?O5.last:[-14,21]; }
 window.__o5=()=>({O5,world,P});
-// test menu: walk the ocean sketch
 setTimeout(()=>{ const b=[...document.querySelectorAll('button')].find(x=>x.textContent==='Test'); if(!b) return; const oc=b.onclick; b.onclick=e=>{ oc(e); setTimeout(()=>{ const o=document.querySelector('#sheet .opts'); if(o&&!o.querySelector('.o5b')){ const n=document.createElement('button'); n.className='o5b gold'; n.textContent='Ocean sketch (walk it)'; n.onclick=()=>{ closeSheet(); startHunt('sketch5'); }; o.appendChild(n); } },110); }; },540);
 
 function startHunt(variant){
@@ -4385,7 +4532,7 @@ $('mapBtn').onclick=()=>missionShowMap();
 $('notesBtn').onclick=()=>{ if(decoMode) return; showNotes(); };
 $('soundBtn').onclick=()=>{ SND.init(); SND.setMuted(!SND.muted); $('soundBtn').textContent='Sound: '+(SND.muted?'off':'on'); };
 const mini=$('mini'), mx=mini.getContext('2d');
-function drawMini(){ if(mode!=='hunt') return; const W=236,H=276; mx.clearRect(0,0,W,H); const SW=REGID==='swamp'||REGID==='desert'||REGID==='forest'||REGID==='ocean', K=SW?Math.min(W/(REGID==='desert'?140:REGID==='forest'?100:REGID==='ocean'?150:110),(H-12)/(REGID==='forest'?200:REGID==='ocean'?320:250)):0; const sx=SW?(x=>W/2+(x-(REGID==='desert'?20:REGID==='forest'?10:REGID==='ocean'?5:0))*K):(x=>(x+80)/142*W), sz=SW?(z=>(z+(REGID==='forest'?180:REGID==='ocean'?295:236))*K+6):(z=>(z+150)/180*H*.96+6), sr=SW?(r=>r*K):(r=>r/142*W);
+function drawMini(){ if(mode!=='hunt') return; const W=236,H=276; mx.clearRect(0,0,W,H); const SW=REGID==='swamp'||REGID==='desert'||REGID==='forest'||REGID==='ocean', K=SW?Math.min(W/(REGID==='desert'?140:REGID==='forest'?240:REGID==='ocean'?170:110),(H-12)/(REGID==='forest'?520:REGID==='ocean'?410:250)):0; const sx=SW?(x=>W/2+(x-(REGID==='desert'?20:REGID==='forest'?20:REGID==='ocean'?-5:0))*K):(x=>(x+80)/142*W), sz=SW?(z=>(z+(REGID==='forest'?470:REGID==='ocean'?365:236))*K+6):(z=>(z+150)/180*H*.96+6), sr=SW?(r=>r*K):(r=>r/142*W);
   mx.lineCap='round'; for(const p of PATHS){ const A=ZB[p.a],Bz=ZB[p.b]; if(Bz.hidden&&!hunt.seen.cave) continue; mx.strokeStyle='rgba(255,246,233,.35)'; mx.lineWidth=sr(p.w*2); mx.beginPath(); mx.moveTo(sx(A.x),sz(A.z)); mx.lineTo(sx(Bz.x),sz(Bz.z)); mx.stroke(); }
   for(const z of ZONES){ if(z.hidden&&!hunt.seen[z.id]) continue; mx.fillStyle=hunt.seen[z.id]?'rgba(255,246,233,.55)':'rgba(255,246,233,.2)'; mx.beginPath(); mx.arc(sx(z.x),sz(z.z),sr(z.r),0,Math.PI*2); mx.fill(); }
   for(const it of inter){ if(it.done||it.auto) continue; if(it.kind==='track'){ mx.fillStyle='#7fe0d6'; mx.beginPath(); mx.arc(sx(it.x),sz(it.z),4,0,Math.PI*2); mx.fill(); } else if(['herb','ore','cherry'].includes(it.kind)&&S.looks[it.zone||(it.zone=feat(it.x,it.z).zone.id)]){ mx.fillStyle={herb:'#8fd18a',ore:'#f2c14e',cherry:'#ff7a8a'}[it.kind]; mx.beginPath(); mx.arc(sx(it.x),sz(it.z),2.6,0,Math.PI*2); mx.fill(); } else if(it.kind==='stone'&&!(S.wilds.stones||{})[it.id]){ mx.fillStyle='#7fe0d6'; mx.beginPath(); mx.arc(sx(it.x),sz(it.z),4,0,Math.PI*2); mx.fill(); } else if(it.kind==='wonder'||it.kind==='daily'){ mx.fillStyle=it.kind==='daily'?'#fff3c4':'#f2c14e'; mx.save(); mx.translate(sx(it.x),sz(it.z)); mx.rotate(Math.PI/4); mx.fillRect(-3,-3,6,6); mx.restore(); } else if(it.kind==='wisp'){ mx.fillStyle='rgba(191,243,234,.7)'; mx.beginPath(); mx.arc(sx(it.x),sz(it.z),1.8,0,Math.PI*2); mx.fill(); } else if(it.kind==='errand'){ mx.fillStyle='#a8a0ff'; mx.beginPath(); mx.arc(sx(it.x),sz(it.z),4.5,0,Math.PI*2); mx.fill(); mx.strokeStyle='#fff'; mx.lineWidth=1.5; mx.stroke(); } else if(it.kind==='look'&&!S.looks[it.id]){ mx.fillStyle='#f2c14e'; mx.save(); mx.translate(sx(it.x),sz(it.z)); mx.rotate(Math.PI/4); mx.fillRect(-3,-3,6,6); mx.restore(); } }
@@ -4455,7 +4602,7 @@ function frame(now){ const rdt=Math.min(.05,(now-last)/1000); last=now; T+=rdt; 
   else if(dressMode){ const gy=groundH(P.x,P.z), arm=dressKind==='arm', d=arm?(camera.aspect<1?4.4:3.9):(camera.aspect<1?4.6:5.4); camPos.set(P.x+Math.sin(dressCam)*d,gy+(arm?1.25:1.55),P.z+Math.cos(dressCam)*d); camera.position.lerp(camPos,Math.min(1,rdt*5)); if(arm){ fox.sword.getWorldPosition(tmpV); tmpV.x=(tmpV.x+P.x)/2; tmpV.z=(tmpV.z+P.z)/2; tmpV.y=gy+(camera.aspect<1?.2:.75); } else tmpV.set(P.x,gy+(camera.aspect<1?.15:.55),P.z); camLook.lerp(tmpV,Math.min(1,rdt*6)); if(!dressDrag) P.ang=angLerp(P.ang,dressCam+Math.sin(T*.6)*.35,rdt*1.5); }
   else if(decoMode){ camPos.set(0,15,GRID.z0+GRID.nz*GRID.cell/2+7); camera.position.lerp(camPos,Math.min(1,rdt*4)); camLook.lerp(tmpV.set(0,0,GRID.z0+GRID.nz*GRID.cell/2),Math.min(1,rdt*5)); }
   else { let lx=P.x, lz=P.z-1.2-(mode==='hunt'?camDist*(camera.aspect<1?.24:.34):camDist*.16); if(mode==='hunt'&&B&&!['dead','captured','roam','retreat','sleep'].includes(B.state)){ const d=Math.hypot(B.x-P.x,B.z-P.z); if(d<26){ lx=lerp(P.x,B.x,.3); lz=lerp(P.z,B.z,.3); } }
-    const pit=hunt&&hunt.variant==='wilds'&&mode==='hunt'?.52:.82; if(mode==='hunt'&&window.lowCam){ const lc=window.lowCam; const mv=Math.hypot(P.x-(lc.px??P.x),P.z-(lc.pz??P.z))/Math.max(rdt,.001); lc.px=P.x; lc.pz=P.z; if(lc.yaw==null) lc.yaw=P.ang+Math.PI; if(mv>1.5&&!P.climb){ const t=P.ang+Math.PI, d=((t-lc.yaw+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI; lc.yaw+=d*Math.min(1,rdt*1.5); } camYawS=lc.yaw; const a=lc.yaw; lx=P.x-Math.sin(a)*4.5; lz=P.z-Math.cos(a)*4.5; camPos.set(P.x+Math.sin(a)*6.8, py+3.1, P.z+Math.cos(a)*6.8); for(let i=1;i<=10;i++){ const t=i/10, x=lerp(P.x,camPos.x,t), z=lerp(P.z,camPos.z,t), y=lerp(py+1.4,camPos.y,t); if(groundH(x,z)+.6>y){ const k=Math.max(.3,(i-1.5)/10); camPos.set(lerp(P.x,camPos.x,k), Math.max(lerp(py+1.4,camPos.y,k),py+2), lerp(P.z,camPos.z,k)); break; } } } else { if(window.lowCamWas){ window.lowCamWas=0; camYawS=0; } camPos.set(lx, py+camDist*pit, lz+camDist); camYawS=lerp(camYawS,mode==='hunt'?camYawT:0,Math.min(1,rdt*2.2)); } if(!(mode==='hunt'&&window.lowCam)&&Math.abs(camYawS)>.01){ const ca=Math.cos(camYawS), sa=Math.sin(camYawS); let dx=lx-P.x, dz=lz-P.z; lx=P.x+dx*ca+dz*sa; lz=P.z-dx*sa+dz*ca; dx=camPos.x-P.x; dz=camPos.z-P.z; camPos.x=P.x+dx*ca+dz*sa; camPos.z=P.z-dx*sa+dz*ca; }
+    const pit=hunt&&hunt.variant==='wilds'&&mode==='hunt'?.52:.82; if(mode==='hunt'&&window.lowCam){ const lc=window.lowCam; const mv=Math.hypot(P.x-(lc.px??P.x),P.z-(lc.pz??P.z))/Math.max(rdt,.001); lc.px=P.x; lc.pz=P.z; if(lc.yaw==null) lc.yaw=P.ang+Math.PI; if(mv>1.5&&!P.climb&&!(lc.hold>performance.now())){ const t=P.ang+Math.PI, d=((t-lc.yaw+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI; lc.yaw+=d*Math.min(1,rdt*1.5); } camYawS=lc.yaw; const a=lc.yaw; lx=P.x-Math.sin(a)*4.5; lz=P.z-Math.cos(a)*4.5; camPos.set(P.x+Math.sin(a)*6.8, py+3.1, P.z+Math.cos(a)*6.8); for(let i=1;i<=10;i++){ const t=i/10, x=lerp(P.x,camPos.x,t), z=lerp(P.z,camPos.z,t), y=lerp(py+1.4,camPos.y,t); if(groundH(x,z)+.6>y){ const k=Math.max(.3,(i-1.5)/10); camPos.set(lerp(P.x,camPos.x,k), Math.max(lerp(py+1.4,camPos.y,k),py+2), lerp(P.z,camPos.z,k)); break; } } } else { if(window.lowCamWas){ window.lowCamWas=0; camYawS=0; } camPos.set(lx, py+camDist*pit, lz+camDist); camYawS=lerp(camYawS,mode==='hunt'?camYawT:0,Math.min(1,rdt*2.2)); } if(!(mode==='hunt'&&window.lowCam)&&Math.abs(camYawS)>.01){ const ca=Math.cos(camYawS), sa=Math.sin(camYawS); let dx=lx-P.x, dz=lz-P.z; lx=P.x+dx*ca+dz*sa; lz=P.z-dx*sa+dz*ca; dx=camPos.x-P.x; dz=camPos.z-P.z; camPos.x=P.x+dx*ca+dz*sa; camPos.z=P.z-dx*sa+dz*ca; }
     if(mode==='hunt'&&!window.lowCam){ const ly=py+1.1; let lift=0; for(let i=2;i<=10;i++){ const t=i/10, x=lerp(lx,camPos.x,t), z=lerp(lz,camPos.z,t), y=lerp(ly,camPos.y,t), h=groundH(x,z)+.9; if(h>y) lift=Math.max(lift,(h-y)/t); } if(lift>0) camPos.y+=Math.min(30,lift+1); } camera.position.lerp(camPos,Math.min(1,rdt*(window.lowCam&&mode==='hunt'?6:4))); camLook.lerp(tmpV.set(lx,py+(window.lowCam&&mode==='hunt'?1.6:1.1),lz),Math.min(1,rdt*6)); }
   if(shake>0&&!reduced){ camera.position.x+=rand(-1,1)*shake*.5; camera.position.y+=rand(-1,1)*shake*.5; }
   camera.lookAt(camLook);
