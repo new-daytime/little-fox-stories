@@ -1808,6 +1808,7 @@ function fxDoor(scene,x,y,z,rotY,c){ const g=new THREE.Group(); g.position.set(x
 // the goal note: one short line in the top row; tap it to read all of it for a few seconds; it dims while you're moving
 { let lx=0,lz=0,still=0,tmr=null; setTimeout(()=>{ const o=document.getElementById('obj'); if(!o) return; o.addEventListener('pointerdown',e=>{ e.stopPropagation(); o.classList.add('full'); clearTimeout(tmr); tmr=setTimeout(()=>o.classList.remove('full'),5000); }); },500);
   setInterval(()=>{ try{ const o=document.getElementById('obj'); if(!o||mode!=='hunt') return; const mv=Math.hypot(P.x-lx,P.z-lz)>.4; lx=P.x; lz=P.z; still=mv?0:still+1; o.classList.toggle('dim',mv&&!o.classList.contains('full')); }catch(e){} },300); }
+window.__dbg=()=>({mode,camYawT,camYawS,scene:!!scene});
 
 /* =============== CAMPAIGN 1.0 · STORY 1: THE LONG NIGHT (v2: one-way route) =============== */
 // Hidden test build (story.html). Her live game (canyon.html) never loads this.
@@ -2616,7 +2617,7 @@ function s2Common(dt,T){ const p=world.props; if(!p) return;
   if(p.fall) p.fall.material.opacity=.62+Math.sin(T*6)*.08; if(p.fires) p.fires.forEach((f,i)=>{ const k=.8+.25*Math.sin(T*9+i*2.1)+.1*Math.sin(T*23+i); f.material.opacity=Math.min(1,.55*k+.2); }); if(p.logFrogs) p.logFrogs.forEach((f,i)=>{ f.scale.y=.7+.15*Math.max(0,Math.sin(T*4+i*1.7)); });
   for(const pd of p.pads){ const on=P.plat===pd; pd.top=lerp(pd.top,pd.t0-(on?.25:0),Math.min(1,dt*3)); pd.pad.position.y=pd.top-.04; }
   // the cliff walk: the right side is rock, the left side is air
-  camYawT=0; if(P.y!=null&&P.y>9){ const a0=S2WALK[0], b0=S2WALK[S2WALK.length-1], t0=((P.x-a0[0])*(b0[0]-a0[0])+(P.z-a0[1])*(b0[1]-a0[1]))/((b0[0]-a0[0])**2+(b0[1]-a0[1])**2); if(t0>-.08&&t0<1.05&&Math.hypot(P.x-lerp(a0[0],b0[0],t0),P.z-lerp(a0[1],b0[1],t0))<3) camYawT=-.95; }
+  { let onW=false; if(P.y!=null&&P.y>9){ const a0=S2WALK[0], b0=S2WALK[S2WALK.length-1], t0=((P.x-a0[0])*(b0[0]-a0[0])+(P.z-a0[1])*(b0[1]-a0[1]))/((b0[0]-a0[0])**2+(b0[1]-a0[1])**2); onW=t0>-.08&&t0<1.05&&Math.hypot(P.x-lerp(a0[0],b0[0],t0),P.z-lerp(a0[1],b0[1],t0))<3; } if(onW&&!window.__s2walk){ window.__s2walk=1; camYawT=-.95; } else if(!onW&&window.__s2walk){ window.__s2walk=0; camYawT=0; } }   // only nudge the camera on/off the cliff walk; swipes still work everywhere
   if(P.y!=null&&P.y>9){ const a=S2WALK[0], b=S2WALK[S2WALK.length-1], dx=b[0]-a[0], dz=b[1]-a[1], L=Math.hypot(dx,dz), t=((P.x-a[0])*dx+(P.z-a[1])*dz)/(L*L); if(t>0&&t<1){ const nx=dz/L, nz=-dx/L, off=(P.x-a[0])*(-nx)+(P.z-a[1])*(-nz); if(off>1){ P.x-=(-nx)*(off-1); P.z-=(-nz)*(off-1); } } }
   if(S5&&!S5.storm&&!world.props.planksGone&&P.plat&&P.plat.walk>=21) s2Planks(true);
   // fell into the gorge: back up to the walk
