@@ -1809,6 +1809,8 @@ function fxDoor(scene,x,y,z,rotY,c){ const g=new THREE.Group(); g.position.set(x
 { let lx=0,lz=0,still=0,tmr=null; setTimeout(()=>{ const o=document.getElementById('obj'); if(!o) return; o.addEventListener('pointerdown',e=>{ e.stopPropagation(); o.classList.add('full'); clearTimeout(tmr); tmr=setTimeout(()=>o.classList.remove('full'),5000); }); },500);
   setInterval(()=>{ try{ const o=document.getElementById('obj'); if(!o||mode!=='hunt') return; const mv=Math.hypot(P.x-lx,P.z-lz)>.4; lx=P.x; lz=P.z; still=mv?0:still+1; o.classList.toggle('dim',mv&&!o.classList.contains('full')); }catch(e){} },300); }
 window.__dbg=()=>({mode,camYawT,camYawS,scene:!!scene});
+// lines scheduled on one map never play on another map
+try{ const _st=window.setTimeout; window.setTimeout=function(f,ms,...a){ if(typeof f==='function'&&/s1Say|callout\(/.test(Function.prototype.toString.call(f))){ const w=world; return _st(function(){ if(world!==w) return; return f.apply(this,arguments); },ms,...a); } return _st(f,ms,...a); }; }catch(e){}
 
 /* =============== CAMPAIGN 1.0 · STORY 1: THE LONG NIGHT (v2: one-way route) =============== */
 // Hidden test build (story.html). Her live game (canyon.html) never loads this.
@@ -4760,7 +4762,7 @@ function startHunt(variant){
     zoneToast(ZONES[0].name,REGIONS[RG].name); hunt.zone=ZONES[0].id; hunt.seen[ZONES[0].id]=1;
     if(!MIS&&!ST4&&!ST2&&variant!=='angry'&&!sceneSeen(BK+'1')) setTimeout(()=>playScene(BK+'1'),MOJ&&!S.flags.mojIntro?12500:900);
     if(MOJ&&!S.flags.mojIntro){ S.flags.mojIntro=1; save(); setTimeout(()=>startVista({x:-4,z:-62,title:'The Mojave',text:'Past the canyon, the land opens up. Hot wind, singing sand… and something huge swimming under it all. {n:R} came this way.',say:'Okay. Big desert.'},false,'Chapter 2'),1200); } SND.setMood('explore');
-    say(MIS==='story2'?'Swamp. Great.':ST2?'Listen. A waterfall.':MIS==='story1'?'Okay. The trail first.':ST4?'Up. Don’t look down.':MIS?'The tower’s dark. Let’s fix that.':buff?'Coffee’d up. Let’s go.':'So much outside.',3);
+    say(MIS==='story2'?'Swamp. Great.':ST2?'Listen. A waterfall.':MIS==='story1'?'Okay. The trail first.':ST4?'Up. Don’t look down.':MIS?(/^sketch/.test(MIS)?'Here we go.':'The tower’s dark. Let’s fix that.'):buff?'Coffee’d up. Let’s go.':'So much outside.',3);
     if(!MIS&&!ST4&&!ST2) setTimeout(()=>callout('Follow the {n:dragonfly} to the {i:tracks}. Tap Inspect.',4),1600);
   });
 }
