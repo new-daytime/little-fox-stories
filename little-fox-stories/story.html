@@ -1825,6 +1825,78 @@ setTimeout(()=>{ try{ const st=document.createElement('style'); st.textContent='
   new MutationObserver(()=>{ const t=o.textContent; if(t&&t!==last){ last=t; pop(); } }).observe(o,{childList:true,subtree:true,characterData:true});
   o.addEventListener('pointerdown',e=>{ e.stopPropagation(); if(o.classList.contains('objPop')){ o.classList.remove('objPop'); clearTimeout(tm); } else pop(6000); }); }catch(e){} },700);
 
+
+// =============== THE HUSHED STALKER SYSTEM (every map) ===============
+// Like Boos: a stalking Hushed only creeps closer while you're NOT looking at it, and freezes when you face it.
+// The lantern: while stalkers are near, HOLD Attack (or hold F) to raise the lantern. It stuns them and pushes them back, but the battery drains.
+// Dread: a heartbeat, static at the edges, the phone buzzing as they get close. Caught: controls lock, the camera pulls back,
+// everything fades, and you wake at the last safe spot (like being pinned in Left 4 Dead).
+// A map opts a Hushed in with fxStalk(mesh,{speed}) ; fxUnstalk(mesh) or hiding it stops it. fxWork(...) = a task you have to stay at.
+const FXH={list:[],bat:1,on:false,hold:false,holdT:0,safe:null,caught:null,beatT:0,work:null,ui:null,ac:null};
+function fxStalk(m,o){ if(!m) return; m.userData.stalk=Object.assign({speed:2.6,home:[m.position.x,m.position.y,m.position.z],stun:0},o||{}); if(!FXH.list.includes(m)) FXH.list.push(m); }
+function fxUnstalk(m){ if(m&&m.userData) m.userData.stalk=null; FXH.list=FXH.list.filter(x=>x!==m); }
+function fxWork(x,z,secs,label,done){ FXH.work={x,z,t:0,secs,label,done}; }
+function fxHushedUI(){ if(FXH.ui) return FXH.ui; const st=document.createElement('style'); st.textContent=
+  '#fxLamp{position:fixed;right:calc(max(14px,env(safe-area-inset-right)) + 112px);bottom:calc(env(safe-area-inset-bottom,0px) + 128px);display:none;align-items:center;gap:6px;background:rgba(32,28,64,.78);color:#ffe6a8;font:800 11px/1 sans-serif;padding:6px 9px;border-radius:999px;z-index:40;pointer-events:none}#fxLamp i{display:block;width:54px;height:6px;border-radius:9px;background:#5a4a3a;overflow:hidden}#fxLamp i b{display:block;height:100%;background:#ffd27a}'+
+  '#fxDread{position:fixed;inset:0;pointer-events:none;z-index:30;opacity:0;background:radial-gradient(ellipse at center,rgba(0,0,0,0) 45%,rgba(10,8,20,.85) 100%);transition:opacity .3s}#fxNoise{position:fixed;inset:0;pointer-events:none;z-index:31;opacity:0;mix-blend-mode:screen}'+
+  '#fxWork{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 210px);transform:translateX(-50%);display:none;background:rgba(32,28,64,.85);color:#fff;font:800 12px/1.2 sans-serif;padding:8px 12px;border-radius:12px;z-index:40;pointer-events:none;text-align:center}#fxWork i{display:block;margin-top:6px;width:160px;height:7px;border-radius:9px;background:#3a3a50;overflow:hidden}#fxWork i b{display:block;height:100%;background:#4ae0a8}'+
+  '#fxCaught{position:fixed;inset:0;z-index:60;pointer-events:none;opacity:0;background:#06050c;transition:opacity 1.2s;display:flex;align-items:center;justify-content:center;color:#e8e4f0;font:800 22px/1.3 Georgia,serif;letter-spacing:.04em}';
+  document.head.appendChild(st);
+  const mk=(id,html)=>{ const d=document.createElement('div'); d.id=id; if(html) d.innerHTML=html; document.body.appendChild(d); return d; };
+  const lamp=mk('fxLamp','🏮 <i><b></b></i>'), dread=mk('fxDread'), work=mk('fxWork','<span></span><i><b></b></i>'), caught=mk('fxCaught','<span></span>');
+  const nc=document.createElement('canvas'); nc.width=160; nc.height=280; nc.id='fxNoise'; nc.style.width='100%'; nc.style.height='100%'; document.body.appendChild(nc);
+  FXH.ui={lamp,dread,work,caught,noise:nc,nctx:nc.getContext('2d')}; return FXH.ui; }
+function fxBeat(k){ try{ if(!FXH.ac) FXH.ac=new (window.AudioContext||window.webkitAudioContext)(); const ac=FXH.ac, t=ac.currentTime; for(const [dt,f,v] of [[0,58,.5],[.16,48,.35]]){ const o=ac.createOscillator(), g=ac.createGain(); o.type='sine'; o.frequency.value=f; g.gain.setValueAtTime(0,t+dt); g.gain.linearRampToValueAtTime(v*k,t+dt+.02); g.gain.exponentialRampToValueAtTime(.001,t+dt+.22); o.connect(g); g.connect(ac.destination); o.start(t+dt); o.stop(t+dt+.25); } }catch(e){}
+  try{ if(k>.55&&navigator.vibrate) navigator.vibrate(k>.85?[60,90,60]:[35]); }catch(e){} }
+function fxLantern(){ if(FXH.lamp&&FXH.lamp.parent) return FXH.lamp; const g=new THREE.Group(); const beam=new THREE.Mesh(new THREE.ConeGeometry(2.6,9,16,1,true),new THREE.MeshBasicMaterial({color:0xffe2a0,transparent:true,opacity:.22,side:THREE.DoubleSide,depthWrite:false})); beam.rotation.x=-Math.PI/2; beam.position.set(0,1.1,5); g.add(beam); const gl=glowSprite(TEX.warm,2.4,.9); gl.position.set(.3,1.2,.6); g.add(gl); const pl=new THREE.PointLight(0xffc878,1.6,12); pl.position.set(0,1.4,1.4); g.add(pl); g.visible=false; FXH.lamp=g; return g; }
+setTimeout(()=>{ const a=document.getElementById('actBtn'); const dn=()=>{ FXH.hold=true; FXH.holdT=0; }, up=()=>{ FXH.hold=false; };
+  if(a){ a.addEventListener('pointerdown',dn); a.addEventListener('pointerup',up); a.addEventListener('pointerleave',up); a.addEventListener('pointercancel',up); }
+  addEventListener('keydown',e=>{ if(e.code==='KeyF'){ FXH.hold=true; FXH.holdT=.4; } }); addEventListener('keyup',e=>{ if(e.code==='KeyF') FXH.hold=false; });
+  { const _wc3=walkClamp; walkClamp=function(o,r){ if(FXH.caught&&o===P) return; return _wc3(o,r); }; } },500);
+function fxHushedTick(dt,T){ try{ const ui=fxHushedUI(); if(!world||mode!=='hunt'){ ui.lamp.style.display='none'; ui.dread.style.opacity=0; ui.noise.style.opacity=0; return; }
+  FXH.list=FXH.list.filter(m=>{ if(!m.userData||!m.userData.stalk) return false; let o=m; while(o.parent) o=o.parent; return o===world.scene; });
+  const py=(P.y!=null?P.y:CH(P.x,P.z)); const act=FXH.list.filter(m=>m.visible&&Math.abs(m.position.y-py)<6);
+  let near=1e9; for(const m of act){ const d=Math.hypot(m.position.x-P.x,m.position.z-P.z); if(d<near) near=d; }
+  const live=act.length&&near<30;
+  // lantern: hold Attack while they're around
+  if(FXH.hold) FXH.holdT+=dt; const want=live&&FXH.hold&&FXH.holdT>.28&&FXH.bat>.02&&!FXH.caught;
+  if(want&&!FXH.on&&FXH.bat<.15&&!FXH.wasOn) {} FXH.on=want; FXH.wasOn=want;
+  FXH.bat=Math.max(0,Math.min(1,FXH.bat+(FXH.on?-dt/7:dt/11)));
+  const L=fxLantern(); if(!L.parent&&fox&&fox.root) fox.root.add(L); L.visible=FXH.on; if(FXH.on) L.children[0].material.opacity=.16+.08*Math.sin(T*20)*(FXH.bat<.2?1:.2);
+  ui.lamp.style.display=live?'flex':'none'; ui.lamp.querySelector('b').style.width=Math.round(FXH.bat*100)+'%';
+  // which way is the player looking (the camera), which way is the fox facing (the lantern)
+  let cdx=Math.sin(P.ang||0), cdz=Math.cos(P.ang||0); try{ const v=new THREE.Vector3(); camera.getWorldDirection(v); const l=Math.hypot(v.x,v.z)||1; cdx=v.x/l; cdz=v.z/l; }catch(e){}
+  const fdx=Math.sin(P.ang||0), fdz=Math.cos(P.ang||0);
+  let touching=0;
+  for(const m of act){ const S=m.userData.stalk, dx=P.x-m.position.x, dz=P.z-m.position.z, d=Math.hypot(dx,dz)||1;
+    if(S.stun>0){ S.stun-=dt; m.position.x-=dx/d*dt*3; m.position.z-=dz/d*dt*3; hushedFade(m,.35+.3*Math.sin(T*30)); continue; } else hushedFade(m,.85);
+    const seen=((-dx/d)*cdx+(-dz/d)*cdz)>Math.cos(.62)&&d<26;
+    const lit=FXH.on&&((-dx/d)*fdx+(-dz/d)*fdz)>Math.cos(.6)&&d<10.5;
+    if(lit){ S.stun=1.6; SND.pop&&SND.pop(); continue; }
+    m.rotation.y=Math.atan2(dx,dz);
+    if(!seen&&!FXH.caught){ const sp=S.speed*(1+Math.min(1.2,(S.age=(S.age||0)+dt)/40)); m.position.x+=dx/d*dt*sp; m.position.z+=dz/d*dt*sp;
+      if(d>16&&Math.random()<dt*.25){ m.position.x=P.x-cdx*9+(Math.random()-.5)*4; m.position.z=P.z-cdz*9+(Math.random()-.5)*4; } }
+    if(d<1.5&&Math.abs(m.position.y-py)<1.6) touching++; }
+  // dread: heartbeat + static + buzz, stronger the closer they are
+  const k=live?Math.max(0,1-near/11):0; ui.dread.style.opacity=(k*.9).toFixed(2); ui.noise.style.opacity=(k*.22).toFixed(2);
+  if(k>.05){ const c=ui.nctx, im=c.createImageData(160,280); for(let i=0;i<im.data.length;i+=4){ const v=Math.random()*255; im.data[i]=im.data[i+1]=im.data[i+2]=v; im.data[i+3]=Math.random()<.5?255:0; } c.putImageData(im,0,0); FXH.beatT-=dt; if(FXH.beatT<=0){ FXH.beatT=lerp(1.2,.42,k); fxBeat(k); } }
+  // a work task: stay at it while the bar fills (the Hushed keep coming)
+  if(FXH.work){ const W=FXH.work, dd=Math.hypot(P.x-W.x,P.z-W.z); ui.work.style.display='block'; ui.work.querySelector('span').textContent=W.label+(dd>2.4?' (get back to it!)':'…'); if(dd<=2.4) W.t+=dt; ui.work.querySelector('b').style.width=Math.round(Math.min(1,W.t/W.secs)*100)+'%'; if(W.t>=W.secs){ FXH.work=null; ui.work.style.display='none'; try{ W.done&&W.done(); }catch(e){} } } else ui.work.style.display='none';
+  // touched: a small hit and they back off; two at once (or too hurt) and you're caught
+  if(touching&&!FXH.caught&&!FXH.hitCd){ FXH.hitCd=1.2; hurtP(5,P.x+.1,P.z+.1); for(const m of act){ const dx=P.x-m.position.x, dz=P.z-m.position.z, d=Math.hypot(dx,dz)||1; if(d<1.6){ m.position.x-=dx/d*3; m.position.z-=dz/d*3; } } if(touching>=2||P.hp<=22) fxCaughtStart(); }
+  if(FXH.hitCd) FXH.hitCd=Math.max(0,FXH.hitCd-dt);
+  // the last safe spot: standing, not chased
+  if(!FXH.caught&&!P.air&&near>18&&P.hp>30){ FXH.safeT=(FXH.safeT||0)+dt; if(FXH.safeT>1.5){ FXH.safeT=0; FXH.safe={x:P.x,z:P.z,y:P.y,I:window.__inside}; } }
+  if(FXH.caught){ const C=FXH.caught; C.t+=dt; P.x=C.x; P.z=C.z; P.vy=0; window.__caughtCam=lerp(9,26,Math.min(1,C.t/3)); camYawT+=dt*.4;
+    for(const m of act){ const dx=P.x-m.position.x, dz=P.z-m.position.z, d=Math.hypot(dx,dz)||1; if(d>1.2){ m.position.x+=dx/d*dt*1.5; m.position.z+=dz/d*dt*1.5; } }
+    if(C.t>2.4&&!C.fade){ C.fade=1; ui.caught.querySelector('span').textContent='The Hushed got you…'; ui.caught.style.opacity=1; }
+    if(C.t>4.4&&!C.back){ C.back=1; const s=FXH.safe; window.__caughtCam=0; if(s){ const I=window.__inside; if(s.I&&s.I!==I) fxEnterAt(s.I,s.x,s.z,s.y); else if(!s.I&&I) fxExitTo(s.x,s.z,s.y,P.ang); else { P.x=s.x; P.z=s.z; P.y=s.y; P.vy=0; P.air=s.y!=null; } }
+      P.hp=Math.max(P.hp,Math.round((P.maxhp||100)*.6)); P.state='idle'; P.inv=2; for(const m of FXH.list){ const h=m.userData.stalk.home; m.position.set(h[0],h[1],h[2]); m.userData.stalk.stun=3; m.userData.stalk.age=0; }
+      setTimeout(()=>{ ui.caught.style.opacity=0; FXH.caught=null; window.__caughtCam=0; s1Say('…That was close. Keep the lantern up, and don’t turn your back on them.',3); },900); } }
+  }catch(e){} }
+function fxCaughtStart(){ if(FXH.caught) return; FXH.caught={t:0,x:P.x,z:P.z}; FXH.work=null; SND.sad&&SND.sad(); SND.creep&&SND.creep(); try{ navigator.vibrate&&navigator.vibrate([200,100,300]); }catch(e){} s1Say('No, no, no…',1.6); }
+setTimeout(()=>{ let last=performance.now(); const loop=()=>{ const now=performance.now(), dt=Math.min(.05,(now-last)/1000); last=now; fxHushedTick(dt,now/1000); requestAnimationFrame(loop); }; requestAnimationFrame(loop); },800);
+
 /* =============== CAMPAIGN 1.0 · STORY 1: THE LONG NIGHT (v2: one-way route) =============== */
 // Hidden test build (story.html). Her live game (canyon.html) never loads this.
 // Route: trail -> arches (winch) -> creek -> pond -> grotto -> ledge -> carved-sun gate -> nest. Things close behind her.
@@ -4728,7 +4800,7 @@ function buildLaunch(){ const scene=new THREE.Scene(); const prev=REGID; setRegi
   // the electrical room: a substation shed by the crawlerway (walk in), three breakers, something in the dark
   { const [ex,ez]=S9(380,300); fxShell(scene,walls,fade,ex,ez,8,7,4,'#9aa0aa',0); fxDoor(scene,ex,0,ez+3.56,0,'#3a3a44'); const sg=document.createElement('canvas'); sg.width=256; sg.height=64; const c=sg.getContext('2d'); c.fillStyle='#e8c440'; c.fillRect(0,0,256,64); c.fillStyle='#1a1a1e'; c.font='bold 30px sans-serif'; c.textAlign='center'; c.fillText('⚡ ELECTRICAL',128,44); const sm=new THREE.Mesh(new THREE.PlaneGeometry(3.6,.9),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(sg)})); sm.position.set(ex,3.4,ez+3.6); scene.add(sm); props.elecDoor=[ex,ez+4.2];
     props.elecI=fxInterior(scene,walls,plats,fade,interiors,{id:'elec',ox:1000,oy:200,oz:0,w:16,d:12,h:4,wall:'#5a5e66',floor:'#3a3c42',fog:'#08090c',light:'#5a6a8a',door:[ex,ez+4.2,0],out:[ex,ez+5.8,0],outAng:0,locked:()=>!L9||L9.stage!=='elec',
-      onEnter:()=>{ if(!L9.said.ein){ L9.said.ein=1; s1Say('It’s pitch dark in here… and cold. Something’s breathing.',2.6); } },
+      onEnter:()=>{ if(L9.stage==='elec') p9e().forEach(h=>fxStalk(h,{speed:2})); if(!L9.said.ein){ L9.said.ein=1; s1Say('It’s pitch dark in here… and cold. Something’s breathing.',2.6); } },
       build:(g,ox,oy,oz)=>{ props.breakers=[]; for(let i=0;i<3;i++){ const bx=ox-5+i*5; mesh(new THREE.BoxGeometry(1.6,2.4,.5),flat('#6a6e78'),bx,oy+1.4,oz-5.6,g); const lv=mesh(new THREE.BoxGeometry(.2,.8,.2),flat('#c8402c'),bx,oy+1.2,oz-5.25,g); lv.rotation.x=.6; const lt=glowSprite(TEX.warm,1,0); lt.position.set(bx,oy+2.8,oz-5.3); g.add(lt); props.breakers.push({x:bx,z:oz-4.4,lv,lt,on:false}); }
         props.eHush=[]; for(let i=0;i<2;i++){ const hs=makeHushed(); hs.position.set(ox+(i?5:-5),oy,oz+1); g.add(hs); hushedFade(hs,.85); props.eHush.push(hs); } } }); }
   // three light towers along the crawlerway (the Hushed hate light)
@@ -4758,7 +4830,7 @@ setTimeout(()=>{ MOBT.gull=Object.assign({},MOBT.crab,{name:'Gull',hp:30}); MOBT
 let L9=null;
 function l9Start(addI){ brute.root.visible=false; B.x=900; B.z=900; B.state='roam'; hunt.rain=false; hunt.night=false; setSky(false,true); SND.setMood('explore'); window.__ride=false; const p=world.props;
   window.__free.launch=[L9WALK,.4]; const s0=L9LEGS[0][0];
-  L9={addI,said:{},stage:null,fuel:0,last:[s0[0],s0[1]],gates:0,snap:false,power:false,webs:0,calm:false,kit:false,gil:false,hasJet:false,jet:null,drive:null,crawled:false,top:false,lift:false,done:false};
+  FXH.list=[]; FXH.work=null; FXH.bat=1; L9={addI,said:{},stage:null,fuel:0,last:[s0[0],s0[1]],gates:0,snap:false,power:false,webs:0,calm:false,kit:false,gil:false,hasJet:false,jet:null,drive:null,crawled:false,top:false,lift:false,done:false};
   M={story:9,ch:1,step:'walk',stepT:0,addI,objs:[],flies:[],lights:[],rocks:[],blocks:[],cp:L9.last,quip:{},areas:{}};
   s1Kitties(Math.max(1,SST().kits||1)); P.x=s0[0]; P.z=s0[1]-1; P.y=null; P.air=false; P.ang=Math.PI*.8; team.forEach((k,i)=>{ k.x=P.x-1+i; k.z=P.z+1.5; });
   p.gate1.y1=40; p.gate1.y0=-5; p.hallDoor.y1=208; p.hallDoor.y0=199; p.hallDoorM.visible=true; p.web.visible=false; p.web.position.y=p.web.userData.y0; p.webs.forEach(w=>{ w.m.visible=true; w.W.y1=w.y+3; w.W.y0=w.y-.5; }); p.jetM.visible=true; p.bayDoor.visible=true; p.bayDoor.position.y=p.bayY; p.padRocket.visible=false; p.floodGlow.material.opacity=0; p.beam.material.opacity=0; p.flood.position.y=p.floodY; p.resetScr.material.color.set('#c83a3a'); p.towers.forEach(t=>{ t.on=false; t.lt.material.opacity=0; t.beam.material.opacity=0; }); p.breakers.forEach(b=>{ b.on=false; b.lv.rotation.x=.6; b.lt.material.opacity=0; }); p.eHush.forEach(h=>h.visible=true); p.inHush.forEach(h=>h.visible=false); p.cwin.material.color.set('#8ac0f0'); p.crRocket.visible=true; p.towerStairsM&&p.towerStairsM.forEach(m=>m.visible=true); p.crawler.visible=false; p.crawlerIn.visible=true;
@@ -4811,15 +4883,15 @@ function l9Interact(it){ const p=world.props;
   if(id==='flood'){ if(!L9.power){ s1Say('A giant work light. The whole building’s dead… the big breaker’s over there.',2.2); return; } if(L9.calm){ s1Say('Nice and soft now.',1.2); return; } L9.calm=true; p.floodGlow.material.opacity=.2; p.beam.material.opacity=.06; p.lens.material.color.set('#c8a878'); SND.chime(); s1Say('There… softer. She’s settling into the corner, out of the way.',2.8); let k=0; const w=p.web, x0=w.position.x, z0=w.position.z; const iv=setInterval(()=>{ k+=.03; w.position.x=x0-k*10; w.position.z=z0-k*3; if(k>=1) clearInterval(iv); },40); setTimeout(()=>{ p.hallDoor.y1=-50; p.hallDoor.y0=-60; p.hallDoorM.visible=false; s1Say('A door just opened down on the floor… and there’s a lift right here.',2.8); },3200); return; }
   if(id==='lift'){ if(!L9.calm){ s1Say('The workers’ lift back down to the floor. Not with that spider awake.',2.2); return; } fade(()=>{ const I=window.__inside; P.x=I.ox-I.w/2+38; P.z=I.oz-I.d/2+48; P.y=200.3; P.vy=0; P.air=true; }); setTimeout(()=>s1Say('Down! The hallway’s right there.',1.8),700); return; }
   if(id==='gil'){ L9.gil=true; L9.walkie=true; d4Talk([p.gilAt[0],p.gilAt[1],p.gilAt[2]],[['Gil','Well, I’ll be. Power’s on. Nobody’s been in here since he left.'],['Gil','I can’t climb anymore, but I know the launch sequence. You drive the crawler, I’ll run things from here.'],['Gil','Here, take this walkie-talkie. I’ll be in your ear the whole way.'],['Gil','He built that rocket for two. Guess he was saving the other seat.']],()=>{ SND.collect&&SND.collect(); callout('Got the {s:walkie-talkie}! Gil talks to you on it from Mission Control.',4); }); return; }
-  if(id==='reset'){ if(L9.stage!=='reset'){ s1Say('The main computer.',1.2); return; } L9.stage='resetDone'; p.resetScr.material.color.set('#4ae0a8'); SND.chime(); p.inHush.forEach(h=>h.visible=false); s1Say('Rebooting… green lights!',1.8); setTimeout(()=>l9Radio('Computers are back! Whatever it was, it let go. Get back to the crawler!'),1800); return; }
+  if(id==='reset'){ if(L9.stage!=='reset'){ s1Say('The main computer.',1.2); return; } if(FXH.work) return; s1Say('Rebooting… come on, come on…',1.6); fxWork(p.resetAt[0],p.resetAt[1],5,'Rebooting the computers',()=>{ L9.stage='resetDone'; p.resetScr.material.color.set('#4ae0a8'); SND.chime(); p.inHush.forEach(h=>{ h.visible=false; fxUnstalk(h); }); s1Say('Green lights!',1.6); setTimeout(()=>l9Radio('Computers are back! Whatever it was, it let go. Get back to the crawler!'),1600); }); return; }
   if(id==='backout'){ if(L9.stage!=='resetDone'){ s1Say('The bay door.',1.2); return; } L9.stage='ride'; const c=p.crawler.position; fxExitTo(c.x+5,c.z,0,Math.PI); setTimeout(()=>{ L9.drive.ride=true; L9.drive.stopped=false; l9Radio('Okay, I’ve got control. Rolling again.'); },900); return; }
-  if(id==='backin'){ if(L9.stage!=='reset'){ s1Say('The crawler bay.',1.2); return; } fxEnterAt(p.vabI,p.backOutAt[0],p.backOutAt[1]+1.5,200,Math.PI); setTimeout(()=>{ p.inHush.forEach(h=>h.visible=true); s1Say('Something’s in the hallway… don’t stop moving.',2.4); },900); return; }
+  if(id==='backin'){ if(L9.stage!=='reset'){ s1Say('The crawler bay.',1.2); return; } fxEnterAt(p.vabI,p.backOutAt[0],p.backOutAt[1]+1.5,200,Math.PI); setTimeout(()=>{ p.inHush.forEach(h=>{ h.visible=true; fxStalk(h,{speed:2.4}); }); s1Say('Something’s in the hallway… they move when I’m not looking. Keep the lantern up!',2.8); if(!L9.said.lampT){ L9.said.lampT=1; setTimeout(()=>callout('{s:Hold Attack} to raise your lantern. It stuns the Hushed, but the battery drains. They only move when you’re not looking at them.',6),3000); } },900); return; }
   if(id==='board'){ if(L9.stage!=='elecDone'&&L9.stage!=='lightsDone'){ s1Say('The crawler.',1.2); return; } L9.stage='ride'; L9.drive.ride=true; L9.drive.stopped=false; l9Radio(L9.lightsN>=3?'They’re backing off! Go, go!':'Power’s steady. Rolling.'); return; }
   if(id==='seat'){ if(L9.lift) return; L9.lift=true; s1Say('Okay. Buckled in.',1.6); l9Countdown(); return; }
   if(id==='rseat'){ s1Say('The seat next to mine… a movie ticket stub. Hidden Figures.',2.6); if(!L9.said.stub){ L9.said.stub=1; SND.keep&&SND.keep(); setTimeout(()=>s1Say('On the back: “Movie night again soon?”',2.6),2800); } return; }
   if(id==='hatch'){ if(!L9.top){ s1Say('The capsule hatch.',1.2); return; } fxEnterAt(p.cockpitI,p.cockpitI.ox,p.cockpitI.oz+2,200,Math.PI); setTimeout(()=>{ l9Radio('You’re in! Find your seat. I’ll start the countdown.'); },1000); return; }
-  if(id.startsWith('brk')){ const b=p.breakers[+id[3]]; if(b.on){ s1Say('That one’s on.',1); return; } b.on=true; b.lv.rotation.x=-.6; b.lt.material.opacity=.9; SND.chime(); L9.brk=(L9.brk||0)+1; if(L9.brk>=3){ L9.stage='elecDone'; p.eHush.forEach(h=>h.visible=false); p.elecI.lt.intensity=1.4; s1Say('All three! The lights are back… and whatever was in here ran.',2.6); setTimeout(()=>l9Radio('Power’s back on! Get back on the crawler.'),2200); } else s1Say('Breaker '+L9.brk+' of 3…',1.4); return; }
-  if(id.startsWith('lt')){ const t=p.towers[+id[2]]; if(t.on){ s1Say('That tower’s on.',1); return; } t.on=true; t.lt.material.opacity=.95; t.beam.material.opacity=.18; SND.chime(); L9.lightsN=(L9.lightsN||0)+1; p.hush.forEach(h=>{ if(Math.hypot(h.position.x-t.x,h.position.z-t.z)<20) h.visible=false; }); if(L9.lightsN>=3){ L9.stage='lightsDone'; p.hush.forEach(h=>h.visible=false); l9Radio('That did it! I can see them running on the cameras. Back on the crawler!'); } else s1Say('Light tower '+L9.lightsN+' of 3!',1.4); return; }
+  if(id.startsWith('brk')){ const b=p.breakers[+id[3]]; if(b.on){ s1Say('That one’s on.',1); return; } if(FXH.work) return; fxWork(b.x,b.z,2.5,'Flipping breaker '+(+id[3]+1),()=>{ b.on=true; b.lv.rotation.x=-.6; b.lt.material.opacity=.9; SND.chime(); L9.brk=(L9.brk||0)+1; if(L9.brk>=3){ L9.stage='elecDone'; p.eHush.forEach(h=>{ h.visible=false; fxUnstalk(h); }); p.elecI.lt.intensity=1.4; s1Say('All three! The lights are back… and whatever was in here ran.',2.6); setTimeout(()=>l9Radio('Power’s back on! Get back on the crawler.'),2200); } else s1Say('Breaker '+L9.brk+' of 3…',1.4); }); return; }
+  if(id.startsWith('lt')){ const t=p.towers[+id[2]]; if(t.on){ s1Say('That tower’s on.',1); return; } if(FXH.work) return; fxWork(t.x,t.z,3,'Powering up the light tower',()=>{ t.on=true; t.lt.material.opacity=.95; t.beam.material.opacity=.18; SND.chime(); L9.lightsN=(L9.lightsN||0)+1; p.hush.forEach(h=>{ if(Math.hypot(h.position.x-t.x,h.position.z-t.z)<20){ h.visible=false; fxUnstalk(h); } }); if(L9.lightsN>=3){ L9.stage='lightsDone'; p.hush.forEach(h=>{ h.visible=false; fxUnstalk(h); }); l9Radio('That did it! I can see them running on the cameras. Back on the crawler!'); } else s1Say('Light tower '+L9.lightsN+' of 3!',1.4); }); return; }
   if(id==='car'){ s1Say('A little white race car on the desk…',1.8); if(!L9.said.car){ L9.said.car=1; setTimeout(()=>{ SND.keep&&SND.keep(); s1Say('There’s a note under it: “She really is a beauty.”',3); },2000); } return; }
   if(id==='lofi'){ L9.lofiOn=true; s1Say('Lo-fi beats… the record’s still spinning like nobody ever left.',2.8); return; }
   if(id==='cups'){ if(!L9.said.cups){ L9.said.cups=1; SND.keep&&SND.keep(); } s1Say('Two coffee cups, side by side. Someone was here working late.',3); return; }
@@ -4839,13 +4911,10 @@ function l9Tick(dt,T){ if(!L9) return; const p=world.props; o5Walls(); const y=(
       if(D.stop<STOPS.length&&D.t>=STOPS[D.stop][0]){ const st=STOPS[D.stop][1]; D.stop++; D.stopped=true; D.ride=false; window.__ride=false; L9.stage=st; SND.creep&&SND.creep(); fade(()=>{ P.x=x+6; P.z=z+2; P.y=null; P.air=false; });
         if(st==='reset'){ s1Say('What? It stopped moving…',1.8); setTimeout(()=>l9Radio('Something’s in the system. It won’t let me drive! Come back to Mission Control and reset the computers. Bay door’s open.'),2000); }
         if(st==='elec'){ s1Say('Stopped AGAIN?',1.6); setTimeout(()=>l9Radio('Power’s out across the whole pad. Head to the electrical room, that shed by the crawlerway. Flip the breakers.'),1800); }
-        if(st==='lights'){ s1Say('…They’re everywhere.',1.8); p.hush.forEach((h,j)=>{ h.visible=true; h.position.set(x+Math.cos(j*1.6)*12,CH(x,z),z+Math.sin(j*1.6)*12); }); setTimeout(()=>l9Radio('Those creepy things are all over the facility. I can see them on the security cameras. They hate light. Switch on the light towers!'),1800); } }
+        if(st==='lights'){ s1Say('…They’re everywhere.',1.8); p.hush.forEach((h,j)=>{ h.visible=true; h.position.set(x+Math.cos(j*1.6)*14,CH(x,z),z+Math.sin(j*1.6)*14); fxStalk(h,{speed:2.2}); }); setTimeout(()=>l9Radio('Those creepy things are all over the facility. I can see them on the security cameras. They hate light. Switch on the light towers!'),1800); } }
       if(D.t>=1){ L9.drive=null; window.__ride=false; L9.crawled=true; L9.stage='swarm'; L9.swarmT=35; p.crRocket.visible=false; p.padRocket.visible=true; P.x=L9PAD[0]+7; P.z=L9PAD[1]+9; P.y=null; P.air=false; SND.chime(); s1Say('On the pad! The rocket’s locked in.',2.2);
         setTimeout(()=>l9Radio('Boosters need a minute to warm up. Hold them off! Use that jetpack.'),2200); setTimeout(()=>{ for(let k=0;k<7;k++){ const a=k*.9; const m=addMob(k%2?'gull':'mozzie',L9PAD[0]+Math.cos(a)*12,L9PAD[1]+Math.sin(a)*12); m.s1=1; } },3200); } }
     if(D&&D.stopped&&L9.boardIt){ L9.boardIt.x=p.crawler.position.x+5; L9.boardIt.z=p.crawler.position.z; if(L9.boardIt.g) L9.boardIt.g.position.set(L9.boardIt.x,CH(L9.boardIt.x,L9.boardIt.z),L9.boardIt.z); } }
-  // the Hushed creep after you inside, while you go back for the computers
-  if(I&&I.id==='vab'&&L9.stage==='reset') p.inHush.forEach((h,k)=>{ if(!h.visible) return; const dx=P.x-h.position.x, dz=P.z-h.position.z, d=Math.hypot(dx,dz)||1; h.position.x+=dx/d*dt*(1.1+k*.2); h.position.z+=dz/d*dt*(1.1+k*.2); h.rotation.y=Math.atan2(dx,dz); if(d<1.4&&!L9.hit){ L9.hit=1; hurtP(4,h.position.x,h.position.z); h.position.x-=dx/d*4; h.position.z-=dz/d*4; setTimeout(()=>L9.hit=0,1500); } });
-  if(I&&I.id==='elec'&&L9.stage==='elec') p.eHush.forEach((h,k)=>{ const dx=P.x-h.position.x, dz=P.z-h.position.z, d=Math.hypot(dx,dz)||1; h.position.x+=dx/d*dt*.9; h.position.z+=dz/d*dt*.9; if(d<1.4&&!L9.hit){ L9.hit=1; hurtP(4,h.position.x,h.position.z); h.position.x-=dx/d*4; h.position.z-=dz/d*4; setTimeout(()=>L9.hit=0,1500); } });
   // the swarm at the pad while the boosters warm up, then the Hushed break the stairs
   if(L9.stage==='swarm'){ L9.swarmT-=dt; if(L9.swarmT<=0){ L9.stage='climb'; l9Radio('Boosters are ready! Get up that tower!'); } }
   if(L9.stage==='climb'&&P.y!=null&&P.y>14&&!L9.broken){ L9.broken=true; SND.crash&&SND.crash(); const top=p.towerStairsM.length; for(let k=34;k<top;k++){ p.towerStairsM[k].visible=false; p.towerPl[k].top=-99; } p.hush[0].visible=true; p.hush[0].position.set(p.towerTop[0],p.towerTop[2]-4,p.towerTop[1]); s1Say('The stairs! They’re tearing them apart!',2); setTimeout(()=>l9Radio('They broke the stairs! Use your jetpack, go straight up!'),1600); }
@@ -4870,6 +4939,7 @@ function l9Crawler(){ const cr=new THREE.Group(); const gy=flat('#8a8e96'), dkk=
   for(const sd of [-1,1]){ mesh(new THREE.BoxGeometry(10,.08,.08),flat('#e8c440'),0,3.6,sd*3.9,cr); for(let k=-4;k<=4;k+=2) mesh(new THREE.BoxGeometry(.08,1,.08),flat('#e8c440'),k,3.1,sd*3.9,cr); }
   for(const [a,b] of [[-4.8,3.8],[4.8,3.8],[-4.8,-3.8]]){ mesh(new THREE.BoxGeometry(.5,.4,.3),dkk,a,2.9,b,cr); const l=glowSprite(TEX.warm,1.4,.8); l.position.set(a,2.9,b); cr.add(l); }
   cr.userData.blink=blink; return cr; }
+function p9e(){ return world.props.eHush||[]; }
 function l9Radio(t){ SND.pop&&SND.pop(); s1Say('📻 Gil: '+t,Math.min(5.5,2+t.length/22)); }
 function props9Drain(p){ const k=L9.gates/3; let t=0; const y0=p.flood.position.y, y1=p.floodY-1.9*k; const iv=setInterval(()=>{ t+=.04; p.flood.position.y=lerp(y0,y1,Math.min(1,t)); if(t>=1) clearInterval(iv); },40); }
 function l9Countdown(){ let n=10; const iv=setInterval(()=>{ if(!L9){ clearInterval(iv); return; } if(n>0){ if(n%3===1||n<=3) l9Radio('T-minus '+n+'…'); n--; } else { clearInterval(iv); L9.rise=0; SND.crash&&SND.crash(); s1Say('LIFTOFF!',2); setTimeout(()=>s1Say('Hold on, R. I’m coming.',2.6),5200); setTimeout(()=>{ L9.done=true; callout('Launch Facility done! Next stop: the Moon.',4); },8600); } },900); }
@@ -4900,7 +4970,7 @@ function l9Objective(){ const I=window.__inside; if(L9.done) return 'Launch Faci
   if(L9.snap) return 'Into the {p:Assembly Building}'; return 'Turn the 3 {p:floodgates} ('+L9.gates+' of 3)'; }
 function l9Meta(){ return '<span class="chip" style="background:#2a4a8a">Story 9 · v2</span>'; }
 function l9Respawn(){ return L9&&L9.last?L9.last:[L9LEGS[0][0][0],L9LEGS[0][0][1]]; }
-window.__l9=()=>({dfly,CH,fxDist,L9,world,P,L9LEGS,L9POCK,L9DOOR,L9PAD,S9});
+window.__l9=()=>({FXH,dfly,CH,fxDist,L9,world,P,L9LEGS,L9POCK,L9DOOR,L9PAD,S9});
 setTimeout(()=>{ const b=[...document.querySelectorAll('button')].find(x=>x.textContent==='Test'); if(!b) return; const oc=b.onclick; b.onclick=e=>{ oc(e); setTimeout(()=>{ const o=document.querySelector('#sheet .opts'); if(o&&!o.querySelector('.l9b')){ const n=document.createElement('button'); n.className='l9b gold'; n.textContent='Launch Facility (v2, one big building)'; n.onclick=()=>{ closeSheet(); startHunt('sketch9'); }; o.appendChild(n); } },170); }; },580);
 
 /* =============== STORY 10: THE MOON (sketch, Dec 16) — the space station on the way, then the bright side -> the dark side -> the Hushed's home =============== */
@@ -5410,7 +5480,7 @@ function updateMobs(dt,T){ const fightOn=!!(B&&['chase','windup','act','recover'
       if(m.cd<=0&&d<(crab?2.4:4.2)){ m.state='wind'; m.t=0; m.ax=crab?m.x+Math.sin(m.ang)*1.1:P.x; m.az=crab?m.z+Math.cos(m.ang)*1.1:P.z; m.tg.visible=true; } break;
     case 'wind': { const W=crab?.6:.55, rad=crab?1.5:1.2, p=Math.min(1,m.t/W); if(!crab) face(Math.atan2(m.ax-m.x,m.az-m.z)); m.tg.position.set(m.ax,CH(m.ax,m.az)+.1,m.az); m.tg.scale.setScalar(rad*(.5+.5*p)); m.tg.material.opacity=.25+.35*p; sq=1-.22*p; if(m.t>=W){ m.state='act'; m.t=0; m.sx=m.x; m.sz=m.z; m.hit=false; } break; }
     case 'act': { const rad=crab?1.5:1.2; if(!crab){ const k=Math.min(1,m.t/.28); m.x=lerp(m.sx,m.ax,k); m.z=lerp(m.sz,m.az,k); hop=Math.sin(k*Math.PI)*1.1; } else sq=1.18;
-      if(!m.hit&&m.t>=(crab?.05:.24)){ m.hit=true; if(Math.hypot(P.x-m.ax,P.z-m.az)<rad+.4) hurtP(m.T.dmg,m.x,m.z); } if(m.t>.3){ m.state='rec'; m.t=0; m.tg.visible=false; m.cd=rand(.9,1.6); } break; }
+      if(!m.hit&&m.t>=(crab?.05:.24)){ m.hit=true; if(Math.hypot(P.x-m.ax,P.z-m.az)<rad+.4&&Math.abs((P.y!=null?P.y:CH(P.x,P.z))-CH(m.x,m.z))<1.7) hurtP(m.T.dmg,m.x,m.z); } if(m.t>.3){ m.state='rec'; m.t=0; m.tg.visible=false; m.cd=rand(.9,1.6); } break; }
     case 'rec': if(m.t>.8){ m.state='chase'; m.t=0; } break;
     case 'home': if(go(m.hx,m.hz,m.T.spd)<1){ m.state='idle'; m.t=0; } if((d<7||(fightOn&&d<22))&&!busy) m.state='chase'; break;
     case 'dead': { const k=1-m.t/.35; m.o.g.scale.setScalar(Math.max(.01,k)); if(m.t>.35){ m.state='gone'; world.scene.remove(m.o.g); world.scene.remove(m.tg); } continue; } }
@@ -6041,7 +6111,7 @@ function frame(now){ const rdt=Math.min(.05,(now-last)/1000); last=now; T+=rdt; 
   // camera
   shake=Math.max(0,shake-rdt);
   const py=P.y!=null?P.y:groundH(P.x,P.z);
-  let want=window.__inside?8.5:(mode==='hunt'?15.5:13); if(mode==='hunt'&&B&&!['dead','captured','roam'].includes(B.state)&&Math.hypot(B.x-P.x,B.z-P.z)<26) want=17; if(camera.aspect<1) want*=1.18; camDist=lerp(camDist,want,rdt*2);
+  let want=window.__caughtCam?window.__caughtCam:window.__inside?8.5:(mode==='hunt'?15.5:13); if(mode==='hunt'&&B&&!['dead','captured','roam'].includes(B.state)&&Math.hypot(B.x-P.x,B.z-P.z)<26) want=17; if(camera.aspect<1) want*=1.18; camDist=lerp(camDist,want,rdt*2);
   if(scene){ sceneCam(rdt); }
   else if(cine){ vistaCam(rdt); }
   else if(dressMode){ const gy=groundH(P.x,P.z), arm=dressKind==='arm', d=arm?(camera.aspect<1?4.4:3.9):(camera.aspect<1?4.6:5.4); camPos.set(P.x+Math.sin(dressCam)*d,gy+(arm?1.25:1.55),P.z+Math.cos(dressCam)*d); camera.position.lerp(camPos,Math.min(1,rdt*5)); if(arm){ fox.sword.getWorldPosition(tmpV); tmpV.x=(tmpV.x+P.x)/2; tmpV.z=(tmpV.z+P.z)/2; tmpV.y=gy+(camera.aspect<1?.2:.75); } else tmpV.set(P.x,gy+(camera.aspect<1?.15:.55),P.z); camLook.lerp(tmpV,Math.min(1,rdt*6)); if(!dressDrag) P.ang=angLerp(P.ang,dressCam+Math.sin(T*.6)*.35,rdt*1.5); }
