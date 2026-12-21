@@ -1897,6 +1897,15 @@ function fxHushedTick(dt,T){ try{ const ui=fxHushedUI(); if(!world||mode!=='hunt
 function fxCaughtStart(){ if(FXH.caught) return; FXH.caught={t:0,x:P.x,z:P.z}; FXH.work=null; SND.sad&&SND.sad(); SND.creep&&SND.creep(); try{ navigator.vibrate&&navigator.vibrate([200,100,300]); }catch(e){} s1Say('No, no, no…',1.6); }
 setTimeout(()=>{ let last=performance.now(); const loop=()=>{ const now=performance.now(), dt=Math.min(.05,(now-last)/1000); last=now; fxHushedTick(dt,now/1000); requestAnimationFrame(loop); }; requestAnimationFrame(loop); },800);
 
+/* fxPatrolSet: Hushed that stand watch at spots on a map, turning slowly. Get close and one notices you and starts
+   stalking (boo rule + lantern). When `on` goes false (inside, riding, scripted bits), they let go and go home. */
+function fxPatrolSet(scene,pts,o={}){ const L=pts.map(([x,z])=>{ const hs=makeHushed(); hs.position.set(x,CH(x,z),z); hs.rotation.y=Math.random()*6.28; scene.add(hs); return {hs,hx:x,hz:z,st:0}; });
+  return {L,tick(dt,on){ for(const q of L){ const h=q.hs;
+    if(!on){ if(q.st){ fxUnstalk(h); q.st=0; h.position.set(q.hx,CH(q.hx,q.hz),q.hz); } continue; }
+    if(q.st){ h.position.y=CH(h.position.x,h.position.z); continue; }
+    h.rotation.y+=dt*.35; h.position.y=CH(q.hx,q.hz)+Math.sin(performance.now()/700+q.hx)*.08;
+    if(Math.hypot(P.x-q.hx,P.z-q.hz)<(o.r||13)){ q.st=1; fxStalk(h,{speed:o.speed||1.8}); if(!fxPatrolSet.said){ fxPatrolSet.said=1; s1Say(o.line||'It… turned around. It SEES me. Run, or hold the light on it!',2.6); } } } } }; }
+
 /* =============== CAMPAIGN 1.0 · STORY 1: THE LONG NIGHT (v2: one-way route) =============== */
 // Hidden test build (story.html). Her live game (canyon.html) never loads this.
 // Route: trail -> arches (winch) -> creek -> pond -> grotto -> ledge -> carved-sun gate -> nest. Things close behind her.
@@ -4304,6 +4313,7 @@ function buildCity(){ const scene=new THREE.Scene(); const prev=REGID; setRegion
       build:(g,ox,oy,oz)=>{ mesh(new THREE.BoxGeometry(5,.9,1.4),flat('#3a3a44'),ox-5,oy+.45,oz+1,g); mesh(new THREE.BoxGeometry(3.2,4,.3),flat('#c8a85a'),ox,oy+2,oz-7.8,g); const lt=glowSprite(TEX.warm,1.2,.9); lt.position.set(ox,oy+4.4,oz-7.6); g.add(lt); for(const k of [-6,6]) mesh(new THREE.CylinderGeometry(.5,.5,6,10),flat('#e8e4dc'),ox+k,oy+3,oz-2,g); props.elevAt=[ox,oz-6.4,oy]; } }); }
   // ---------- the Hushed, watching from downtown rooftops ----------
   props.hush=[]; for(const [sx,sy,h] of [[600,360,26],[300,330,30],[650,520,20]]){ const [x,z]=S7(sx,sy); const hs=makeHushed(); hs.position.set(x,h,z); scene.add(hs); hushedFade(hs,.85); props.hush.push(hs); }
+  props.patrol=fxPatrolSet(scene,[[565,462],[452,432],[422,372]].map(([sx,sy])=>S7(sx,sy)),{speed:1.8,line:'One of the Hushed came down off the roofs… and it’s looking right at me. Run!'});
   // ---------- CH4: the rooftops: buildings under the roof deck, the alley gaps, the roof garden, the water tower, the skateboard at the top of the hill ----------
   { const L=C7LEGS[6]; for(let i=0;i<L.length-1;i++){ const a=L[i], b=L[i+1]; for(let t=0;t<1;t+=.34){ const x=lerp(a[0],b[0],t), z=lerp(a[1],b[1],t), h=lerp(a[2],b[2],t)-.2; if(C7GAPS.some(([gx,gz])=>Math.hypot(x-gx,z-gz)<4.5)) continue; const m=mesh(new THREE.BoxGeometry(11,h,11),flat(['#a89c90','#9a948e','#b0a498'][(rn()*3)|0]),x,h/2-.1,z,scene); fade.push(m); for(let k=0;k<3;k++) mesh(new THREE.BoxGeometry(1.2,1.2,1.2),flat('#8a8a92'),x+rand(-4,4),h+.6,z+rand(-4,4),scene); } } }
   for(const [gx,gz] of C7GAPS){ const g=glowSprite(TEX.warm,1,.5); g.position.set(gx,1,gz); scene.add(g); }
@@ -4408,7 +4418,7 @@ function c7Interact(it){ const p=world.props;
   if(id==='dusk'){ if(!C7.dusk){ c7DuskIntro(); return; } s1Say(C7.done?'Dusk’s calm now. Just a tired, scared coyote.':'…',2); return; } }
 function c7DuskIntro(){ const p=world.props, d=p.dusk; C7.dusk=true; SND.creep&&SND.creep(); s1Say('A giant coyote… curled up at the edge, shaking.',2.2); let t=0; const y0=d.position.y, z0=d.position.z;
   const iv=setInterval(()=>{ t+=.03; if(t<1){ camYawT+=.06; } if(t>1&&t<1.6){ d.position.y=y0+Math.sin((t-1)/.6*Math.PI)*2.4; d.position.z=z0+(t-1)*6; } if(t>=1.6){ clearInterval(iv); d.position.y=y0; SND.crash&&SND.crash(); callout('DUSK · the Night Coyote',3.5); s1Say('He’s up! (In the story: the fight. Roll to dodge his lunges.)',3); setTimeout(()=>{ s1Say('…He’s backing off. He’s not mean… he’s scared. The Hushed scared him up here.',3.2); C7.done=true; setTimeout(()=>callout('The City done! Next: the Volcano.',4.5),3600); },4200); } },40); }
-function c7Tick(dt,T){ if(!C7) return; const p=world.props; o5Walls(); const y=(P.y!=null?P.y:CH(P.x,P.z)); const I=window.__inside;
+function c7Tick(dt,T){ if(!C7) return; const p=world.props; o5Walls(); const y=(P.y!=null?P.y:CH(P.x,P.z)); const I=window.__inside; if(p.patrol) p.patrol.tick(dt,!I&&!window.__ride&&!cine&&Math.abs(y-CH(P.x,P.z))<2.5);
   // the subway car ride (inside the station): you sit in the car to the far platform
   if(C7.ride){ C7.ride.t+=dt/8; const t=Math.min(1,C7.ride.t), z=lerp(p.carStart,p.carEnd,fxSS(t)); p.subCar.position.z=z; window.__ride=true; P.x=p.carX; P.z=z; P.y=200+1.4; P.vy=0; P.air=true; P.ang=Math.PI; if(t>.45&&!C7.said.howl){ C7.said.howl=1; SND.creep&&SND.creep(); s1Say('…Was that a HOWL? Down here?',2.2); } if(t>=1){ C7.ride=null; window.__ride=false; P.x=p.carX-2.4; P.y=200.3; P.air=true; C7.rode=true; s1Say('End of the line. There’s a big round door over there…',2.4); } }
   if(I&&I.id==='subway'&&C7.rode&&!C7.vault&&Math.hypot(P.x-p.vaultAt[0],P.z-p.vaultAt[1])<4.5){ const it=inter.find(i=>i.id==='vault'); if(it) c7Interact(it); }
@@ -4614,6 +4624,7 @@ function buildVolcano(){ const scene=new THREE.Scene(); const prev=REGID; setReg
     cb.position.set(cx,fy-3,cz-4); cb.rotation.y=.2; scene.add(cb); props.cinder=cb; props.cinderY=fy; }
   { const [x,z,y]=V8CHUTE[0]; props.board=mesh(new THREE.BoxGeometry(.6,.1,1.6),flat('#c8402c'),x,y+.1,z,scene); props.boardAt=[x,z,y]; }
   { const t=new THREE.Group(); const m=new THREE.MeshBasicMaterial({color:col('#5a4a4a'),fog:false}); for(const [a,b] of [[-1.5,-1.5],[1.5,-1.5],[-1.5,1.5],[1.5,1.5]]) mesh(new THREE.BoxGeometry(.4,60,.4),m,a,30,b,t); for(let yy=4;yy<60;yy+=5) mesh(new THREE.BoxGeometry(3.4,.3,3.4),m,0,yy,0,t); const r=new THREE.Mesh(new THREE.CylinderGeometry(1.2,1.2,46,10),new THREE.MeshBasicMaterial({color:col('#e8e0d8'),fog:false})); r.position.set(4,23,0); t.add(r); t.position.set(-170,-4,140); t.visible=false; scene.add(t); props.ltower=t; }
+  props.patrol=fxPatrolSet(scene,[11,12,13].map(i=>{ const [x,z]=V8PK[i].p; return [x+3,z+2]; }),{speed:1.9,line:'One of the Hushed turned its head toward me. Not good. RUN, or light it up!'});
   props.chase=[]; for(let i=0;i<3;i++){ const hs=makeHushed(); hs.visible=false; scene.add(hs); props.chase.push(hs); }
   const zg={}; for(const z of REGIONS.volcano.ZONES){ zg[z.id]=new THREE.Group(); scene.add(zg[z.id]); }
   setRegion(prev);
@@ -4717,6 +4728,7 @@ function v8Tick(dt,T){ if(!V8) return; const p=world.props; o5Walls(); const y=(
   if(!V8.bridgeRun&&V8.sensors>=3&&P.z<-112&&P.z>-114.5&&Math.abs(P.x)<3){ V8.bridgeRun=true; s1Say('It’s creaking… DON’T STOP!',1.8); }
   for(const pl of p.planks){ if(V8.bridgeRun&&!pl.drop&&P.z<pl.z-1.6){ pl.drop=1; pl.p.top=-60; } if(pl.drop){ pl.drop+=dt; pl.m.position.y-=dt*(2+pl.drop*6); } }
   { const inRiver=Math.abs(P.z+118.4)<4.4&&y<p.riverY+.8&&P.x>-60; if(inRiver&&!V8.burnt){ V8.burnt=1; hurtP(12,P.x,P.z); s1Say('OW OW OW! Hot hot hot!',1.6); fade(()=>{ P.x=0; P.z=-108; P.y=null; P.vy=0; P.air=false; V8.bridgeRun=false; for(const pl of p.planks){ pl.drop=0; pl.p.top=V8.sensors>=3?pl.top:-60; pl.m.position.y=pl.y0; } setTimeout(()=>{ if(V8) V8.burnt=0; },400); }); } }
+  if(p.patrol) p.patrol.tick(dt,!window.__inside&&!V8.board&&!V8.done&&!cine);
   if(p.watchCone){ const a=T*.8; const [wx,wz]=p.watchAt; const bx=wx+Math.cos(a)*5, bz=wz+Math.sin(a)*5; p.watchCone.position.set(bx,CH(bx,bz)+3,bz); if(!window.__inside&&Math.hypot(P.x-bx,P.z-bz)<2.6&&!V8.chill){ V8.chill=2; hurtP(6,bx,bz); s1Say('Brrr! The beam! Wait for it to pass…',1.8); } if(V8.chill) V8.chill=Math.max(0,V8.chill-dt); }
   if(((P.z<-270&&P.z>-312)||V8.erupt)&&!V8.done&&!window.__inside){ if(Math.random()<dt*(V8.erupt?3:.8)){ const s=glowSprite(TEX.warm,2,.9); const tx=V8.erupt?P.x+rand(-14,14):rand(-6,12), tz=V8.erupt?P.z+rand(-14,10):rand(-300,-276); s.position.set(tx,60,tz); world.scene.add(s); const vy0=rand(2,6); let t=0; const iv=setInterval(()=>{ t+=.04; s.position.y+=vy0-t*8; if(s.position.y<CH(tx,tz)){ clearInterval(iv); world.scene.remove(s); if(Math.hypot(P.x-tx,P.z-tz)<2&&!window.__inside) hurtP(5,tx,tz); } },40); } }
   if(p.cinder&&!V8.cinderIntro) p.cinder.position.y=p.cinderY-3+Math.sin(T*.8)*.3;
