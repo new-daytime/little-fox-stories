@@ -3460,7 +3460,7 @@ function buildForest(){ const scene=new THREE.Scene(); const prev=REGID; setRegi
   { const hn=mesh(new THREE.ConeGeometry(.45,1.6,10,1,true),new THREE.MeshToonMaterial({color:col('#d9b36c'),side:THREE.DoubleSide}),F3CTR[0]+4.6,F3VY+1.4,F3CTR[1]-2.4,scene); hn.rotation.z=1.2; props.horn=[F3CTR[0]+4.2,F3CTR[1]-2.4]; }
   // the rope bridges over the ravine, with the big platform halfway (the owl-bear's nest is underneath)
   props.bridge=[]; for(let i=0;i<F3BR.length-1;i++){ const a=F3BR[i], b=F3BR[i+1]; props.bridge.push(...walk([a[0],a[1]],[b[0],b[1]],a[2],b[2],.4,1.5)); }
-  deckRing(70,-270,5.4,17.2); mesh(new THREE.CylinderGeometry(.9,1.2,30,8),bark,70,2.5,-270,scene); props.plat=[70,-270,17.2];
+  deckRing(70,-270,12,17.2); mesh(new THREE.CylinderGeometry(.9,1.2,30,8),bark,70,1.9,-270,scene); props.plat=[70,-270,17.2];
   { const nest=new THREE.Mesh(new THREE.TorusGeometry(2.4,.9,6,14),flat('#6a5a3a')); nest.rotation.x=Math.PI/2; nest.position.set(70,9,-270); scene.add(nest); }
   { const wm=new THREE.MeshStandardMaterial({color:col('#5aa0b8'),transparent:true,opacity:.75,roughness:.2}); const L=Math.hypot(34,92); const w=new THREE.Mesh(new THREE.PlaneGeometry(8,L+6),wm); w.rotation.x=-Math.PI/2; w.rotation.z=-Math.atan2(34,-92); w.position.set(77,-8.4,-284); scene.add(w); }
   // BELL GLADE: the bell tree (ring where the bridges land, bells up top, spiral stairs down to the glade, a zipline out to the root path)
@@ -3521,7 +3521,7 @@ function f3Interact(it){ const p=world.props;
     if(it.id==='bunny'){ if(F3.bunny) return; F3.bunny=true; p.bunny.visible=false; SND.rescue&&SND.rescue(); s1Say('Found you! Come on, little one. Ranger Birch is worried.',2.8); callout('You found the {s:lost bunny}. (In the story, she waits for you at camp.)',4); return; }
     if(it.id==='horn'){ s1Say('A big horn. For warning the whole village. (In the story, you hold off the thorn squirrels here.)',3); return; }
     if(it.id==='door'){ s1Say('The Elder Tree is hollow! There’s a way in.',2.4); return; } } }
-function f3Tick(dt,T){ if(!F3) return; const p=world.props; o5Walls();
+function f3Tick(dt,T){ if(!F3) return; const p=world.props; o5Walls(); try{ f3HootTick(dt,T); }catch(e){ console.warn(e); }
   p.flies.forEach(f=>{ f.s.position.x=f.x+Math.sin(T*.6+f.p)*1.2; f.s.position.y=CH(f.x,f.z)+2+Math.sin(T*1.3+f.p)*.8; f.s.material.opacity=.4+.4*Math.sin(T*3+f.p); });
   p.fogs.forEach(f=>{ f.s.position.x=f.x+Math.sin(T*.12+f.p)*3; });
   if(p.koi) p.koi.forEach((k,i)=>{ const a=T*.5+i*1.25; k.position.x=-28+Math.cos(a)*2.4; k.position.z=-184+Math.sin(a)*2.4; k.rotation.y=-a; });
@@ -3548,6 +3548,54 @@ function f3Respawn(){ return [0,16]; }
 window.__f3=()=>({F3,world,P});
 // test menu: walk the forest sketch
 setTimeout(()=>{ const b=[...document.querySelectorAll('button')].find(x=>x.textContent==='Test'); if(!b) return; const oc=b.onclick; b.onclick=e=>{ oc(e); setTimeout(()=>{ const o=document.querySelector('#sheet .opts'); if(o&&!o.querySelector('.f3b')){ const n=document.createElement('button'); n.className='f3b gold'; n.textContent='Forest sketch (walk it)'; n.onclick=()=>{ closeSheet(); startHunt('sketch3'); }; o.appendChild(n); } },80); }; },520);
+
+/* ===== OLD HOOT, the owl-bear (Forest semi-boss) on the big platform over the ravine =====
+   The Hushed woke it up and it's scared. It swipes, screeches a shockwave ring (jump or roll over it),
+   and flaps a gust that shoves you. Calm it down and it settles back into its nest. */
+function f3HootModel(){ const g=new THREE.Group(); const fur=toon('#6a4a32'), fth=toon('#8a6a48'), crm=toon('#efe2c4');
+  mesh(new THREE.SphereGeometry(1.25,14,12),fur,0,1.55,0,g).scale.set(1.05,1.15,.95);
+  mesh(new THREE.SphereGeometry(.95,12,10),crm,0,1.45,.42,g).scale.set(.9,1.05,.6);
+  for(let i=0;i<14;i++){ const a=i/14*6.28; mesh(new THREE.ConeGeometry(.14,.4,4),fth,Math.sin(a)*1.1,1.3+Math.cos(a*2)*.4,Math.cos(a)*1.05-.1,g).rotation.set(1.3,a,0); }
+  const hd=new THREE.Group(); hd.position.set(0,2.95,.1); g.add(hd); mesh(new THREE.SphereGeometry(.9,14,12),fur,0,0,0,hd);
+  mesh(new THREE.CircleGeometry(.72,18),crm,0,-.02,.86,hd);
+  for(const sx of [-.32,.32]){ mesh(new THREE.SphereGeometry(.24,12,10),flat('#f2c14e'),sx,.08,.82,hd); mesh(new THREE.SphereGeometry(.12,10,8),flat('#1a1418'),sx,.08,1.03,hd); mesh(new THREE.SphereGeometry(.04,6,5),flat('#ffffff'),sx+.04,.13,1.12,hd); }
+  mesh(new THREE.ConeGeometry(.12,.34,6),flat('#e09a3a'),0,-.22,.98,hd).rotation.x=Math.PI/2+.5;
+  for(const sx of [-.48,.48]){ const t=mesh(new THREE.ConeGeometry(.16,.6,5),fur,sx,.78,0,hd); t.rotation.z=-sx*.7; }
+  for(const sx of [-1,1]){ const arm=new THREE.Group(); arm.position.set(sx*1.15,2.1,.1); g.add(arm); mesh(new THREE.CylinderGeometry(.3,.26,1.3,8),fur,0,-.6,0,arm); for(let k=0;k<3;k++) mesh(new THREE.ConeGeometry(.06,.26,4),flat('#e8e0d0'),(k-1)*.12,-1.3,.12,arm).rotation.x=Math.PI; arm.rotation.z=sx*.35; g.userData['arm'+(sx<0?'L':'R')]=arm;
+    const w=mesh(new THREE.BoxGeometry(1.8,.08,1),fth,sx*1.5,2.3,-.6,g); w.rotation.set(-.3,sx*.4,sx*.5); g.userData['wing'+(sx<0?'L':'R')]=w;
+    mesh(new THREE.CylinderGeometry(.32,.36,.7,8),fur,sx*.55,.35,.1,g); mesh(new THREE.BoxGeometry(.5,.18,.62),fur,sx*.55,.06,.3,g); }
+  g.userData.head=hd; return g; }
+function f3HootTick(dt,T){ const p=world.props; if(!p.plat||S.flags.hootCalm) return; const [cx,cz,cy]=p.plat; const y=(P.y!=null?P.y:CH(P.x,P.z)); const H=F3.hoot||(F3.hoot={st:'wait',t:0,rings:[],cd:5});
+  const dP=Math.hypot(P.x-cx,P.z-cz);
+  if(H.st==='wait'){ if(dP<10.5&&Math.abs(y-cy)<1.2) f3HootStart(); return; }
+  const m=H.m; if(!m) return; H.t+=dt; if(m.state==='gone') m.o.g.position.set(m.x,m.fy,m.z);
+  // stay on the deck; Old Hoot blocks the way until it's calm
+  { const d=Math.hypot(m.x-cx,m.z-cz); if(d>9.6){ m.x=cx+(m.x-cx)/d*9.6; m.z=cz+(m.z-cz)/d*9.6; } }
+  if(H.st==='fight'&&dP>11.2&&Math.abs(y-cy)<1.5){ P.x=cx+(P.x-cx)/dP*11.2; P.z=cz+(P.z-cz)/dP*11.2; if(!H.saidB){ H.saidB=1; s1Say('It won’t let me past. I have to calm it down first.',2.2); setTimeout(()=>H.saidB=0,5000); } }
+  const g=H.g, u=g.userData; u.head.rotation.y=Math.sin(T*1.7)*.25; u.head.rotation.z=Math.sin(T*2.3)*.12;
+  const flap=H.gust>0?Math.sin(T*22)*.8:Math.sin(T*3)*.08; u.wingL.rotation.z=-.5+flap; u.wingR.rotation.z=.5-flap; u.armL.rotation.x=m.state==='wind'?-1.2:0; u.armR.rotation.x=m.state==='wind'?-1.2:0;
+  if(H.st!=='fight') return;
+  H.cd-=dt;
+  if(H.cd<=0&&m.state!=='wind'){ const r=Math.random(); if(r<.55){ // SCREECH: an expanding ring along the deck
+      H.cd=rand(5,7); SND.rumble&&SND.rumble(); shake=Math.max(shake,.25); u.head.scale.setScalar(1.25); setTimeout(()=>{ if(H.g) H.g.userData.head.scale.setScalar(1); },500);
+      const rg=new THREE.Mesh(new THREE.RingGeometry(.9,1.4,40),new THREE.MeshBasicMaterial({color:col('#f2e6c0'),transparent:true,opacity:.85,side:THREE.DoubleSide,depthWrite:false})); rg.rotation.x=-Math.PI/2; rg.position.set(m.x,cy+.25,m.z); world.scene.add(rg); M.objs.push(rg); H.rings.push({rg,x:m.x,z:m.z,r:1,hit:false});
+      if(!H.saidR){ H.saidR=1; callout('{m:HOOOOT!} A screech ring! {s:Jump} or {s:Roll} over it.',4); }
+    } else { // GUST: big wing flap shoves you back
+      H.cd=rand(5,7); H.gust=1.4; SND.whoosh&&SND.whoosh(); if(!H.saidG){ H.saidG=1; s1Say('Whoa, the wind from those wings! Hang on!',2); } } }
+  if(H.gust>0){ H.gust-=dt; const dx=P.x-m.x, dz=P.z-m.z, d=Math.hypot(dx,dz)||1; if(d<12){ P.x+=dx/d*dt*7; P.z+=dz/d*dt*7; } if(Math.random()<.5) puff(m.x+rand(-1.5,1.5),cy+1.5,m.z+rand(-1.5,1.5),TEX.white,.6,dx/d*8,rand(0,1),dz/d*8,.6,0); }
+  for(let i=H.rings.length-1;i>=0;i--){ const q=H.rings[i]; q.r+=dt*7; q.rg.scale.setScalar(q.r); q.rg.material.opacity=Math.max(0,.85-q.r/14); const d=Math.hypot(P.x-q.x,P.z-q.z); if(!q.hit&&Math.abs(d-q.r*1.15)<.7&&!P.air&&Math.abs(y-cy)<1.2){ q.hit=true; if(hurtP(9,q.x,q.z)) s1Say('Ow! Gotta jump that one.',1.4); } if(q.r>12){ world.scene.remove(q.rg); H.rings.splice(i,1); } }
+  if(m.hp<m.maxhp*.08||m.state==='dead'){ f3HootCalm(); } }
+function f3HootStart(){ const p=world.props, H=F3.hoot, [cx,cz,cy]=p.plat; H.st='intro';
+  const m=addMob('scorp',cx,cz-4); m.s1=1; m.boss=0; m.fy=cy; m.hp=m.maxhp=m.hp*5.5; m.T=Object.assign({},m.T,{p:0,name:'Old Hoot',r:1.4,dmg:10}); m.o.g.children.forEach(c=>c.visible=false); const g=f3HootModel(); m.o.g.add(g); m.state='gone'; H.m=m; H.g=g;
+  const c=d4Cam(cx+6,cz+7,cy+4,cx,cz-4,cy+1.6);
+  playScene(null,()=>{ H.st='fight'; m.state='chase'; SND.setMood('fight'); callout('{m:Old Hoot} the owl-bear! It’s scared, not mean. Calm it down. Watch for the {s:screech ring}.',5); },{title:'',shots:[
+    {cut:1,cam:{at:()=>c},look:{at:()=>[cx,cz-4,cy+1]},move:0,hold:3.2,text:'The planks shake. Something huge climbs up out of the nest under the platform.',start(){ SND.rumble&&SND.rumble(); shake=.4; m.fy=cy-4; },act(t){ m.fy=cy-4+Math.min(1,t/2.2)*4; }},
+    {cut:1,cam:{at:()=>c},look:{at:()=>[cx,cz-4,cy+2.6]},move:0,hold:3,text:'Big round eyes. Feathers. Bear claws. It puffs up and lets out a giant HOOOOT.',start(){ m.fy=cy; SND.pop&&SND.pop(); }},
+    {cut:1,cam:{at:()=>c},look:{at:()=>[P.x,P.z,cy+1]},move:0,hold:3.2,who:'You',text:'Whoa, whoa… an owl-bear?! Hey big guy. The Hushed woke you up, didn’t they? Easy…'}]}); }
+function f3HootCalm(){ const p=world.props, H=F3.hoot, m=H.m; if(H.st==='calm') return; H.st='calm'; S.flags.hootCalm=1; save(); m.state='gone'; m.T=Object.assign({},m.T,{dmg:0}); SND.setMood('explore'); SND.view&&SND.view(); H.rings.forEach(q=>world.scene.remove(q.rg)); H.rings=[];
+  const [cx,cz,cy]=p.plat; let k=0; const f=()=>{ k+=.012; m.fy=cy-k*5; m.x=lerp(m.x,cx,.03); m.z=lerp(m.z,cz,.03); m.o.g.position.set(m.x,m.fy,m.z); if(k<1) requestAnimationFrame(f); else m.o.g.visible=false; }; f();
+  s1Say('Shhh… there you go. Back to your nest. Nobody’s gonna bother you now.',3.2);
+  setTimeout(()=>{ callout('Old Hoot calmed down and curled up in its nest. Field note: real owls can turn their heads almost all the way around.',5); try{ const fe=mesh(new THREE.BoxGeometry(.12,.02,.7),toon('#8a6a48'),cx+1.5,cy+.05,cz+1,world.scene); M.objs.push(fe); }catch(e){} },3400); }
 
 /* =============== STORY 5: THE OCEAN (v2, Dec 15) — open hillside, real waves, a big oil rig of catwalks and rooms =============== */
 // Ch1 The Shore: Kanan Road down a walkable hillside (no walls behind you) -> Zuma Beach, baby sea turtles hatching -> the surf (waves push you back, big ones hurt) -> the turtle
@@ -5505,14 +5553,14 @@ function updateMobs(dt,T){ const fightOn=!!(B&&['chase','windup','act','recover'
       if(m.cd<=0&&d<(crab?2.4:4.2)){ m.state='wind'; m.t=0; m.ax=crab?m.x+Math.sin(m.ang)*1.1:P.x; m.az=crab?m.z+Math.cos(m.ang)*1.1:P.z; m.tg.visible=true; } break;
     case 'wind': { const W=crab?.6:.55, rad=crab?1.5:1.2, p=Math.min(1,m.t/W); if(!crab) face(Math.atan2(m.ax-m.x,m.az-m.z)); m.tg.position.set(m.ax,CH(m.ax,m.az)+.1,m.az); m.tg.scale.setScalar(rad*(.5+.5*p)); m.tg.material.opacity=.25+.35*p; sq=1-.22*p; if(m.t>=W){ m.state='act'; m.t=0; m.sx=m.x; m.sz=m.z; m.hit=false; } break; }
     case 'act': { const rad=crab?1.5:1.2; if(!crab){ const k=Math.min(1,m.t/.28); m.x=lerp(m.sx,m.ax,k); m.z=lerp(m.sz,m.az,k); hop=Math.sin(k*Math.PI)*1.1; } else sq=1.18;
-      if(!m.hit&&m.t>=(crab?.05:.24)){ m.hit=true; if(Math.hypot(P.x-m.ax,P.z-m.az)<rad+.4&&Math.abs((P.y!=null?P.y:CH(P.x,P.z))-CH(m.x,m.z))<1.7) hurtP(m.T.dmg,m.x,m.z); } if(m.t>.3){ m.state='rec'; m.t=0; m.tg.visible=false; m.cd=rand(.9,1.6); } break; }
+      if(!m.hit&&m.t>=(crab?.05:.24)){ m.hit=true; if(Math.hypot(P.x-m.ax,P.z-m.az)<rad+.4&&Math.abs((P.y!=null?P.y:CH(P.x,P.z))-(m.fy!=null?m.fy:CH(m.x,m.z)))<1.7) hurtP(m.T.dmg,m.x,m.z); } if(m.t>.3){ m.state='rec'; m.t=0; m.tg.visible=false; m.cd=rand(.9,1.6); } break; }
     case 'rec': if(m.t>.8){ m.state='chase'; m.t=0; } break;
     case 'home': if(go(m.hx,m.hz,m.T.spd)<1){ m.state='idle'; m.t=0; } if((d<7||(fightOn&&d<22))&&!busy) m.state='chase'; break;
     case 'dead': { const k=1-m.t/.35; m.o.g.scale.setScalar(Math.max(.01,k)); if(m.t>.35){ m.state='gone'; world.scene.remove(m.o.g); world.scene.remove(m.tg); } continue; } }
   for(const r of world.rocks){ const ex=m.x-r.x, ez=m.z-r.z, e=Math.hypot(ex,ez), mn=r.r+m.T.r; if(e<mn&&e>0){ m.x=r.x+ex/e*mn; m.z=r.z+ez/e*mn; } }
   walkClamp(m,m.T.r); m.flash=Math.max(0,m.flash-dt); if(m.state!=='wind'&&m.state!=='act') m.tg.visible=false;
-  m.o.g.position.set(m.x,CH(m.x,m.z)+hop+(mv?Math.abs(Math.sin(m.t*14))*.12:0),m.z); m.o.g.rotation.y=m.ang; const fl=m.flash>0; m.o.body.scale.set((fl?1.15:1)/Math.sqrt(sq),sq*(fl?.85:1),(fl?1.15:1)/Math.sqrt(sq)); } }
-function hitMobs(c){ for(const m of mobs){ if(m.state==='dead'||m.state==='gone') continue; const dx=m.x-P.x, dz=m.z-P.z, d=Math.hypot(dx,dz)||1; if(d<m.T.r+1.9&&angDiff(Math.atan2(dx,dz),P.ang)<1.25){ damageMob(m,weaponAtk()*COMBO[c].mult*rand(.9,1.1),dx/d,dz/d); SND.hit(c===2); hitStop=Math.max(hitStop,.04); for(let i=0;i<5;i++) puff(m.x,CH(m.x,m.z)+.7,m.z,TEX.warm,.3,rand(-3,3),rand(1,3),rand(-3,3),.3,-8); } } }
+  m.o.g.position.set(m.x,(m.fy!=null?m.fy:CH(m.x,m.z))+hop+(mv?Math.abs(Math.sin(m.t*14))*.12:0),m.z); m.o.g.rotation.y=m.ang; const fl=m.flash>0; m.o.body.scale.set((fl?1.15:1)/Math.sqrt(sq),sq*(fl?.85:1),(fl?1.15:1)/Math.sqrt(sq)); } }
+function hitMobs(c){ for(const m of mobs){ if(m.state==='dead'||m.state==='gone') continue; if(m.fy!=null&&Math.abs((P.y!=null?P.y:CH(P.x,P.z))-m.fy)>2.2) continue; const dx=m.x-P.x, dz=m.z-P.z, d=Math.hypot(dx,dz)||1; if(d<m.T.r+1.9&&angDiff(Math.atan2(dx,dz),P.ang)<1.25){ damageMob(m,weaponAtk()*COMBO[c].mult*rand(.9,1.1),dx/d,dz/d); SND.hit(c===2); hitStop=Math.max(hitStop,.04); for(let i=0;i<5;i++) puff(m.x,CH(m.x,m.z)+.7,m.z,TEX.warm,.3,rand(-3,3),rand(1,3),rand(-3,3),.3,-8); } } }
 function damageMob(m,dmg,nx,nz){ m.hp-=dmg; m.flash=.12; m.kx=nx*7; m.kz=nz*7; if(m.state==='idle'||m.state==='home'){ m.state='chase'; mobAlert(m); } if(m.state==='wind'){ m.state='rec'; m.t=0; m.tg.visible=false; m.cd=1; } if(m.hp<=0) killMob(m); }
 function killMob(m){ m.state='dead'; m.t=0; m.tg.visible=false; SND.pop(); bump('mobs'); hunt.mobs=(hunt.mobs||0)+1; S.flags.mobs=(S.flags.mobs||0)+1; save(); for(let i=0;i<12;i++) puff(m.x,CH(m.x,m.z)+.6,m.z,TEX.warm,.35,rand(-4,4),rand(2,5),rand(-4,4),.6,-10);
   if(Math.random()<m.T.p+(hunt.twist&&hunt.twist.id==='pricklet'?.25:0)){ hunt.gained.push(m.T.drop); setTimeout(()=>{ SND.collect(); floatTxt('+1 '+MATS[m.T.drop]); },200); } else if(Math.random()<.3&&P.coffee<5){ P.coffee++; setTimeout(()=>{ SND.collect(); floatTxt('+1 Iced coffee'); },200); } }
