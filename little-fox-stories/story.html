@@ -4187,7 +4187,7 @@ const C7LEGS=[[[90,1115,0],[150,1090,6],[230,1062,6],[400,1105,6],[570,1050,6],[
   [[335,292,14],[320,276,14],[250,265,14],[270,225,15],[290,185,16],[380,190,17],[480,200,18],[540,200,18]],
   [[540,200,18],[600,150,16.5],[655,190,14],[600,230,11.5],[545,270,9],[600,315,6.5],[665,300,4],[700,255,2]],
   ].map(L=>L.map(([sx,sy,h])=>[...S7(sx,sy),h]));
-C7LEGS.push(Object.assign([[64.1,-229.5,2],[86,-231,6],[62,-236.5,10.5],[86,-242,15],[62,-247.5,19.5],[86,-253,24],[72,-256,27],[70,-262,30]],{tight:1}));
+C7LEGS.push(Object.assign([[64.1,-229.5,2],[86,-231,6],[62,-236.5,10.5],[86,-242,15],[62,-247.5,19.5],[86,-253,24],[79.5,-258,30]],{tight:1}));
 const C7GAPS=[[285,270,320,276,250,265],[262,245,250,265,270,225],[335,188,290,185,380,190],[430,195,380,190,480,200]].map(([gx,gy,ax,ay,bx,by])=>{ const [x,z]=S7(gx,gy), [x1,z1]=S7(ax,ay), [x2,z2]=S7(bx,by), L=Math.hypot(x2-x1,z2-z1); return [x,z,(x2-x1)/L,(z2-z1)/L]; });
 const C7POCK=[['bus',190,1077,6],['sign',320,1015,6],['median',490,1135,6],['gas',620,1005,6],['fruit',700,1020,6],['possum',852,1050,6],['billboard',870,880,6],
   ['cat',540,835,0],['lot',395,835,0],['park',470,730,0],['coo',230,628,0],['tent1',72,770,0],['tent2',140,660,0],['pool',395,640,0],['library',250,553,0],
@@ -4210,7 +4210,7 @@ function c7H(x,z){ let h=0; const ad=Math.hypot(x-C7ARENA[0],z-C7ARENA[1]); if(a
   for(const sh of C7BEADS){ const [d,hh,e]=fxShape(sh,x,z); if(d<e) h=hh+(h-hh)*fxSS(d/e); }
   for(const sh of C7MOUNDS){ const [d,hh,e]=fxShape(sh,x,z); if(d<e) h=hh+(h-hh)*fxSS(d/e); }
   for(const sh of C7WALK){ if(sh[0]!=='r'||sh[5]!==2) continue; const [d,hh,e]=fxShape(sh,x,z); if(d<e) h=hh+(h-hh)*fxSS(d/e); }
-  { let bd=1e9, bh=null, be=1.4; for(const sh of C7LEGSH){ const [d,hh]=fxShape(sh,x,z); if(d<bd){ bd=d; bh=hh; be=sh[5]; } } if(bd<be-.2) h=bh; else if(bd<be+1.4) h=bh+(h-bh)*fxSS((bd-be+.2)/1.6); }
+  { let bd=1e9, bh=null, be=1.4; for(const sh of C7LEGSH){ if(sh[5]===1.5) continue; const [d,hh]=fxShape(sh,x,z); if(d<bd){ bd=d; bh=hh; be=sh[5]; } } if(bd<be-.2) h=bh; else if(bd<be+1.4) h=bh+(h-bh)*fxSS((bd-be+.2)/1.6); }
   for(const [gx,gz,dx,dz] of C7GAPS){ const al=Math.abs((x-gx)*dx+(z-gz)*dz), lat=Math.abs(-(x-gx)*dz+(z-gz)*dx); if(lat<8&&al<1.7) h=lerp(0,h,fxSS((al-1.1)/.6)); }
   { const d=c7PoolD(x,z); if(d<0) h=Math.min(h,-2.2*fxSS(Math.min(1,-d/1.8))); }
   return h; }
@@ -4367,7 +4367,14 @@ function buildCity(){ const scene=new THREE.Scene(); const prev=REGID; setRegion
   { const [ax,az,ar,ah]=C7ARENA; const tw=mesh(new THREE.CylinderGeometry(17.6,18,29.6,10),flat('#8a8a92'),ax,14.8,az,scene); fade.push(tw); for(let fy=3;fy<29;fy+=3) for(let k=0;k<16;k++){ const a=k/16*Math.PI*2; mesh(new THREE.BoxGeometry(2,1.4,.1),flat('#3a4050'),ax+Math.sin(a)*18.1,fy,az+Math.cos(a)*18.1,scene).rotation.y=a; }
     const hp=new THREE.Mesh(new THREE.RingGeometry(5,6,32),new THREE.MeshBasicMaterial({color:col('#f2c14e')})); hp.rotation.x=-Math.PI/2; hp.position.set(ax,ah+.08,az); scene.add(hp); const pad=new THREE.Mesh(new THREE.CircleGeometry(ar-.4,40),flat('#3a3a46')); pad.rotation.x=-Math.PI/2; pad.position.set(ax,ah+.04,az); scene.add(pad); pad.material.polygonOffset=true; pad.material.polygonOffsetFactor=-1; const H=new THREE.Mesh(new THREE.PlaneGeometry(4,5),new THREE.MeshBasicMaterial({color:col('#f2c14e'),transparent:true,opacity:.9})); H.rotation.x=-Math.PI/2; H.position.set(ax,ah+.1,az); scene.add(H);
     for(let k=0;k<24;k++){ const a=k/24*Math.PI*2; mesh(new THREE.BoxGeometry(.15,1,.15),flat('#c9304e'),ax+Math.sin(a)*(ar+.8),ah+.5,az+Math.cos(a)*(ar+.8),scene); }
-    const L=C7LEGS[8]; for(let i=0;i<L.length-1;i++){ const a=L[i], b=L[i+1]; for(let t=0;t<1;t+=.12){ const x=lerp(a[0],b[0],t), z=lerp(a[1],b[1],t), y=lerp(a[2],b[2],t); mesh(new THREE.BoxGeometry(2.6,.15,1.2),flat('#5a5a62'),x,y+.05,z,scene); } }
+    const L=C7LEGS[8]; { // a steel fire-escape scaffold: stair flights with railings, landings on posts, climbing up beside the tower
+      const stl=flat('#3a3e48'), grate=flat('#5a5e68'), rail=flat('#c9304e');
+      for(let i=0;i<L.length-1;i++){ const a=L[i], b=L[i+1], len=Math.hypot(b[0]-a[0],b[1]-a[1]), ux=(b[0]-a[0])/len, uz=(b[1]-a[1])/len, ang=Math.atan2(ux,uz), n=Math.ceil(Math.max(len/.85,Math.abs(b[2]-a[2])/.42));
+        for(let k=1;k<n;k++){ const t=k/n, x=a[0]+ux*len*t, z=a[1]+uz*len*t, y=lerp(a[2],b[2],t); const st=mesh(new THREE.BoxGeometry(1.7,.1,.8),grate,x,y-.05,z,scene); st.rotation.y=ang; plats.push({x,z,r:.78,top:y}); }
+        for(const sd of [-.95,.95]){ const mx=(a[0]+b[0])/2-uz*sd, mz=(a[1]+b[1])/2+ux*sd, my=(a[2]+b[2])/2+.9; const r=mesh(new THREE.BoxGeometry(.07,.07,Math.hypot(len,b[2]-a[2])),rail,mx,my,mz,scene); r.rotation.order='YXZ'; r.rotation.y=ang; r.rotation.x=-Math.atan2(b[2]-a[2],len);
+          for(let k=0;k<=6;k++){ const t=k/6; mesh(new THREE.BoxGeometry(.06,.9,.06),stl,a[0]+ux*len*t-uz*sd,lerp(a[2],b[2],t)+.45,a[1]+uz*len*t+ux*sd,scene); } }
+        const sx=mesh(new THREE.BoxGeometry(.12,.3,Math.hypot(len,b[2]-a[2])),stl,(a[0]+b[0])/2,(a[2]+b[2])/2-.2,(a[1]+b[1])/2,scene); sx.rotation.order='YXZ'; sx.rotation.y=ang; sx.rotation.x=-Math.atan2(b[2]-a[2],len); }
+      for(let i=0;i<L.length;i++){ const [x,z,y]=L[i]; if(y<1) continue; mesh(new THREE.BoxGeometry(3,.18,3),grate,x,y-.08,z,scene); plats.push({x,z,r:1.6,top:y}); if(y<28) for(const [dx,dz] of [[-1.4,-1.4],[1.4,-1.4],[-1.4,1.4],[1.4,1.4]]) mesh(new THREE.BoxGeometry(.16,y,.16),stl,x+dx,y/2,z+dz,scene); } }
     // Dusk: a lean coyote — long legs, narrow pointed snout, big ears, bushy tail, pale belly and throat
     const dusk=new THREE.Group(); const fur=toon('#9a7a5a'), pale=toon('#e8d8c0'), dark=toon('#4a3a2e');
     const bd=mesh(new THREE.CylinderGeometry(.62,.55,2.6,10),fur,0,1.9,0,dusk); bd.rotation.x=Math.PI/2; mesh(new THREE.CylinderGeometry(.5,.45,2.2,10),pale,0,1.62,.1,dusk).rotation.x=Math.PI/2;
