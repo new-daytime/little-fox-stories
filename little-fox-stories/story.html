@@ -1775,7 +1775,7 @@ function fxDist(shapes,x,z){ let dd=1e9; for(const s of shapes){ const q=fxShape
 // free roaming: on the newer maps you can walk anywhere that's low ground near the trail (no invisible walls on little mounds).
 // Each map lists [its shapes, how far off the trail you may wander]. Past that, you're gently pushed back.
 window.__free={};
-{ const _wc=walkClamp; walkClamp=function(o,r){ const F=window.__free[REGID]; if(F&&o===P){ const dd=fxDist(F[0],o.x,o.z); if(dd<F[1]) return; const e=.3, gx=(fxDist(F[0],o.x+e,o.z)-fxDist(F[0],o.x-e,o.z))/(2*e), gz=(fxDist(F[0],o.x,o.z+e)-fxDist(F[0],o.x,o.z-e))/(2*e), gl=Math.hypot(gx,gz)||1, k=dd-F[1]+.02; o.x-=gx/gl*k; o.z-=gz/gl*k; return; } return _wc(o,r); }; }
+{ const _wc=walkClamp; walkClamp=function(o,r){ const F=window.__free[REGID]; if(F&&o===P){ const dd=fxDist(F[0],o.x,o.z); if(dd<F[1]) return; if(fxOnRaised(o)) return; const e=.3, gx=(fxDist(F[0],o.x+e,o.z)-fxDist(F[0],o.x-e,o.z))/(2*e), gz=(fxDist(F[0],o.x,o.z+e)-fxDist(F[0],o.x,o.z-e))/(2*e), gl=Math.hypot(gx,gz)||1, k=dd-F[1]+.02; o.x-=gx/gl*k; o.z-=gz/gl*k; return; } return _wc(o,r); }; }
 
 // speech bubbles stay up longer so there's time to read them (about 1s per 12 letters, never less than they asked for)
 setTimeout(()=>{ try{ const _say=s1Say; s1Say=function(t,d){ const n=String(t||'').length, now=performance.now()/1000; if(t&&t===s1Say._last&&now-s1Say._at<(window.__tapSay?1.5:12)) return; try{ for(let k=s1SayQ.length-1;k>=0;k--){ const q=s1SayQ[k]; if(q[0]===t||(q[2]&&now-q[2]>2.5)) s1SayQ.splice(k,1); } if(!s1SayQ.length&&s1SayT>.5) s1SayT=.5; while(s1SayQ.length>=2) s1SayQ.shift(); }catch(e){} s1Say._last=t; s1Say._at=now; const r=_say(t,Math.min(5.5,Math.max(d||2.6,1.4+n/16))); try{ const q=s1SayQ[s1SayQ.length-1]; if(q&&q[0]===t) q[2]=now; }catch(e){} return r; }; }catch(e){} },0);
@@ -1820,7 +1820,7 @@ setTimeout(()=>{ try{ const _mi=missionInteract; missionInteract=function(it){ w
 // enter an interior from anywhere (a second door, a hatch): same fog/save handling as walking in the front door
 function fxEnterAt(I,x,z,y,ang){ if(!I) return; fxInteriorTick.cd=1.2; const f=world.scene.fog; I.saved={c:f.color.getHex(),n:f.near,f:f.far,bg:world.scene.background&&world.scene.background.getHex?world.scene.background.getHex():null}; SND.pop&&SND.pop(); fade(()=>{ window.__inside=I; f.color.set(I.fog||'#2a1e16'); f.near=18; f.far=60; if(world.scene.background&&world.scene.background.set) world.scene.background.set(I.fog||'#2a1e16'); P.x=x; P.z=z; P.y=(y!=null?y:I.oy)+.3; P.vy=0; P.air=true; P.ang=ang||Math.PI; (team||[]).forEach((k,i)=>{ k.x=P.x-1+i; k.z=P.z+1; }); if(I.onEnter) I.onEnter(); }); }
 // the goal note: pops big for a few seconds when the goal changes, then shrinks back; a little chevron; tap to open it again
-setTimeout(()=>{ try{ const st=document.createElement('style'); st.textContent='#obj{cursor:pointer;transition:all .35s ease}#obj::after{content:" ▾";opacity:.55;font-size:.9em}#obj.objPop{font-size:16px!important;padding:12px 15px!important;max-width:80vw!important;opacity:1!important;box-shadow:0 8px 22px rgba(20,10,40,.45)!important}#obj.objPop::after{content:" ▴"}'; document.head.appendChild(st);
+setTimeout(()=>{ try{ const st=document.createElement('style'); st.textContent='#obj{cursor:pointer;transition:all .35s ease}#obj::after{content:" ▾";opacity:.55;font-size:.9em}#obj.objPop{position:fixed!important;left:max(12px,env(safe-area-inset-left))!important;right:max(12px,env(safe-area-inset-right))!important;top:calc(env(safe-area-inset-top,0px) + 58px)!important;z-index:70!important;white-space:normal!important;overflow:visible!important;text-overflow:clip!important;font-size:17px!important;line-height:1.35!important;padding:14px 16px!important;max-width:none!important;opacity:1!important;box-shadow:0 10px 28px rgba(20,10,40,.5)!important}#obj.objPop::after{content:" ▴"}'; document.head.appendChild(st);
   const o=document.getElementById('obj'); if(!o) return; let last='', tm=null; const pop=(ms)=>{ o.classList.add('objPop'); clearTimeout(tm); tm=setTimeout(()=>o.classList.remove('objPop'),ms||4500); };
   new MutationObserver(()=>{ const t=o.textContent; if(t&&t!==last){ last=t; pop(); } }).observe(o,{childList:true,subtree:true,characterData:true});
   o.addEventListener('pointerdown',e=>{ e.stopPropagation(); if(o.classList.contains('objPop')){ o.classList.remove('objPop'); clearTimeout(tm); } else pop(6000); }); }catch(e){} },700);
@@ -1905,6 +1905,25 @@ function fxPatrolSet(scene,pts,o={}){ const L=pts.map(([x,z])=>{ const hs=makeHu
     if(q.st){ h.position.y=CH(h.position.x,h.position.z); continue; }
     h.rotation.y+=dt*.35; h.position.y=CH(q.hx,q.hz)+Math.sin(performance.now()/700+q.hx)*.08;
     if(Math.hypot(P.x-q.hx,P.z-q.hz)<(o.r||13)){ q.st=1; fxStalk(h,{speed:o.speed||1.8}); if(!fxPatrolSet.said){ fxPatrolSet.said=1; s1Say(o.line||'It… turned around. It SEES me. Run, or hold the light on it!',2.6); } } } } }; }
+
+/* Standing on (or jumping between) a roof, deck or crate that sits above the ground counts as walkable, even off the map's paths. */
+function fxOnRaised(o){ const py=(o.y!=null?o.y:CH(o.x,o.z)), g=CH(o.x,o.z); if(py<g+1) return false; const pl=world&&world.plats; if(!pl) return false;
+  for(const q of pl){ if(q.top<g+1||q.top>py+.7) continue; const d=Math.hypot(o.x-q.x,o.z-q.z); if(d<q.r+2.4) return true; } return false; }
+
+/* Dragonfly path-finding: on free-roam maps, the dragonfly leads along walkable ground (a 2m grid flood from the goal) instead of a straight line. */
+const FXNAV={};
+function fxNavStep(tx,tz){ const F=window.__free&&window.__free[REGID]; if(!F||window.__inside) return null; const key=REGID; let N=FXNAV[key];
+  if(!N||N.F!==F){ let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9; for(const sh of F[0]){ for(const [i,j] of [[1,2],[3,4]]){ const a=sh[i],b=sh[j]; if(typeof a!=='number'||typeof b!=='number') continue; x0=Math.min(x0,a);x1=Math.max(x1,a);z0=Math.min(z0,b);z1=Math.max(z1,b);} }
+    x0-=25;x1+=25;z0-=25;z1+=25; const C=2, W=Math.ceil((x1-x0)/C)+1, Hh=Math.ceil((z1-z0)/C)+1; const ok=new Uint8Array(W*Hh); for(let j=0;j<Hh;j++) for(let i=0;i<W;i++) ok[j*W+i]=fxDist(F[0],x0+i*C,z0+j*C)<F[1]+.6?1:0;
+    N=FXNAV[key]={F,x0,z0,C,W,H:Hh,ok,goal:-1,dist:null}; }
+  const ci=(x,z)=>{ const i=Math.round((x-N.x0)/N.C), j=Math.round((z-N.z0)/N.C); if(i<0||j<0||i>=N.W||j>=N.H) return -1; return j*N.W+i; };
+  const snap=(x,z)=>{ let c=ci(x,z); if(c>=0&&N.ok[c]) return c; let best=-1,bd=1e9; const i0=Math.round((x-N.x0)/N.C), j0=Math.round((z-N.z0)/N.C); for(let dj=-6;dj<=6;dj++) for(let di=-6;di<=6;di++){ const i=i0+di,j=j0+dj; if(i<0||j<0||i>=N.W||j>=N.H) continue; const k=j*N.W+i; if(N.ok[k]&&di*di+dj*dj<bd){ bd=di*di+dj*dj; best=k; } } return best; };
+  const g=snap(tx,tz); if(g<0) return null;
+  if(g!==N.goal){ N.goal=g; const D=new Int32Array(N.W*N.H).fill(-1); const q=new Int32Array(N.W*N.H); let h=0,t=0; D[g]=0; q[t++]=g; while(h<t){ const k=q[h++], i=k%N.W, j=(k/N.W)|0; for(const [di,dj] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){ const ni=i+di,nj=j+dj; if(ni<0||nj<0||ni>=N.W||nj>=N.H) continue; const nk=nj*N.W+ni; if(!N.ok[nk]||D[nk]>=0) continue; if(di&&dj&&(!N.ok[j*N.W+ni]||!N.ok[nj*N.W+i])) continue; D[nk]=D[k]+1; q[t++]=nk; } } N.dist=D; }
+  let c=snap(P.x,P.z); if(c<0||N.dist[c]<0) return null; if(N.dist[c]<=4) return null;
+  for(let s=0;s<5;s++){ const i=c%N.W, j=(c/N.W)|0; let nb=c; for(const [di,dj] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){ const ni=i+di,nj=j+dj; if(ni<0||nj<0||ni>=N.W||nj>=N.H) continue; const nk=nj*N.W+ni; if(N.dist[nk]>=0&&N.dist[nk]<N.dist[nb]) nb=nk; } if(nb===c) break; c=nb; }
+  return {x:N.x0+(c%N.W)*N.C, z:N.z0+((c/N.W)|0)*N.C}; }
+setTimeout(()=>{ const _mt=missionTarget; missionTarget=function(){ const t=_mt(); try{ if(t&&typeof t.x==='number'&&mode==='hunt'&&!window.__ride){ const st=fxNavStep(t.x,t.z); if(st) return Object.assign({},t,{x:st.x,z:st.z}); } }catch(e){} return t; }; },600);
 
 /* =============== CAMPAIGN 1.0 · STORY 1: THE LONG NIGHT (v2: one-way route) =============== */
 // Hidden test build (story.html). Her live game (canyon.html) never loads this.
@@ -4192,7 +4211,9 @@ function c7H(x,z){ let h=0; const ad=Math.hypot(x-C7ARENA[0],z-C7ARENA[1]); if(a
   for(const sh of C7WALK){ if(sh[0]!=='r'||sh[5]!==2) continue; const [d,hh,e]=fxShape(sh,x,z); if(d<e) h=hh+(h-hh)*fxSS(d/e); }
   { let bd=1e9, bh=null, be=1.4; for(const sh of C7LEGSH){ const [d,hh]=fxShape(sh,x,z); if(d<bd){ bd=d; bh=hh; be=sh[5]; } } if(bd<be-.2) h=bh; else if(bd<be+1.4) h=bh+(h-bh)*fxSS((bd-be+.2)/1.6); }
   for(const [gx,gz,dx,dz] of C7GAPS){ const al=Math.abs((x-gx)*dx+(z-gz)*dz), lat=Math.abs(-(x-gx)*dz+(z-gz)*dx); if(lat<8&&al<1.7) h=lerp(0,h,fxSS((al-1.1)/.6)); }
+  { const d=c7PoolD(x,z); if(d<0) h=Math.min(h,-2.2*fxSS(Math.min(1,-d/1.8))); }
   return h; }
+function c7PoolD(x,z){ const [px,pz]=S7(395,640); const a=Math.hypot(x-(px-1.6),(z-(pz-1))*1.15)-3.2, b=Math.hypot(x-(px+2.2),(z-(pz-.6))*1.1)-2.4; return Math.min(a,b); }
 REGIONS.city=(()=>{ const Z=(id,name,sx,sy,r,h)=>{ const [x,z]=S7(sx,sy); return {id,name,x,z,r,h,floor:'#8a8a8e',alt:'#7a7a80'}; }; const ZONES=[
   Z('fw','The Freeway',400,1070,30,6),Z('home','R’s Hometown',380,760,22,0),Z('river','The LA River',104,710,14,-3),Z('rstreet','R’s Street',280,590,12,0),Z('down','Downtown',530,440,20,0),Z('roofs','The Rooftops',380,230,22,15),Z('tower','The Tallest Tower',720,95,16,30)];
   return {ZONES,PATHS:[],ZB:Object.fromEntries(ZONES.map(z=>[z.id,z])),STREAM:[],name:'The City'}; })();
@@ -4279,7 +4300,19 @@ function buildCity(){ const scene=new THREE.Scene(); const prev=REGID; setRegion
         const cv=document.createElement('canvas'); cv.width=128; cv.height=160; const c2=cv.getContext('2d'); c2.fillStyle='#1a1e3a'; c2.fillRect(0,0,128,160); c2.fillStyle='#f2ecd8'; c2.beginPath(); c2.arc(64,70,38,0,7); c2.fill(); c2.fillStyle='#d8d0b8'; for(const [a,b,r] of [[52,60,6],[76,82,8],[70,52,4]]){ c2.beginPath(); c2.arc(a,b,r,0,7); c2.fill(); } c2.fillStyle='#fff'; c2.font='bold 16px sans-serif'; c2.textAlign='center'; c2.fillText('THE MOON',64,140); const po=new THREE.Mesh(new THREE.PlaneGeometry(1.6,2),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(cv)})); po.position.set(ox+6.83,oy+1.9,oz-3); po.rotation.y=-Math.PI/2; g.add(po);
         mesh(new THREE.BoxGeometry(3,.9,1.2),flat('#d8d0c0'),ox-4,oy+.45,oz+3,g); mesh(new THREE.BoxGeometry(1.2,1.8,.6),flat('#e8e8f0'),ox-6,oy+.9,oz+3.6,g); mesh(new THREE.BoxGeometry(2.4,.8,1.6),flat('#8a5a3a'),ox+3.6,oy+.4,oz+3,g);
         props.posterAt=[ox+6,oz-3,oy]; props.rocketsAt=[ox-3.6,z0+1.6,oy]; props.kitchenAt=[ox-4,oz+4.4,oy]; } }); }
-  { const [x,z]=pk('pool'); const pool=new THREE.Mesh(new THREE.CircleGeometry(3.4,20),flat('#cfe4ea')); pool.rotation.x=-Math.PI/2; pool.position.set(x,.03,z-1); scene.add(pool); for(let i=0;i<10;i++){ const a=i*.63; mesh(new THREE.BoxGeometry(1.4,.25,.4),white,x+Math.cos(a)*3.5,.12,z-1+Math.sin(a)*3.5,scene).rotation.y=-a; } props.curb=[x+2.4,z+1.6]; }
+  { const [x,z]=pk('pool'); const [px,pz]=S7(395,640);
+    // plaster bowl: a grid that follows the dug-out ground, pale blue fading to white at the lip
+    const N=40, S0=8.5, geo=new THREE.PlaneGeometry(S0*2,S0*2,N,N); geo.rotateX(-Math.PI/2); const pa=geo.attributes.position, cols=[]; const keep=[];
+    for(let i=0;i<pa.count;i++){ const vx=px+pa.getX(i), vz=pz+pa.getZ(i), d=c7PoolD(vx,vz); pa.setY(i,CH(vx,vz)+.04); const k=Math.max(0,Math.min(1,-d/1.8)); const c=new THREE.Color('#f4f1ea').lerp(new THREE.Color('#8fc4d8'),k); cols.push(c.r,c.g,c.b); keep.push(d<.35); }
+    geo.setAttribute('color',new THREE.Float32BufferAttribute(cols,3)); const idx=geo.index.array, ni=[]; for(let i=0;i<idx.length;i+=3) if(keep[idx[i]]&&keep[idx[i+1]]&&keep[idx[i+2]]) ni.push(idx[i],idx[i+1],idx[i+2]); geo.setIndex(ni); geo.computeVertexNormals();
+    const bowl=new THREE.Mesh(geo,new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide})); bowl.position.set(px,0,pz); scene.add(bowl);
+    // white tile coping around the lip + a blue tile band, a ladder, a drain, skate marks and dry leaves
+    for(let i=0;i<64;i++){ const a=i/64*6.283; let r=2; for(let k=0;k<40;k++){ if(c7PoolD(px+Math.cos(a)*r,pz+Math.sin(a)*r)>0) break; r+=.15; } const cx=px+Math.cos(a)*r, cz=pz+Math.sin(a)*r; const cp=mesh(new THREE.BoxGeometry(.55,.16,.42),white,cx,.08,cz,scene); cp.rotation.y=-a; const tb=mesh(new THREE.BoxGeometry(.5,.22,.06),flat('#2a6a9a'),px+Math.cos(a)*(r-.12),-.2,pz+Math.sin(a)*(r-.12),scene); tb.rotation.y=-a+Math.PI/2; }
+    { const lx=px-1.6-3.25, lz=pz-1; for(const s of [-.35,.35]){ const r=mesh(new THREE.CylinderGeometry(.04,.04,1.6,6),flat('#c8ccd4'),lx+.15,.3,lz+s,scene); r.rotation.z=-.5; } for(let k=0;k<3;k++) mesh(new THREE.BoxGeometry(.06,.05,.7),flat('#c8ccd4'),lx+.4+k*.22,-.2-k*.4,lz,scene); }
+    mesh(new THREE.CylinderGeometry(.3,.3,.03,12),flat('#5a5e66'),px-1.6,CH(px-1.6,pz-1)+.06,pz-1,scene);
+    for(let i=0;i<14;i++){ const a=rand(0,6.28), r=rand(.5,3.4); const mx=px-1.6+Math.cos(a)*r, mz=pz-1+Math.sin(a)*r*.85; if(c7PoolD(mx,mz)>-.3) continue; const mk=mesh(new THREE.BoxGeometry(rand(.8,1.8),.02,.06),flat('#3a3a40'),mx,CH(mx,mz)+.07,mz,scene); mk.rotation.y=a+1.4; }
+    for(let i=0;i<10;i++){ const mx=px-1.6+rand(-1,1), mz=pz-1+rand(-1,1); mesh(new THREE.BoxGeometry(.2,.02,.14),flat(['#b8862a','#9a6a2a','#c8a040'][i%3]),mx,CH(mx,mz)+.08,mz,scene).rotation.y=rand(0,6); }
+    props.curb=[x+2.4,z+1.6]; }
   { const [x,z]=pk('library'); mesh(new THREE.CylinderGeometry(.08,.08,1.1,5),wood,x,.55,z,scene); mesh(new THREE.BoxGeometry(.9,.7,.6),flat('#3a6a9a'),x,1.4,z,scene); mesh(new THREE.ConeGeometry(.7,.4,4),flat('#c9304e'),x,1.95,z,scene).rotation.y=Math.PI/4; }
   // ---------- GATE 2: the subway station; inside: platform, the car, the far platform, the vault, the stairs up ----------
   { const [sx,sz]=C7ROOM.sub; fxShell(scene,walls,fade,sx,sz,12,8,4.5,'#d8d0c0',0); mesh(new THREE.BoxGeometry(12.6,.5,8.6),flat('#2f7a4a'),sx,4.7,sz,scene); const cv=document.createElement('canvas'); cv.width=256; cv.height=64; const c=cv.getContext('2d'); c.fillStyle='#2f7a4a'; c.fillRect(0,0,256,64); c.fillStyle='#fff'; c.font='bold 30px sans-serif'; c.textAlign='center'; c.fillText('METRO · DOWNTOWN',128,44); const sg=new THREE.Mesh(new THREE.PlaneGeometry(6,1.5),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(cv)})); sg.position.set(sx,3.6,sz+4.06); scene.add(sg);
