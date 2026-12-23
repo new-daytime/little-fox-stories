@@ -3459,6 +3459,9 @@ function d4Start(addI){ brute.root.visible=false; B.x=900; B.z=900; B.state='roa
   add({kind:'m-d4rescue',id:'kit',x:47.5,z:-136.2,r:2.2,act:'Lift the fallen sign',build:()=>new THREE.Group()});
   for(const [x,z] of [[-4,-30],[5,-18],[42,-128],[30,-140],[34,-131]]){ const m=addMob('scorp',x,z); m.s1=1; }
   for(const [x,z] of [[39.5,-78],[36,-96],[37,-108]]){ const m=addMob('scorp',x,z); m.s1=1; m.o.g.scale.multiplyScalar(.7); }
+  for(const [x,z] of [[34,-42],[44,-50],[40,-38],[46,-44]]){ const m=addMob('hopper',x,z); m.s1=1; }   // Sand Hoppers bounce around Red Mesa
+  for(const [x,z] of [[30,-130],[46,-138],[38,-142],[20,-160],[26,-166]]){ const m=addMob('ccrab',x,z); m.s1=1; }   // Cactus Crabs in the junkyard and out on the sand flats
+  for(const [x,z] of [[-2,-200],[8,-212]]){ const m=addMob('scorp',x,z); m.s1=1; m.fy=22; }   // a couple guarding the observatory
   setTimeout(()=>d4Arrive('town','Chapter 1 · The Ghost Town',d4Cam(9,2,9,0,-22,5),[0,-24,4],[[null,'A whole town at the edge of the desert. Every window is dark.'],['You','Like somebody switched it off one night… and never came back to switch it on.']],()=>{ SND.setMood('explore'); callout('Someone’s still in the {p:gift shop}. Then climb the {p:water tower}.',5); }),900); }
 function d4Interact(it){ const p=world.props, ds=D4ST(); if(it.kind==='m-d4peek'){ const b=D4TOWN[+it.id.slice(4)]; SND.pop&&SND.pop(); if(b.fx) b.fx(); s1Say(b.say,3.4); return; } if(it.kind==='m-d4dig'){ d4Dig(it); return; } if(it.kind==='m-d4cap'){ d4CapOpen(); return; }
   if(D4&&D4.boss&&it.kind==='m-d4npc') return;
