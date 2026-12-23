@@ -2135,7 +2135,7 @@ function s1Quiet(){ try{ calloutQ.length=0; calloutT=0; $('callout').classList.r
 function s1Step(s,text){ s1Quiet(); setMStep(s); M.cue=1.2; SND.chime(); if(dfly&&dfly.g) for(let i=0;i<8;i++) puff(dfly.g.position.x,dfly.g.position.y,dfly.g.position.z,TEX.teal,.35,rand(-2,2),rand(-1,2),rand(-2,2),.7,0); if(text) setTimeout(()=>callout(text,4.5),400); }
 function s1Vine(a,b){ return (world.vines||[]).find(v=>v.p&&((v.p.a===a&&v.p.b===b)||(v.p.a===b&&v.p.b===a))); }
 function s1NestVine(){ return s1Vine('creek','nest'); }
-function s1Start(addI){ const st=SST(); const ch=Math.min(3,st.ch||1); if(!st.tut&&ch===1) setTimeout(()=>{ if(mode==='hunt'&&!SST().tut) fxTutorial(); },2600);
+function s1Start(addI){ const st=SST(); if(st.trainNow) return s1TrainStart(addI); const ch=Math.min(3,st.ch||1); 
   M={story:1,ch,step:'',t0:hunt.t,stepT:0,addI,objs:[],flies:[],lights:[],rocks:[],blocks:[],stones:ch>=3?2:0,light:0,cp:[0,8],got:{},cue:0,quip:{}};
   brute.root.visible=false; B.x=900; B.z=900; B.state='roam';
   hunt.rain=false; hunt.twist=null; hunt.night=false; setSky(false,true); SND.setMood('explore');
@@ -2233,7 +2233,7 @@ function s1GateDone(){ const g=M.gate.m; M.gateOpen=null; s1Unblock(M.gateBlocks
   mobs.forEach(m=>{ if(m.s1){ m.state='gone'; m.o.g.visible=false; m.tg.visible=false; } });
   s1Seq([['juniper','Old Juniper','On the radio','…little one? The whole canyon just lit up. How did you know to do that?'],['fox','You','Little Fox','R told me.'],['juniper','Old Juniper','On the radio','…'],['juniper','Old Juniper','On the radio','Be careful up there. And don’t stop. The fog’s right behind you.']],
     [{t:'Into the nest',cls:'gold',fn:()=>{ closeSheet(); const st=SST(); st.ch=4; save(); s1Case('Juniper went quiet when I said R’s name.','juniper'); hunt.done=true; startHunt('s1nest'); }}]); }
-function s1Target(){ const s=M.step, wob={x:P.x+Math.sin(T0)*3,z:P.z-3};
+function s1Target(){ if(M&&M.train) return M.ttar||{x:P.x,z:P.z-3}; const s=M.step, wob={x:P.x+Math.sin(T0)*3,z:P.z-3};
   { const near={kitty:S1.kitty,kittyFree:S1.kitty,flies:S1.flies,cave:S1.cave,shack:S1.shack}[s]; if(near&&Math.hypot(P.x-near[0],P.z-near[1])<16) return wob; } // close enough: she finds it herself
   if(s==='note') return guideTo(...S1.note); if(s==='kitty'||s==='kittyFree') return guideTo(...S1.kitty); if(s==='gloves') return guideTo(...S1.gloves); if(s==='winch'&&M.winchI) return guideTo(M.winchI.x,M.winchI.z);
   if(s==='climb'){ const v=s1Vine('arches','creek'); return v?guideTo(v.x,v.z):guideTo(ZB.creek.x,ZB.creek.z); }
@@ -2243,20 +2243,20 @@ function s1Target(){ const s=M.step, wob={x:P.x+Math.sin(T0)*3,z:P.z-3};
   if(s==='grotto'||s==='grotto2') return guideTo(ZB.grotto.x,ZB.grotto.z);
   if(s==='climbL') return guideTo(ZB.ledge.x,ZB.ledge.z); if(s==='shack') return guideTo(S1.shack[0]+2,S1.shack[1]+1.5); if(s==='cave') return guideTo(...S1.cave);
   if(s==='gate'||s==='hold') return guideTo(...M.gateP); return wob; }
-function s1Objective(){ const s=M.step;
+function s1Objective(){ if(M&&M.train) return M.tobj||''; const s=M.step;
   return {note:'Read the note on the {p:trail sign}',kitty:'Something is crying in the brambles. {s:Smash them}',kittyFree:'Pick up the kitty',gloves:'Go to the {p:Sandstone Arches}',winch:M.crank?'Hold still and crank. Fight when they come':'Crank the {i:winch} by the cliff',climb:'Climb the rope up to {p:Kitty Creek}',
     pond:'Hop the stones to the island. They {s:sink}, so keep moving',back:'Hop back to shore',flies:'Catch {s:fireflies} by the falls ('+M.flies.filter(f=>f.caught).length+'/5)',grotto:M.light>0?'Climb into the grotto {p:Behind the Falls}':'Too dark. Catch more {s:fireflies}',grotto2:'Find the other glow in the dark',
     climbL:'Climb to {p:Moonview Ledge}',shack:'Look inside the {p:shack}',cave:'Find the glint in the {p:Hidden Hollow}',gate:'Set the stones in the {p:carved sun}',hold:'Hold the ledge until the gate opens'}[s]||''; }
-function s1Meta(){ let m='<span class="chip" style="background:#5b52a8">Story 1 · Ch. '+M.ch+'</span><span class="chip">Sun stones '+M.stones+'/3</span>';
+function s1Meta(){ if(M&&M.train) return '<span class="chip" style="background:#4f8a40">The Backyard · Training</span>'; let m='<span class="chip" style="background:#5b52a8">Story 1 · Ch. '+M.ch+'</span><span class="chip">Sun stones '+M.stones+'/3</span>';
   if(M.winch&&M.winch.started&&!M.winch.done) m+='<span class="chip" style="background:#c9604d">Winch '+Math.round(M.winch.t/14*100)+'%</span>';
   if(M.gateOpen) m+='<span class="chip" style="background:#c9604d">Gate '+Math.round(M.gateOpen.t/M.gateOpen.need*100)+'%</span>';
   if(M.ch===2&&['grotto','flies','grotto2'].includes(M.step)&&M.light>0){ const c=Math.ceil(M.light); m+='<span class="chip" style="background:'+(c<15?'#c9304e':'#2b2752')+'">Light '+c+'s</span>'; }
   m+='<span class="chip opt">Tries '+(3-P.faints)+'/3</span>'; return m; }
-function s1Respawn(){ const h=S1HINT[M.step]; if(h) setTimeout(()=>s1Ping(...h),1400); return M.cp||[0,8]; }
+function s1Respawn(){ if(M&&M.train) return [0,8]; const h=S1HINT[M.step]; if(h) setTimeout(()=>s1Ping(...h),1400); return M.cp||[0,8]; }
 function s1Fail(){ const lost=hunt.gained.splice(0,Math.ceil(hunt.gained.length/2)); SND.sad&&SND.sad(); hunt.done=true; s1Dark(0);
   sheet('fox','Three faints','Chapter '+M.ch+' · '+S1N[M.ch],'<p class="line">'+fmt('The kitties dragged you back to the start of the chapter.'+(lost.length?' You dropped {s:'+lost.length+'} thing'+(lost.length>1?'s':'')+' you gathered on the way.':''))+'</p>',[{t:'Back to camp',cls:'alt',fn:()=>{ closeSheet(); goCamp(); }},{t:'Try again',cls:'gold',fn:()=>{ closeSheet(); startHunt('story1'); }}]); }
 function s1Wave(n,near){ for(let i=0;i<n;i++){ const a=rand(0,6.28), x=near[0]+Math.cos(a)*rand(9,12), z=near[1]+Math.sin(a)*rand(9,12); const m=addMob(REGID==='swamp'?(Math.random()<.7?'frog':'mud'):(Math.random()<.3?'crab':'pricklet'),x,z); m.T=Object.assign({},m.T,{spd:m.T.spd*.72,dmg:Math.round(m.T.dmg*.8)}); m.s1=1; m.state='chase'; m.hx=near[0]; m.hz=near[1]; for(let k=0;k<4;k++) puff(x,groundH(x,z)+1,z,TEX.white,1.2,rand(-1,1),rand(0,1),rand(-1,1),.8,0); } }
-function s1Tick(dt,T){ if(!M||hunt.done) return; M.stepT+=dt; const s=M.step;
+function s1Tick(dt,T){ if(!M||hunt.done) return; if(M.train){ s1TrainTick(dt,T); return; } M.stepT+=dt; const s=M.step;
   // the fox talks to herself when she reaches a new place
   { const z=zoneAt(P.x,P.z); if(z&&!M.quip[z.id]&&Math.hypot(P.x-z.x,P.z-z.z)<z.r&&S1QUIP[z.id]&&M.stepT>2){ M.quip[z.id]=1; s1Say(S1QUIP[z.id],2.6); if(S1PINGS[z.id]&&!(M.pinged||(M.pinged={}))[z.id]){ M.pinged[z.id]=1; setTimeout(()=>s1Ping(...S1PINGS[z.id]),3500); } } }
   // items glint and chime when she gets close (so she spots them herself)
@@ -2358,7 +2358,7 @@ function S1_OPEN(){ let st={};
     const n=new THREE.Mesh(new THREE.PlaneGeometry(.5,.38),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),side:THREE.DoubleSide})); n.rotation.x=-Math.PI/2; n.position.set(FOXN[0]+.6,groundH(...FOXN)+.03,FOXN[1]+.5); n.visible=false; world.scene.add(n); st.note=n;
     const lan=glowSprite(TEX.warm,1.2,.9); world.scene.add(lan); lan.visible=false; st.lan=lan; },
   cleanup(){ setSky(false); [st.star,st.note,st.lan].forEach(o=>o&&world.scene.remove(o)); S.flags.opening=1; const ns=SST().notes; const t0='“Go to the arches before the light runs out. —R”'; if(!ns.includes(t0)) ns.unshift(t0); save(); SND.setMood('camp');
-    setTimeout(()=>callout('Talk to {n:Old Juniper} to begin {s:Chapter 1 · The Trail}.',6),700); },
+    setTimeout(()=>{ if(!SST().tut) s1CampWhy(); else callout('Talk to {n:Old Juniper} to begin {s:Chapter 1 · The Trail}.',6); },900); },
   shots:[
     {cut:1,cam:{at:()=>[6,14,groundH(6,14)+9]},look:{at:()=>[0,-30,22]},drift:[0,1,-2],move:0,hold:4.2,text:'The nights have been getting longer.',textAt:.8},
     {cut:1,low:1,cam:{at:()=>[1,4,groundH(1,4)+1.4]},look:{at:()=>[-10,-60,26]},move:0,hold:4.6,text:'And one night, something fell out of the sky.',textAt:.5,
@@ -2437,6 +2437,61 @@ setInterval(()=>{ try{ const busy=!!scene||!$('sheet').hidden||!!cine; const el=
 const _s1co=callout; callout=function(t,d){ if(mode==='hunt'&&hunt&&(hunt.mission==='story1'||hunt.mission==='story2'||hunt.story4||hunt.story2)){ if(hunt.story2) t=String(t).replace(/Tumblebrute/g,'Bogmaw').replace(/Bramble Spin/g,'Mud Spin').replace(/horns/g,'fins'); s1Hint(t,d); return; } return _s1co(t,d); };
 // the fox's speech bubble waits while a card is up
 setInterval(()=>{ try{ if(S1L.cardBusy>0&&s1SayT<.6) s1SayT=.6; }catch(e){} },100);
+
+/* ===== The opening, after the moon cutscene: everyone at camp tells you what's wrong, then Juniper takes you out back to train. ===== */
+function s1CampWhy(){ s1Seq([
+  ['juniper','Old Juniper','Camp ranger','Little one. Come here. Something’s wrong out there.'],
+  ['juniper','Old Juniper','Camp ranger','The nights keep getting longer. The moon’s been acting strange. And the critters out there are all riled up. Something is out there making a mess of everything.'],
+  ['pip','Pip','Map maker','I-I’m not going out there. Nope. Not me. I heard something scratching at the map tent last night.'],
+  ['mocha','Mocha','Café','I usually get all my beans and berries out in the wilds. But lately? Too dangerous. I can barely keep the café open.'],
+  ['juniper','Old Juniper','Camp ranger','We need someone to go out there and find out what’s happening. Someone brave. …Will you help us?'],
+  ['fox','You','Little Fox','…Yeah. I’ll help.'],
+  ['juniper','Old Juniper','Camp ranger','Good. But before you go anywhere, we’ve got to get you ready. Come on. Out to the backyard.']
+ ],[{t:'Let’s go',cls:'gold',fn:()=>{ closeSheet(); fade(()=>{ const st=SST(); st.trainNow=1; save(); startHunt('story1'); }); }}]); }
+
+function s1Coach(sel,who,txt){ let c=document.getElementById('s1coach'); if(!c){ c=document.createElement('div'); c.id='s1coach'; c.style.cssText='position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top,0px) + 108px);max-width:460px;margin:0 auto;z-index:60;background:#fff6e9;color:#2b2752;border-radius:16px;padding:10px 14px;font:600 15px/1.35 Nunito,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.35);pointer-events:none;transition:opacity .3s'; document.body.appendChild(c);
+    const r=document.createElement('div'); r.id='s1ring'; r.style.cssText='position:fixed;z-index:59;border:4px solid #f2c14e;border-radius:18px;pointer-events:none;box-shadow:0 0 0 4px rgba(242,193,78,.35);animation:s1ringP 1s ease-in-out infinite'; document.body.appendChild(r); const st=document.createElement('style'); st.textContent='@keyframes s1ringP{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}'; document.head.appendChild(st); }
+  const r=document.getElementById('s1ring'); c.style.opacity=txt?1:0; if(txt) c.innerHTML='<div style="font:900 11px Nunito;letter-spacing:.1em;color:#c9604d">'+who.toUpperCase()+'</div>'+fmt(txt);
+  const el=sel&&document.querySelector(sel); const b=el&&el.offsetParent!==null?el.getBoundingClientRect():null; if(b&&b.width){ r.style.display='block'; r.style.left=(b.left-7)+'px'; r.style.top=(b.top-7)+'px'; r.style.width=(b.width+14)+'px'; r.style.height=(b.height+14)+'px'; } else r.style.display='none'; }
+function s1CoachOff(){ ['s1coach','s1ring'].forEach(id=>{ const e=document.getElementById(id); if(e) e.remove(); }); }
+
+function s1TrainStart(addI){ M={story:1,ch:1,train:1,step:'look',t0:hunt.t,stepT:0,addI,objs:[],flies:[],lights:[],rocks:[],blocks:[],stones:0,light:0,cp:[0,8],got:{},cue:0,quip:{},tn:{jumps:0,rolls:0,air:false,yaw0:null}};
+  brute.root.visible=false; B.x=900; B.z=900; B.state='roam'; hunt.rain=false; hunt.twist=null; hunt.night=false; setSky(false,true); SND.setMood('camp'); s1Kitties(1);
+  P.x=0; P.z=8; P.y=null; P.ang=Math.PI; window.lowCam=window.lowCam||{yaw:P.ang+Math.PI};
+  zoneToast&&0; setTimeout(()=>{ callout('{p:The Backyard}. The wilds start right past camp. Let’s practice.',4); s1TrainStep('look'); },900); }
+function s1TrainMark(x,z){ if(M.mark){ world.scene.remove(M.mark); } const g=new THREE.Group(); const ring=new THREE.Mesh(new THREE.RingGeometry(1.1,1.5,32),new THREE.MeshBasicMaterial({color:col('#f2c14e'),transparent:true,opacity:.85,side:THREE.DoubleSide})); ring.rotation.x=-Math.PI/2; ring.position.y=.08; g.add(ring); const gl=glowSprite(TEX.warm,2.4,.7); gl.position.y=1; g.add(gl); g.position.set(x,groundH(x,z),z); world.scene.add(g); M.objs.push(g); M.mark=g; M.markAt=[x,z]; }
+function s1TrainStep(st){ M.step=st; M.stepT=0;
+  const T={look:['#hint','Juniper','First: {s:swipe the right side} of the screen to look all the way around. Try it now.'],
+    walk:['#joy','Juniper','Use the {s:joystick} on the left to walk. Go stand on the {p:glowing ring}.'],
+    jump:['#jumpBtn','Pip','That’s the {s:Jump} button. Hop twice! (Pip yells from the fence, way back at camp.)'],
+    roll:['#rollBtn','Juniper','{s:Roll} gets you out of trouble fast. Roll twice. It uses stamina, see that yellow bar up top?'],
+    fight:['#actBtn','Juniper','Pinecone critters! Tap {s:Attack} to bonk them. Attack does a lot of things: hit, talk, pick up, open.'],
+    coffee:['#coffeeBtn','Mocha','You took a few bumps. Drink a {s:coffee}. My treat. It brings your health back.'],
+    map:['#mini','Pip','The map’s in the corner, and the note up top always tells you what to do next. Tap the note to read it again.'],
+    follow:[null,'Juniper','Last thing. When you don’t know where to go, {s:follow your dragonfly}. She’ll take you back to camp. Go on.']}[st];
+  if(T) s1Coach(T[0],T[1],T[2]);
+  M.tobj={look:'Swipe the right side to look around',walk:'Walk to the {p:glowing ring}',jump:'Jump twice ('+M.tn.jumps+'/2)',roll:'Roll twice ('+M.tn.rolls+'/2)',fight:'Bonk the {m:pinecone critters}',coffee:'Drink a {s:coffee}',map:'Check your map and the goal note',follow:'Follow your {s:dragonfly} back to camp'}[st]||'';
+  if(st==='walk'){ const a=P.ang; let x=P.x+Math.sin(a)*7, z=P.z+Math.cos(a)*7; if(!s1Walkable||s1Walkable(x,z)===false){ x=S1.note[0]; z=S1.note[1]+3; } s1TrainMark(x,z); M.ttar={x,z}; }
+  if(st==='fight'){ M.tm=[]; for(let i=0;i<2;i++){ const m=addMob('crab',P.x+Math.sin(P.ang+(i?.6:-.6))*5,P.z+Math.cos(P.ang+(i?.6:-.6))*5); m.s1=1; m.hp=m.maxhp=Math.min(m.hp,22); m.T=Object.assign({},m.T,{name:'Pinecone',dmg:6}); M.tm.push(m); } }
+  if(st==='coffee'){ P.hp=Math.min(P.hp,Math.round(P.maxhp*.55)); M.inv0=P.inv; if(!(P.inv>0)) P.inv=1; M.inv0=P.inv; }
+  if(st==='follow'){ M.ttar={x:0,z:14}; s1TrainMark(0,14); }
+  try{ SND.pop(); }catch(e){} }
+function s1TrainTick(dt,T){ const t=M.tn; M.stepT+=dt;
+  if(M.mark) M.mark.children[0].material.opacity=.55+.3*Math.sin(T*5);
+  if(M.step==='look'){ const y=(window.lowCam&&window.lowCam.yaw!=null)?window.lowCam.yaw:camYawS; if(t.yaw0==null) t.yaw0=y; if(Math.abs(y-t.yaw0)>1.2||M.stepT>14){ s1Say('Whoa, I can see everything back here.',1.8); s1TrainStep('walk'); } }
+  else if(M.step==='walk'){ if(Math.hypot(P.x-M.markAt[0],P.z-M.markAt[1])<1.6){ SND.collect&&SND.collect(); s1TrainStep('jump'); } }
+  else if(M.step==='jump'){ if(P.air&&!t.air&&P.vy>2){ t.jumps++; M.tobj='Jump twice ('+t.jumps+'/2)'; } t.air=!!P.air; if(t.jumps>=2){ s1Say('Boing. Boing!',1.2); setTimeout(()=>{ if(M&&M.train&&M.step==='jumpd') s1TrainStep('roll'); },700); M.step='jumpd'; } }
+  else if(M.step==='roll'){ const r=P.state==='roll'; if(r&&!t.rl){ t.rolls++; M.tobj='Roll twice ('+t.rolls+'/2)'; } t.rl=r; if(t.rolls>=2){ M.step='rolld'; setTimeout(()=>{ if(M&&M.train) s1TrainStep('fight'); },900); } }
+  else if(M.step==='fight'){ if(M.tm.every(m=>m.state==='dead'||m.state==='gone'||m.hp<=0)){ M.step='fightd'; s1Say('Ha! Bonked.',1.4); setTimeout(()=>{ if(M&&M.train) s1TrainStep('coffee'); },1200); } }
+  else if(M.step==='coffee'){ if(P.inv<M.inv0||P.hp>=P.maxhp*.95){ M.step='coffeed'; s1Say('Mmm. Mocha makes the best coffee.',1.8); setTimeout(()=>{ if(M&&M.train) s1TrainStep('map'); },1400); } }
+  else if(M.step==='map'){ if(M.stepT>6.5) s1TrainStep('follow'); }
+  else if(M.step==='follow'){ if(Math.hypot(P.x-0,P.z-14)<2.2){ M.step='done'; s1CoachOff(); const st=SST(); st.trainNow=0; st.tut=1; save(); hunt.done=true; fade(()=>{ goCamp(); setTimeout(s1CampReady,900); }); } } }
+function s1CampReady(){ s1Seq([
+  ['juniper','Old Juniper','Camp ranger','Look at you. Ready.'],
+  ['juniper','Old Juniper','Camp ranger','We don’t hunt anything out there, little one. We help. Every creature you find is scared, not mean. Calm them down, and the wilds get a little quieter.'],
+  ['juniper','Old Juniper','Camp ranger','Start with the canyon trail. The kitties heard crying down by the arches last night. When you’re ready, come talk to me.']
+ ],[{t:'Okay',cls:'gold',fn:()=>{ closeSheet(); callout('Talk to {n:Old Juniper} to begin {s:Chapter 1 · The Trail}.',6); }}]); }
+window.__s1t=()=>({s1CampWhy,s1TrainStep,M});
 
 /* =============== STORY 2: THE DROWNED LIGHT (the swamp) =============== */
 // A climb with detours. Low and foggy at the dock, up through the drowned village and the stilt walk,
@@ -6363,7 +6418,7 @@ function updateHUD(){
   let meta=''; if(mode==='hunt'&&hunt&&hunt.variant==='wilds'){ const n=wildsN(); meta+='<span class="chip">Wonders '+n.wonders+'/'+WONDERS.length+'</span><span class="chip">Stories '+n.stones+'/'+STONES.length+'</span><span class="chip">Wisps '+n.wisps+'/'+WISPS.length+'</span><span class="chip" style="background:#5b52a8">'+dailyWonder().name+'</span>'; } else if(mode==='hunt'&&hunt&&hunt.mission&&M){ meta+=missionMeta(); } else if(mode==='hunt'){ meta+='<span class="chip opt">Coffee ×'+P.coffee+'</span><span class="chip">Tries '+(3-P.faints)+'/3</span>'+(hunt&&(hunt.story2||hunt.story4)?'<span class="chip" style="background:#3a7a6a">'+(hunt.story2?'Story 2 · Ch. 4':'Story 1 · Ch. 4')+'</span>':'<span class="chip opt">Bounties '+bountiesDone()+'/3</span>')+(hunt&&hunt.twist?'<span class="chip">'+hunt.twist.name+'</span>':'')+(hunt&&!hunt.done&&S.pip.st==='active'&&pipErrand()&&pipErrand().reg===REGID?'<span class="chip" style="background:#5b52a8">Pip: '+pipErrand().short+'</span>':''); if(!(hunt&&(hunt.story2||hunt.story4))) meta+='<span class="chip opt">Secrets '+(REGID==='mojave'?(MSECRETS.length-mSecretsLeft())+'/'+MSECRETS.length:(secretsTotal-secretsLeft())+'/'+secretsTotal)+'</span>'; if(hunt&&hunt.buff) meta+='<span class="chip">'+{latte:'Latte +HP',matcha:'Matcha +ST',thai:'Thai tea +ATK',mint:'Mint cooler +SWIM'}[hunt.buff]+'</span>'; }
   else { meta+='<span class="chip" style="background:#5b52a8">★ '+hunterRank().name+'</span><span class="chip opt">'+WEAPONS[S.weapon].name+'</span>'; if(S.buff) meta+='<span class="chip">'+{latte:'Latte ready',matcha:'Matcha ready',thai:'Thai tea ready',special:'Special ready'}[S.buff]+'</span>'; }
   $('meta').innerHTML=meta; $('coffeeN').textContent=P.coffee;
-  let o=''; if(mode==='camp'){ const nx=NOTES.find(n=>!n.done()&&!['hunt','capture','shell','horns','tracks'].includes(n.id)&&(n.id!=='cafe'||!S.buff)); o=decoMode?'Decorating your camp':((SST().ch||1)<5?'Story 1 · Chapter '+(SST().ch||1)+': talk to {n:Old Juniper}':!S.met.juniper?'Talk to Old Juniper at the quest board':!S.hunts.brute?'Talk to Juniper to start the hunt':bountiesDone()<3?'Today’s bounties '+bountiesDone()+'/3 · see {n:Old Juniper}':nx?'Next: '+(nx.secret?nx.hint:nx.t):'Talk to Juniper to hunt again'); }
+  let o=''; if(mode==='camp'){ const nx=NOTES.find(n=>!n.done()&&!['hunt','capture','shell','horns','tracks'].includes(n.id)&&(n.id!=='cafe'||!S.buff)); o=decoMode?'Decorating your camp':((SST().ch||1)<5?'Story 1 · Chapter '+(SST().ch||1)+': talk to {n:Old Juniper}':!S.met.juniper?'Talk to Old Juniper at the quest board':!S.hunts.brute?'Talk to Juniper to start the story':bountiesDone()<3?'Today’s bounties '+bountiesDone()+'/3 · see {n:Old Juniper}':nx?'Next: '+(nx.secret?nx.hint:nx.t):'Talk to Juniper to hunt again'); }
   else if(hunt&&hunt.variant==='wilds'){ o='Explore the Wilds · tap '+(wildsN().stones<STONES.length?'glowing {i:story stones}':'the {i:Far Gate}')+' and catch {i:wisps}'; }
   else if(hunt&&hunt.mission&&M){ o=missionObjective(); }
   else if(hunt&&hunt.story2&&S5&&S5.storm){ o='Run to {p:R’s Houseboat} before the storm hits ('+Math.max(0,Math.ceil(S5.storm.t))+'s)'; }
