@@ -3310,7 +3310,7 @@ function d4Kit(){ const g=new THREE.Group(), c=toon('#f0cf98'); mesh(new THREE.S
   // goat path: rock steps spiraling up a rock column to the telescope ledge (top top)
   { const cx=-6, cz=-203, r0=2.5, top=30.6; mesh(new THREE.CylinderGeometry(r0*.9,r0*1.15,top-21,9),flat('#a0522f'),cx,(top+21)/2-.2,cz,sc); rk.push({x:cx,z:cz,r:r0,top:top,tree:1});
     const steps=[]; for(let i=0;i<18;i++){ const a=1.2+i*.42, y=22.45+i*.47; const x=cx+Math.sin(a)*(r0+.75), z=cz+Math.cos(a)*(r0+.75); const st=mesh(new THREE.BoxGeometry(1.5,.4,1.2),flat(i%2?'#c27048':'#b0603c'),x,y-.2,z,sc); st.rotation.y=a; pl.push({x,z,r:.85,top:y}); steps.push([x,z,y]); }
-    mesh(new THREE.CylinderGeometry(r0*.95,r0*.95,.3,10),flat('#c27048'),cx,top-.12,cz,sc); P2.goat=steps; P2.ledge=[cx,cz,top];
+    mesh(new THREE.CylinderGeometry(r0*.95,r0*.95,.3,10),flat('#c27048'),cx,top-.12,cz,sc); pl.push({x:cx,z:cz,r:r0*.95,top}); P2.goat=steps; P2.ledge=[cx,cz,top];
     const tg=new THREE.Group(); const tb=mesh(new THREE.CylinderGeometry(.22,.34,2.4,10),flat('#c9a56f'),0,1.6,0,tg); tb.rotation.x=-1; mesh(new THREE.CylinderGeometry(.08,.12,1.2,6),flat('#5a4232'),0,.6,0,tg); put(tg,cx+.6,cz-.6,Math.PI*.15,top); P2.scope=tg;
     // a tiny zipline from the ledge down to the dish field
     const a=[cx-.5,top+1,cz+1], b=[-19,23.6,-199]; const L=Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2]); const c=new THREE.Mesh(new THREE.CylinderGeometry(.04,.04,L,5),flat('#2b2230')); c.position.set((a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2); c.lookAt(b[0],b[1],b[2]); c.rotateX(Math.PI/2); sc.add(c); P2.zip2={a,b}; }
@@ -3445,6 +3445,7 @@ function d4Start(addI){ brute.root.visible=false; B.x=900; B.z=900; B.state='roa
   D4TOWN.forEach((b,i)=>{ const dx=b.x<0?4.3:-4.3; add({kind:'m-d4peek',id:'peek'+i,x:b.x+dx,z:b.z,r:2,act:b.act,build:()=>new THREE.Group()}); });
   add({kind:'m-d4npc',id:'gus',x:40.6,z:-46.8,yy:13,r:2.4,act:'Talk to the prospector',build:()=>new THREE.Group()});
   D4.stellaI=add({kind:'m-d4npc',id:'stella',x:9,z:-200.4,yy:22,r:2.4,act:'Talk to the stargazer',build:()=>new THREE.Group()});
+  add({kind:'m-d4scope',id:'scope',x:p.ledge[0]+.6,z:p.ledge[1]-.6,yy:p.ledge[2],r:2.2,act:'Look through the telescope',build:()=>new THREE.Group()});
   add({kind:'m-d4zip',id:'zip0',x:p.zip0.a[0],z:p.zip0.a[2]+.4,yy:7.9,r:1.5,act:'Ride the zipline into the sand flats',build:glow(TEX.teal,1.2)});
   add({kind:'m-d4zip',id:'zip',x:p.signTop[0],z:p.signTop[1]-.8,yy:25.4,r:1.8,act:'Ride the zipline',build:glow(TEX.teal)});
   add({kind:'m-d4zip',id:'zip2',x:p.ledge[0]-.4,z:p.ledge[1]+.9,yy:p.ledge[2],r:1.4,act:'Ride the tiny zipline',build:glow(TEX.teal,1)});
@@ -3463,7 +3464,7 @@ function d4Start(addI){ brute.root.visible=false; B.x=900; B.z=900; B.state='roa
   for(const [x,z] of [[30,-130],[46,-138],[38,-142],[44,-124],[28,-122]]){ const m=addMob('ccrab',x,z); m.s1=1; }   // Cactus Crabs in the junkyard and out on the sand flats
   for(const [x,z] of [[-2,-200],[8,-212]]){ const m=addMob('scorp',x,z); m.s1=1; m.fy=22; }   // a couple guarding the observatory
   setTimeout(()=>d4Arrive('town','Chapter 1 · The Ghost Town',d4Cam(9,2,9,0,-22,5),[0,-24,4],[[null,'A whole town at the edge of the desert. Every window is dark.'],['You','Like somebody switched it off one night… and never came back to switch it on.']],()=>{ SND.setMood('explore'); callout('Someone’s still in the {p:gift shop}. Then climb the {p:water tower}.',5); }),900); }
-function d4Interact(it){ const p=world.props, ds=D4ST(); if(it.kind==='m-d4peek'){ const b=D4TOWN[+it.id.slice(4)]; SND.pop&&SND.pop(); if(b.fx) b.fx(); s1Say(b.say,3.4); return; } if(it.kind==='m-d4dig'){ d4Dig(it); return; } if(it.kind==='m-d4cap'){ d4CapOpen(); return; }
+function d4Interact(it){ const p=world.props, ds=D4ST(); if(it.kind==='m-d4note'&&it.id==='meteor'&&!['boss','capsule','dig','open','core','chase','done','end'].includes(D4.step)&&!D4.bossDone){ s1Say(D4.moon?'It’s humming… something’s coming. Stay sharp.':'It’s humming… I should talk to the stargazer up at the observatory first.',2.8); return; } if(it.kind==='m-d4scope'){ if(D4.step==='scope'&&!D4.moon){ D4.moon=1; it.done=true; d4Moon(); } else if(!D4.moon) s1Say('A telescope! Maybe the stargazer downstairs knows what to look for.',2.6); return; } if(it.kind==='m-d4peek'){ const b=D4TOWN[+it.id.slice(4)]; SND.pop&&SND.pop(); if(b.fx) b.fx(); s1Say(b.say,3.4); return; } if(it.kind==='m-d4dig'){ d4Dig(it); return; } if(it.kind==='m-d4cap'){ d4CapOpen(); return; }
   if(D4&&D4.boss&&it.kind==='m-d4npc') return;
   if(it.kind==='m-d4npc'&&it.id==='dusty'){ const n=p.dusty.position; d4Talk([n.x,n.z,n.y],[['Dusty','Well, I’ll be. A customer! Thirty years I’ve run this shop, and you’re the first one in… oh, a good long while.'],['Dusty','The lights? Went out all at once. Same night a fella came through in a shiny silver suit. Asked about the stars, then walked up toward the mesa.'],['You','A silver suit…?'],['Dusty','He left a canteen on my counter. Said a little fox might come by and need it. And here: a desert rose. For luck.']],()=>{ if(!ds.reads.rose){ ds.reads.rose=1; SST().bag.push('Desert rose charm'); save(); SND.collect(); s1Card('jar','From Dusty’s gift shop','Desert rose charm',()=>{}); } }); return; }
   if(it.kind==='m-d4npc'&&it.id==='gus'){ const n=p.gus.position; d4Talk([n.x,n.z,n.y],[['Gus','Whoa there, little one. This here’s Biscuit. Don’t mind her, she bites hats.'],['Gus','You headed down the slot canyon? Go quick. And don’t look up at the rim.'],['You','Why not?'],['Gus','Eyes. Up top. Been watching folks since the lights went out. Biscuit won’t go near it.']],()=>{ ds.reads.gus=1; save(); }); return; }
@@ -3656,6 +3657,14 @@ function d4RockRain(dt,T){ if(D4.step==='slot'&&!D4.flood&&world.props.flood&&P.
     else if(!r.hit){ r.hit=1; r.rock.position.y=r.gy+.6; try{ SND.crash(); }catch(e){} shake=Math.max(shake,.2); const py=(P.y!=null?P.y:CH(P.x,P.z)); if(Math.hypot(P.x-r.x,P.z-r.z)<1.5&&py<r.gy+1.5&&P.state!=='roll'){ try{ hurtP(12,r.x,r.z); }catch(e){ P.hp=Math.max(1,P.hp-12); } } r.sh.visible=false; }
     else { if(Math.hypot(P.x-r.x,P.z-r.z)<1.1&&(P.y==null||P.y<r.gy+1.2)){ const dx=P.x-r.x, dz=P.z-r.z, d=Math.hypot(dx,dz)||1; P.x=r.x+dx/d*1.1; P.z=r.z+dz/d*1.1; } if(r.t>5){ r.gone=1; sc.remove(r.rock); sc.remove(r.sh); } } }
   R.rocks=R.rocks.filter(r=>!r.gone); if(!F&&R.rocks.length){ R.rocks.forEach(r=>{ sc.remove(r.rock); sc.remove(r.sh); }); R.rocks=[]; } }
+
+/* The view off the observatory cliffs: a long valley of mountains fading into the night, instead of empty sky. */
+{ const _bd=buildDesert; buildDesert=function(){ const W=_bd(); const sc=W.scene; const rn=seeded(777); const cols=['#8a4a3a','#7a3f34','#9a5a42','#6a3a3a','#5a3448'];
+  const floor=new THREE.Mesh(new THREE.CircleGeometry(260,40),new THREE.MeshToonMaterial({color:col('#5a3a3a')})); floor.rotation.x=-Math.PI/2; floor.position.set(10,-28,-200); sc.add(floor);
+  for(let i=0;i<70;i++){ const a=-1.9+rn()*3.8, r=70+rn()*110, x=2+Math.sin(a+Math.PI)*r, z=-206+Math.cos(a+Math.PI)*r; if(Math.hypot(x-20,z+100)<120&&z>-230) continue; const h=25+rn()*55, w=12+rn()*22;
+    const m=new THREE.Mesh(new THREE.ConeGeometry(w,h,5+Math.floor(rn()*3)),new THREE.MeshToonMaterial({color:col(cols[i%5])})); m.position.set(x,-28+h/2,z); m.rotation.y=rn()*6; sc.add(m);
+    if(rn()<.35){ const t=new THREE.Mesh(new THREE.BoxGeometry(w*.9,h*.25,w*.9),m.material); t.position.set(x+rn()*8,-28+h*.12,z+rn()*8); sc.add(t); } }
+  return W; }; }
 
 /* =============== STORY 3: THE FOREST (v2, Dec 15) — redwood scale, much wider, low banks, see-through trunks =============== */
 // South to north (about 520 long, 230 wide):
