@@ -3535,7 +3535,7 @@ setInterval(()=>{ try{ const g=world&&world.props&&world.props.moonG; if(g&&g.vi
 function d4Moon(){ const p=world.props, [cx,cz,top]=p.ledge; d4MoonG(true); const mp=p.moonG.position; P.state='idle';
   playScene(null,()=>{ d4BossStart(); },{title:'',shots:[
     {cut:1,cam:{at:()=>[cx+1.8,cz+2.2,top+2]},look:{at:()=>[cx,cz,top+1.4]},move:0,hold:3,who:'You',text:'Okay, telescope. Show me the moon.',start(){ P.x=cx+.2; P.z=cz+.4; P.ang=Math.PI*1.1; }},
-    {cut:1,cam:{at:()=>[cx,cz,top+2.2]},look:{at:()=>[mp.x,mp.y,mp.z].length&&[mp.x,mp.z,mp.y]},move:0,hold:4.4,text:'The moon, huge and silver. And there, on the dark edge… one tiny light. Blinking. Blink. Blink-blink.',start(){ camera.fov=12; camera.updateProjectionMatrix(); }},
+    {cut:1,cam:{at:()=>[cx,cz,top+2.2]},look:{at:()=>[mp.x,mp.y,mp.z].length&&[mp.x,mp.z,mp.y]},move:0,hold:4.4,text:'The moon, huge and silver. And there, on the dark edge… one tiny light. Blinking. Blink. Blink-blink.',start(){ camera.fov=24; camera.updateProjectionMatrix(); }},
     {cut:1,cam:{at:()=>[cx+1.8,cz+2.2,top+2]},look:{at:()=>[cx,cz,top+1.4]},move:0,hold:3.4,who:'You',text:'That’s… a light. Up there. Like somebody left a light on.',start(){ camera.fov=50; camera.updateProjectionMatrix(); }},
     {cut:1,cam:{at:()=>d4Cam(cx+8,cz-4,top+3,23,-223,16)},look:{at:()=>[23,-223,16]},move:0,hold:3.6,text:'Down in the crater, the glowing rock cracks open. Something huge climbs out, with a long curled tail that glows like a lantern.',start(){ SND.rumble(); shake=.6; }}]}); }
 // Stingshade: a real scorpion, three phases on the open mesa around the observatory
