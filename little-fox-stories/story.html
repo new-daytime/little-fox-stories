@@ -3552,18 +3552,19 @@ function d4BossTick(dt,T){ const b=D4.boss, m=b.m; if(!m||b.done) return; const 
   if(b.ph===1&&f<.66){ b.ph=2; shake=.4; SND.roar(); setSky(true,true); world.scene.fog.far=90; callout('Stingshade burrows! Watch for the {m:red ring} under you, it’s coming up from below!',4.5); s1Say('Where’d it go?! The stars are going dark…',2.6); }
   if(b.ph===2&&f<.33){ b.ph=3; shake=.4; SND.warn(); world.scene.fog.far=140; callout('Its glow is flickering. It’s scared, not mad. Dodge the {m:tail sweep} (red stripe) and calm it!',5); s1Say('It’s scared. Like the little ones. Hang on, big guy!',2.6); }
   if(f<.06||m.state==='dead'){ b.done=1; b.rm.visible=false; b.sm.visible=false; m.state='gone'; m.o.g.visible=true; d4Calm(m); return; }
+  d4StingExtra(dt,T,b,m,gy);
   // ring slam (all phases; faster later). In phase 2 it burrows and comes up under you.
   b.t-=dt; if(!b.ring&&!b.sweep&&b.t<=0&&Math.hypot(P.x-m.x,P.z-m.z)<16){ if(b.ph===3&&Math.random()<.5){ b.sweep={t:0,ang:Math.atan2(P.x-m.x,P.z-m.z),bx:m.x,bz:m.z,hit:0}; SND.warn(); } else { b.ring={x:P.x,z:P.z,t:0,big:b.ph>=2}; SND.warn(); if(b.ph===2){ m.o.g.visible=false; m.state='idle'; } } }
   if(b.ring){ if(!b.sting){ const g=new THREE.Group(); const c=new THREE.Mesh(new THREE.ConeGeometry(.45,1.8,8),new THREE.MeshStandardMaterial({color:col('#3a2a4a'),emissive:col('#ff7a5a'),emissiveIntensity:1.2})); c.rotation.x=Math.PI; g.add(c); const gl=glowSprite(TEX.warm,2.6,.8); g.add(gl); for(let k=1;k<5;k++){ const seg=new THREE.Mesh(new THREE.SphereGeometry(.42-k*.04,8,6),new THREE.MeshToonMaterial({color:col('#4a3a5a')})); seg.position.y=k*.75; g.add(seg); } world.scene.add(g); b.sting=g; }
     { const R0=b.ring, gy0=CH(R0.x,R0.z), k=Math.max(0,Math.min(1,(R0.t-.75)/.4)); b.sting.visible=R0.t>.55; b.sting.position.set(R0.x,gy0+1+(1-k*k)*9,R0.z); if(R0.t>.55&&!R0.cue){ R0.cue=1; try{ fxVoice('hiss'); }catch(e){} } }
     const R=b.ring; R.t+=dt; const rr=R.big?1.35:1; b.rm.visible=true; b.rm.position.set(R.x,CH(R.x,R.z)+.06,R.z); b.rm.material.opacity=.35+.35*Math.sin(R.t*18); b.rm.scale.setScalar(rr*(1+R.t*.25));
-    if(R.t>=1.15){ shake=.35; SND.crash(); for(let i=0;i<10;i++) puff(R.x,CH(R.x,R.z)+.4,R.z,TEX.teal,.6,rand(-3,3),rand(2,5),rand(-3,3),.6,-6); if(Math.hypot(P.x-R.x,P.z-R.z)<2.4*rr&&!(P.y!=null&&P.y>gy+1.2)) hurtP(b.ph===1?12:15,R.x,R.z); if(b.ph===2){ m.x=R.x+1.5; m.z=R.z+1.5; m.o.g.visible=true; m.state='chase'; } b.ring=null; b.rm.material.opacity=0; b.t=b.ph===1?rand(3.4,4.6):rand(2.4,3.4); setTimeout(()=>{ if(b.sting&&!b.ring) b.sting.visible=false; },350); } }
+    if(R.t>=1.15){ shake=.35; SND.crash(); for(let i=0;i<10;i++) puff(R.x,CH(R.x,R.z)+.4,R.z,TEX.teal,.6,rand(-3,3),rand(2,5),rand(-3,3),.6,-6); if(Math.hypot(P.x-R.x,P.z-R.z)<2.4*rr&&!(P.y!=null&&P.y>gy+1.2)){ hurtP(b.ph===1?12:15,R.x,R.z); d4Poison(4); } if(b.ph===2){ m.x=R.x+1.5; m.z=R.z+1.5; m.o.g.visible=true; m.state='chase'; } b.ring=null; b.rm.material.opacity=0; b.t=b.ph===1?rand(3.4,4.6):rand(2.4,3.4); setTimeout(()=>{ if(b.sting&&!b.ring) b.sting.visible=false; },350); } }
   if(b.sweep){ const S=b.sweep; S.t+=dt; const L=13, mx=S.bx+Math.sin(S.ang)*L/2, mz=S.bz+Math.cos(S.ang)*L/2; b.sm.visible=true; b.sm.position.set(mx,CH(mx,mz)+.08,mz); b.sm.scale.set(1.4,L,1); b.sm.rotation.z=-S.ang+Math.PI; b.sm.material.opacity=S.t<1?.25+.25*Math.sin(S.t*20):.6;
-    if(S.t>=1&&!S.hit){ S.hit=1; shake=.35; SND.crash(); const px=P.x-S.bx, pz=P.z-S.bz, along=px*Math.sin(S.ang)+pz*Math.cos(S.ang), side=Math.abs(px*Math.cos(S.ang)-pz*Math.sin(S.ang)); if(along>0&&along<L&&side<1.3) hurtP(16,S.bx,S.bz); }
+    if(S.t>=1&&!S.hit){ S.hit=1; shake=.35; SND.crash(); const px=P.x-S.bx, pz=P.z-S.bz, along=px*Math.sin(S.ang)+pz*Math.cos(S.ang), side=Math.abs(px*Math.cos(S.ang)-pz*Math.sin(S.ang)); if(along>0&&along<L&&side<1.3){ hurtP(16,S.bx,S.bz); d4Poison(3); } }
     if(S.t>=1.3){ b.sweep=null; b.sm.material.opacity=0; b.sm.visible=false; b.t=rand(2.2,3.2); } } }
 function d4Calm(m){ const p=world.props, [mx,mz]=[m.x,m.z], y=CH(mx,mz); SND.setMood('camp'); const c=d4Cam(mx+5,mz+6,y+3.2,mx,mz,y+1);
   playScene(null,()=>{ for(const k of mobs){ if(k!==m){ k.state='gone'; k.o.g.visible=false; k.tg.visible=false; } } d4CapsuleStart(); },{title:'',shots:[
-    {cut:1,cam:{at:()=>c},look:{at:()=>[mx,mz,y+1]},move:0,hold:3.6,text:'Stingshade stops. Its tail droops. The glow inside it flickers like a scared little lantern.'},
+    {cut:1,cam:{at:()=>c},look:{at:()=>[mx,mz,y+1]},move:0,hold:3.6,start(){ const g=m.o.g; g.position.y=y-.35; g.scale.y*=.72; g.rotation.z=.12; if(m.tail) m.tail.rotation.x=.9; try{ fxCalmFx(mx,y+3,mz,6); }catch(e){} D4.poison=0; },text:'Stingshade stops. Its tail droops. The glow inside it flickers like a scared little lantern.'},
     {cut:1,cam:{at:()=>c},look:{at:()=>[mx,mz,y+1]},move:0,hold:3.6,who:'You',text:'Hey. Shh. It’s okay. I’m not gonna hurt you. I got you now.',start(){ P.x=mx+1.6; P.z=mz+1.8; P.y=null; P.ang=Math.atan2(mx-P.x,mz-P.z); P.state='idle'; }},
     {cut:1,cam:{at:()=>c},look:{at:()=>[mx,mz,y+6]},drift:[0,.6,0],move:0,hold:4.6,text:'Out of its shell drifts a cloud of light: all the starlight it swallowed when the Hushed chased it out of the crater. The light floats up… and one by one, the stars come back.',start(){ SND.view(); for(let i=0;i<40;i++) puff(mx+rand(-1,1),y+1.5,mz+rand(-1,1),TEX.warm,.5,rand(-1,1),rand(3,7),rand(-1,1),2.4,-.4); setSky(true,true); world.scene.fog.far=200; p.nightBloom.forEach(f=>f.scale.setScalar(1.2)); }},
     {cut:1,cam:{at:()=>c},look:{at:()=>[mx,mz,y+1]},move:0,hold:3,text:'Stingshade curls up, small and calm, and crawls back into its crater to sleep.',start(){ const g=m.o.g; let k=0; const f=()=>{ k+=.02; g.position.y-=.02; g.scale.multiplyScalar(.995); if(k<1) requestAnimationFrame(f); else g.visible=false; }; f(); }}]}); }
@@ -3667,6 +3668,22 @@ function d4RockRain(dt,T){ if(D4.step==='slot'&&!D4.flood&&world.props.flood&&P.
     const m=new THREE.Mesh(new THREE.ConeGeometry(w,h,5+Math.floor(rn()*3)),new THREE.MeshToonMaterial({color:col(cols[i%5])})); m.position.set(x,-28+h/2,z); m.rotation.y=rn()*6; sc.add(m);
     if(rn()<.35){ const t=new THREE.Mesh(new THREE.BoxGeometry(w*.9,h*.25,w*.9),m.material); t.position.set(x+rn()*8,-28+h*.12,z+rn()*8); sc.add(t); } }
   return W; }; }
+
+/* Stingshade's own moves: a claw lunge up close, and in its last phase it spits glowing venom. Stings and venom poison you for a few seconds. */
+function d4Poison(secs){ D4.poison=Math.max(D4.poison||0,secs); if(!D4.saidPoison){ D4.saidPoison=1; s1Say('Ugh, poison! Drink a coffee if it gets bad.',2.2); } }
+function d4StingExtra(dt,T,b,m,gy){ const sc=world.scene;
+  // poison: slow damage + a green tint
+  let v=document.getElementById('d4pois'); if(!v){ v=document.createElement('div'); v.id='d4pois'; v.style.cssText='position:fixed;inset:0;pointer-events:none;z-index:29;opacity:0;transition:opacity .3s;background:radial-gradient(ellipse at center,rgba(0,0,0,0) 50%,rgba(60,200,90,.45) 100%)'; document.body.appendChild(v); }
+  if(D4.poison>0){ D4.poison-=dt; D4.pt=(D4.pt||0)+dt; if(D4.pt>=1){ D4.pt=0; P.hp=Math.max(1,P.hp-2); } v.style.opacity=.9; } else v.style.opacity=0;
+  if(!m.o.g.visible||m.state==='idle') return; const dx=P.x-m.x, dz=P.z-m.z, d=Math.hypot(dx,dz);
+  // claw lunge
+  b.lc=(b.lc??2.5)-dt; if(!b.lunge&&b.lc<=0&&d<6.5&&!b.ring&&!b.sweep){ b.lunge={t:0,ux:dx/(d||1),uz:dz/(d||1)}; try{ fxVoice('crab'); SND.warn(); }catch(e){} if(!D4.saidClaw){ D4.saidClaw=1; s1Say('Claws! Roll!',1.2); } }
+  if(b.lunge){ const L=b.lunge; L.t+=dt; if(L.t<.55){ m.o.g.position.y=CH(m.x,m.z)+Math.sin(L.t*40)*.05; } else if(L.t<.85){ m.x+=L.ux*dt*22; m.z+=L.uz*dt*22; if(!L.hit&&Math.hypot(P.x-m.x,P.z-m.z)<2.6&&P.state!=='roll'){ L.hit=1; hurtP(13,m.x,m.z); } } else { b.lunge=null; b.lc=2.6+Math.random()*1.6; } }
+  // venom spit (phase 3)
+  b.vc=(b.vc??3)-dt; b.venom=b.venom||[];
+  if(b.ph===3&&b.vc<=0&&d<20){ b.vc=1.6+Math.random(); const g=glowSprite(TEX.teal,1.2,.95); g.material.color=col('#7cff6a'); g.position.set(m.x,CH(m.x,m.z)+3.2,m.z); sc.add(g); b.venom.push({g,vx:dx/(d||1)*11,vz:dz/(d||1)*11,t:0}); try{ fxVoice('hiss'); }catch(e){} }
+  for(const q of b.venom){ q.t+=dt; q.g.position.x+=q.vx*dt; q.g.position.z+=q.vz*dt; q.g.position.y=Math.max(CH(q.g.position.x,q.g.position.z)+.6,q.g.position.y-dt*2.2); if(!q.hit&&Math.hypot(P.x-q.g.position.x,P.z-q.g.position.z)<1&&P.state!=='roll'){ q.hit=1; q.t=9; hurtP(7,q.g.position.x,q.g.position.z); d4Poison(4); } if(q.t>2.2){ q.gone=1; sc.remove(q.g); } }
+  b.venom=b.venom.filter(q=>!q.gone); }
 
 /* =============== STORY 3: THE FOREST (v2, Dec 15) — redwood scale, much wider, low banks, see-through trunks =============== */
 // South to north (about 520 long, 230 wide):
