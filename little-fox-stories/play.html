@@ -2024,6 +2024,31 @@ function fxDusk(k){ try{ const E=world.env, D=E.P, U=E.sky.material.uniforms; co
   U.top.value=C('top',1); U.mid.value=C('mid',1); U.bottom.value=C('bottom',1); world.scene.fog.color.copy(C('fog')); world.scene.fog.near=(a.fogN||50)+((b.fogN||50)-(a.fogN||50))*t; world.scene.fog.far=(a.fogF||170)+((b.fogF||170)-(a.fogF||170))*t;
   E.sun.color.copy(C('sun')); E.sun.intensity=N('sunI'); E.hemi.color.copy(C('hemiSky')); E.hemi.groundColor.copy(C('hemiGround')); E.hemi.intensity=N('hemiI'); }catch(e){} }
 
+/* ===== Every creature has its own voice (like a battle cry). It plays whenever it winds up an attack, so you hear it coming. ===== */
+function fxVoice(k){ try{ const s=SND; if(!s.ok()) return; const t=s.now(), d=s.sfx, T=(f,at,du,ty,v,a,r)=>s.tone(f,t+at,du,ty,v,a||.02,r||du,d);
+  if(k==='bogmaw'){ for(let i=0;i<3;i++){ const o=T(95-i*8,i*.16,.14,'square',.06,.01,.12); o.frequency.exponentialRampToValueAtTime(60,t+i*.16+.14); } s.noiseHit(t,.4,300,'lowpass',.35,d); }
+  else if(k==='hoot'){ const a=T(430,0,.28,'sine',.08,.04,.25); a.frequency.exponentialRampToValueAtTime(380,t+.28); const b=T(400,.36,.5,'sine',.08,.04,.45); b.frequency.exponentialRampToValueAtTime(330,t+.86); s.noiseHit(t+.3,.25,250,'lowpass',.3,d); }
+  else if(k==='moth'){ for(let i=0;i<7;i++) s.noiseHit(t+i*.05,.04,2200,'bandpass',.12,d); const c=T(1500,.1,.35,'triangle',.05,.01,.3); c.frequency.exponentialRampToValueAtTime(800,t+.45); }
+  else if(k==='hiss'){ s.noiseHit(t,.6,4200,'highpass',.3,d); for(let i=0;i<4;i++) T(1800,.6+i*.05,.03,'square',.03,.002,.03); }
+  else if(k==='gulp'){ const o=T(140,0,.5,'sine',.1,.02,.45); o.frequency.exponentialRampToValueAtTime(55,t+.5); s.noiseHit(t+.05,.3,500,'lowpass',.3,d); }
+  else if(k==='whale'){ const o=T(230,0,1.3,'sine',.08,.2,1); o.frequency.linearRampToValueAtTime(320,t+.5); o.frequency.linearRampToValueAtTime(150,t+1.3); }
+  else if(k==='crab'){ for(let i=0;i<5;i++){ T(900,i*.07,.03,'square',.04,.002,.03); } }
+  else { s.roar(); } }catch(e){} }
+function fxBossVoice(){ try{ const m=hunt&&hunt.mission||'';
+  if(/s2falls/.test(m)&&typeof S5!=='undefined'&&S5&&S5.awake) return 'bogmaw';
+  if(/sketch3/.test(m)&&typeof F3!=='undefined'&&F3){ if(F3.moth&&F3.moth.st!=='calm') return 'moth'; if(F3.hoot&&F3.hoot.st&&F3.hoot.st!=='calm'&&F3.hoot.st!=='wait') return 'hoot'; }
+  if(/sketch4/.test(m)) return 'hiss'; if(/sketch5/.test(m)) return (typeof O5!=='undefined'&&O5&&O5.wm)?'whale':'gulp';
+  return 'roar'; }catch(e){ return 'roar'; } }
+setTimeout(()=>{ const w=SND.warn.bind(SND); SND.warn=function(){ w(); if(mode==='hunt'){ const v=fxBossVoice(); if(v!=='roar') fxVoice(v); } }; },0);
+// the big brute-style bosses: their cry when they wind up a charge
+setInterval(()=>{ try{ if(mode!=='hunt'||!B) return; if(B.state==='windup'&&FXV.last!=='windup'){ const v=fxBossVoice(); fxVoice(v==='roar'?'roar':v); } FXV.last=B.state; }catch(e){} },120);
+const FXV={last:''};
+
+/* ===== Calmed: hearts and sleepy Zs float up, so it's clear you won and it's okay now. ===== */
+function fxEmojiSprite(ch,size){ const c=document.createElement('canvas'); c.width=c.height=64; const x=c.getContext('2d'); x.font='48px serif'; x.textAlign='center'; x.textBaseline='middle'; x.fillText(ch,32,36); const m=new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false}); const s=new THREE.Sprite(m); s.scale.set(size,size,1); return s; }
+function fxCalmFx(x,y,z,secs){ const sc=world.scene, parts=[]; let t=0; const iv=setInterval(()=>{ t+=.1; if(t<(secs||5)&&Math.random()<.6){ const s=fxEmojiSprite(Math.random()<.5?'💗':'💤',1.2); s.position.set(x+(Math.random()-.5)*2,y,z+(Math.random()-.5)*2); sc.add(s); parts.push({s,t:0}); }
+  for(const p of parts){ p.t+=.1; p.s.position.y+=.12; p.s.material.opacity=Math.max(0,1-p.t/2.4); if(p.t>2.4&&p.s.parent) sc.remove(p.s); } if(t>(secs||5)+2.6){ clearInterval(iv); parts.forEach(p=>p.s.parent&&sc.remove(p.s)); } },100); }
+
 /* =============== CAMPAIGN 1.0 · STORY 1: THE LONG NIGHT (v2: one-way route) =============== */
 // Hidden test build (story.html). Her live game (canyon.html) never loads this.
 // Route: trail -> arches (winch) -> creek -> pond -> grotto -> ledge -> carved-sun gate -> nest. Things close behind her.
@@ -2949,7 +2974,7 @@ function s2BogmawIntro(){ const [px,pz]=L2(-4,-226); const bog=brute.root; const
     {cut:1,cam:{at:()=>c1},look:{at:()=>[P.x,P.z,CH(P.x,P.z)+1]},move:0,hold:2.6,who:'You',text:'Hey. Hey, big guy. I’m not here to hurt you.'}]}); }
 function s2FallsTick(dt,T){ if(!S5||hunt.done) return; s2Common(dt,T); if(S5.awake===true&&B.state==='stun'&&!B._bogStun){ B._bogStun=1; B.stunLen=(B.stunLen||1.2)*2.2; s1Say(pick(['It’s dizzy! Go go go!','Ha! Seeing stars, big guy?','Now! While it’s wobbly!']),1.4); } if(B.state!=='stun') B._bogStun=0;
   if(S5.awake===true){ B.enraged=Math.min(B.enraged||0,6); const extra=mobs.filter(m=>!m.s1&&m.state!=='dead'&&m.state!=='gone'); if(extra.length>2) extra.slice(2).forEach(m=>{ m.state='gone'; m.o.g.visible=false; m.tg&&(m.tg.visible=false); }); }
-  const ug=brute.root.userData.bog, u=ug&&ug.userData; if(ug&&ug.visible){ for(let i=0;i<4;i++) u.legs[i].rotation.x=Math.sin(T*8+i*1.6)*(B.state==='roam'?.1:.45); u.glowM.emissiveIntensity=.7+Math.sin(T*3)*.3+(B.flash>0?1.5:0); if(!S5.awake) brute.root.position.y=5+Math.sin(T)*.15; }
+  const ug=brute.root.userData.bog, u=ug&&ug.userData; if(ug&&ug.visible){ const calmB=['dead','captured'].includes(B.state)||B.hp<=0||(S5&&S5.storm); for(let i=0;i<4;i++) u.legs[i].rotation.x=calmB?0:Math.sin(T*8+i*1.6)*(B.state==='roam'?.1:.45); if(calmB&&!S5.calmFx){ S5.calmFx=1; fxCalmFx(brute.root.position.x,brute.root.position.y+4,brute.root.position.z,5); } u.glowM.emissiveIntensity=.7+Math.sin(T*3)*.3+(B.flash>0?1.5:0); if(!S5.awake) brute.root.position.y=5+Math.sin(T)*.15; }
   const [px,pz]=L2(-4,-226); const d=Math.hypot(P.x-px,P.z-pz);
   if(!S5.awake&&d<12&&P.y!=null&&P.y<13.2){ s2BogmawIntro(); }
   if(S5.awake===true&&!S5.storm&&B.state!=='dead'&&B.state!=='captured'&&B.hp>0) s2BogMoves(dt,T,d);
@@ -2964,7 +2989,7 @@ function s2BogMoves(dt,T,d){ const S=S5; if(!S.mv){ S.mv={t:5,cur:null}; const t
     S.tongue=new THREE.Mesh(new THREE.CylinderGeometry(.22,.3,1,8),toon('#e07a9a')); world.scene.add(S.tongue); S.objs.push(S.tongue); S.tongue.visible=false;
     S.ring=new THREE.Mesh(new THREE.RingGeometry(.86,1,48),new THREE.MeshBasicMaterial({color:col('#d8eef0'),transparent:true,opacity:0,depthWrite:false,side:THREE.DoubleSide})); S.ring.rotation.x=-Math.PI/2; world.scene.add(S.ring); S.objs.push(S.ring); }
   const mv=S.mv, gy=groundH(B.x,B.z);
-  if(!mv.cur){ mv.t-=dt; if(mv.t<=0&&d<15&&!['windup','act','stun','dead'].includes(B.state)){ mv.cur={k:Math.random()<.5?'tongue':'wave',t:0,bx:B.x,bz:B.z,ang:Math.atan2(P.x-B.x,P.z-B.z),hit:false}; SND.warn(); try{ SND.roar(); if(mv.cur.k==='wave'){ SND.rumble(); setTimeout(()=>SND.whoosh(),500); shake=Math.max(shake,.25); } else setTimeout(()=>SND.whoosh(),700); }catch(e){} if(!S.saidMv){ S.saidMv=1; callout('Watch the Bogmaw! A {m:red stripe} means its tongue is coming: {s:roll sideways}. A {s:white ring} of water: {s:jump} over it.',5); } } return; }
+  if(!mv.cur){ mv.t-=dt; if(mv.t<=0&&d<15&&!['windup','act','stun','dead'].includes(B.state)){ mv.cur={k:Math.random()<.5?'tongue':'wave',t:0,bx:B.x,bz:B.z,ang:Math.atan2(P.x-B.x,P.z-B.z),hit:false}; SND.warn(); try{ if(mv.cur.k==='wave'){ SND.rumble(); setTimeout(()=>SND.whoosh(),500); shake=Math.max(shake,.25); } else setTimeout(()=>SND.whoosh(),700); }catch(e){} if(!S.saidMv){ S.saidMv=1; callout('Watch the Bogmaw! A {m:red stripe} means its tongue is coming: {s:roll sideways}. A {s:white ring} of water: {s:jump} over it.',5); } } return; }
   const c=mv.cur; c.t+=dt; B.x=c.bx; B.z=c.bz;
   if(c.k==='tongue'){ const L=13, mx=c.bx+Math.sin(c.ang)*L/2, mz=c.bz+Math.cos(c.ang)*L/2; S.strip.position.set(mx,Math.max(gy,8.75)+.08,mz); S.strip.scale.set(1,L,1); S.strip.rotation.z=-c.ang+Math.PI; S.strip.material.opacity=c.t<.9?.25+.25*Math.sin(c.t*20):0;
     if(c.t>=.9&&c.t<1.35){ const k=Math.sin(Math.min(1,(c.t-.9)/.45)*Math.PI), len=L*k; S.tongue.visible=true; S.tongue.scale.set(1,len,1); S.tongue.position.set(c.bx+Math.sin(c.ang)*len/2,gy+1.8,c.bz+Math.cos(c.ang)*len/2); S.tongue.rotation.set(Math.PI/2,0,0); S.tongue.rotation.order='YXZ'; S.tongue.rotation.y=c.ang;
@@ -3077,8 +3102,8 @@ function s2DiffBtn(){ const order=['easy','normal','hard'], cur=S.diff||'normal'
 // ---------- swamp rescue: a baby turtle stranded when the reservoir drained ----------
 function s2TurtleBuild(){ const g=new THREE.Group(); const sh=mesh(new THREE.SphereGeometry(.3,10,6),toon('#5f7a3e'),0,.22,0,g); sh.scale.set(1,.55,1.2); mesh(new THREE.SphereGeometry(.11,8,6),toon('#8ab06a'),0,.2,.38,g); for(const [x,z] of [[-.22,.2],[.22,.2],[-.22,-.2],[.22,-.2]]) mesh(new THREE.SphereGeometry(.07,6,4),toon('#8ab06a'),x,.1,z,g); g.rotation.z=Math.PI; g.position.y=.3; const s=glowSprite(TEX.warm,1.6,.6); s.position.y=-.6; g.add(s); g.userData.glow=s; return g; }
 // ---------- the Hushed chase you through the storm ----------
-function s2ChaseTick(dt,T){ const st=S5&&S5.storm; if(!st||st.el<12) return; if(!S5.hush){ s2Creep(true); S5.hush=[]; for(let i=0;i<2;i++){ const h=makeHushed(); hushedFade(h,0); world.scene.add(h); S5.objs.push(h); S5.hush.push({h,x:P.x+(i?6:-6),z:P.z-12-i*4,a:0,cd:0}); } }
-  for(const o of S5.hush){ o.a=Math.min(1,o.a+dt*.5); hushedFade(o.h,o.a*.9); const dx=P.x-o.x, dz=P.z-o.z, d=Math.hypot(dx,dz); const sp=d>18?7.5:4.6; if(d>1.6){ o.x+=dx/d*sp*dt; o.z+=dz/d*sp*dt; } o.fy=lerp(o.fy??groundH(o.x,o.z),Math.max(groundH(o.x,o.z),(P.y!=null?P.y:groundH(P.x,P.z))-.2),Math.min(1,dt*3)); o.h.position.set(o.x,o.fy+Math.sin(T*2+o.x)*.1,o.z); o.h.rotation.y=Math.atan2(dx,dz); o.cd-=dt;
+function s2ChaseTick(dt,T){ const st=S5&&S5.storm; if(!st||st.el<5) return; if(!S5.hush){ s2Creep(true); S5.hush=[]; for(let i=0;i<2;i++){ const h=makeHushed(); hushedFade(h,0); world.scene.add(h); S5.objs.push(h); S5.hush.push({h,x:P.x+(i?6:-6),z:P.z-12-i*4,a:0,cd:0}); } }
+  for(const o of S5.hush){ o.a=Math.min(1,o.a+dt*.5); hushedFade(o.h,o.a*.9); const dx=P.x-o.x, dz=P.z-o.z, d=Math.hypot(dx,dz); const sp=d>16?9:5.9; if(d>1.6){ o.x+=dx/d*sp*dt; o.z+=dz/d*sp*dt; } o.fy=lerp(o.fy??groundH(o.x,o.z),Math.max(groundH(o.x,o.z),(P.y!=null?P.y:groundH(P.x,P.z))-.2),Math.min(1,dt*3)); o.h.position.set(o.x,o.fy+Math.sin(T*2+o.x)*.1,o.z); o.h.rotation.y=Math.atan2(dx,dz); o.cd-=dt;
     if(d<2.4&&o.cd<=0){ o.cd=2.5; if(hurtP(8,P.x,P.z)){ const f=document.getElementById('s2flash'); if(f){ f.style.background='#9fb6d8'; f.style.transition='none'; f.style.opacity=.6; requestAnimationFrame(()=>{ f.style.transition='opacity .9s'; f.style.opacity=0; setTimeout(()=>f.style.background='#eef4ff',900); }); } say(pick(['So cold…','Get AWAY from me!','Run run run!']),1.4); } }
     if(d<9&&!S5.hushSaid){ S5.hushSaid=1; callout('The {m:gray ones} are following you through the storm. Don’t let them catch you!',4); } } }
 // in the swamp the boss is the Bogmaw: fix any leftover canyon names on cards and callouts
@@ -3833,7 +3858,7 @@ function f3HootStart(){ const p=world.props, H=F3.hoot, [cx,cz,cy]=p.plat; H.st=
     {cut:1,cam:{at:()=>c},look:{at:()=>[cx,cz-4,cy+1]},move:0,hold:3.2,text:'The planks shake. Something huge climbs up out of the nest under the platform.',start(){ SND.rumble&&SND.rumble(); shake=.4; m.fy=cy-4; },act(t){ m.fy=cy-4+Math.min(1,t/2.2)*4; }},
     {cut:1,cam:{at:()=>c},look:{at:()=>[cx,cz-4,cy+2.6]},move:0,hold:3,text:'Big round eyes. Feathers. Bear claws. It puffs up and lets out a giant HOOOOT.',start(){ m.fy=cy; SND.pop&&SND.pop(); }},
     {cut:1,cam:{at:()=>c},look:{at:()=>[P.x,P.z,cy+1]},move:0,hold:3.2,who:'You',text:'Whoa, whoa… an owl-bear?! Hey big guy. The Hushed woke you up, didn’t they? Easy…'}]}); }
-function f3HootCalm(){ const p=world.props, H=F3.hoot, m=H.m; if(H.st==='calm') return; H.st='calm'; S.flags.hootCalm=1; save(); m.state='gone'; m.T=Object.assign({},m.T,{dmg:0}); SND.setMood('explore'); SND.view&&SND.view(); H.rings.forEach(q=>world.scene.remove(q.rg)); H.rings=[];
+function f3HootCalm(){ const p=world.props, H=F3.hoot, m=H.m; if(H.st==='calm') return; try{ fxCalmFx(m.x,(world.props.plat[2]||0)+3,m.z,5); }catch(e){} H.st='calm'; S.flags.hootCalm=1; save(); m.state='gone'; m.T=Object.assign({},m.T,{dmg:0}); SND.setMood('explore'); SND.view&&SND.view(); H.rings.forEach(q=>world.scene.remove(q.rg)); H.rings=[];
   const [cx,cz,cy]=p.plat; let k=0; const f=()=>{ k+=.012; m.fy=cy-k*5; m.x=lerp(m.x,cx,.03); m.z=lerp(m.z,cz,.03); m.o.g.position.set(m.x,m.fy,m.z); if(k<1) requestAnimationFrame(f); else m.o.g.visible=false; }; f();
   s1Say('Shhh… there you go. Back to your nest. Nobody’s gonna bother you now.',3.2);
   setTimeout(()=>{ callout('Old Hoot calmed down and curled up in its nest. Field note: real owls can turn their heads almost all the way around.',5); try{ const fe=mesh(new THREE.BoxGeometry(.12,.02,.7),toon('#8a6a48'),cx+1.5,cy+.05,cz+1,world.scene); M.objs.push(fe); }catch(e){} },3400); }
@@ -3885,7 +3910,7 @@ function f3TopTick(dt,T){ const p=world.props; if(!p.moth) return; const E=F3ELD
     if(k>=1){ mo.ring.material.opacity=0; const d=Math.hypot(P.x-H.tx,P.z-H.tz); if(d<2.6&&P.state!=='roll'&&!FXH.caught){ P.hp=Math.max(1,P.hp-14); P.vy=6; P.air=true; const ux=(P.x-H.tx)/(d||1), uz=(P.z-H.tz)/(d||1); P.x+=ux*2.5; P.z+=uz*2.5; SND.hit&&SND.hit(); FXH.work=null; s1Say('Oof!',.8); } else if(d<5) s1Say(['Missed me!','Too slow!','Nope!'][Math.floor(Math.random()*3)],.8);
       H.st='rise'; H.t=0; } }
   else if(H.st==='rise'){ g.position.y+=dt*6; if(H.t>1.2){ H.st='circle'; H.cd=3.2+H.lit*1.4+Math.random(); } } }
-function f3MothCalm(){ const H=F3.moth, p=world.props, E=F3ELDER; H.st='calm'; S.flags.mothCalm=1; save(); p.moth.ring.material.opacity=0; SND.setMood('explore'); SND.fanfare&&SND.fanfare();
+function f3MothCalm(){ const H=F3.moth, p=world.props, E=F3ELDER; fxCalmFx(E.x+5,E.top+9,E.z+1,6); H.st='calm'; S.flags.mothCalm=1; save(); p.moth.ring.material.opacity=0; SND.setMood('explore'); SND.fanfare&&SND.fanfare();
   const g=p.moth.g; const to=new THREE.Vector3(E.x+5,E.top+7.4,E.z+1); let k=0; const iv=setInterval(()=>{ k+=.03; g.position.lerp(to,.08); g.rotation.y=lerp(g.rotation.y,-1.2,.08); if(k>=1) clearInterval(iv); },30);
   setTimeout(()=>s1Seq([
     ['fox','You','Little Fox','She landed on the big lantern… she’s just sitting there now. Glowing.'],
