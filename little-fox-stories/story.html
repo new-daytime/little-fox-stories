@@ -1947,6 +1947,35 @@ function fxGiftIntro(done){ if(document.getElementById('giftI')) return; const o
   o.addEventListener('pointerdown',e=>{ e.stopPropagation(); e.preventDefault(); next(); });
   setTimeout(next,900); }
 
+/* ===== The campaign: after Story 2, Old Juniper sends you to Stories 3-10 in order. Each one ends with a "Story complete" card and back to camp. ===== */
+const FXC=[null,null,null,
+  {n:3,t:'The Forest',say:'The fog went up into the big trees. The kitty elders in Treetop Village know more than they say.'},
+  {n:4,t:'The Desert',say:'Ranger Birch saw something bright streak toward the desert. A long time ago.'},
+  {n:5,t:'The Ocean',say:'The tide went out and never came back. Something’s pulling it.'},
+  {n:6,t:'The Snowy Peak',say:'Up on the mountain, the lodge lights went dark. The pups are missing.'},
+  {n:7,t:'The City',say:'Your old hometown. Nobody’s lived there since the lights went out.'},
+  {n:8,t:'The Volcano',say:'The Hushed built something inside the volcano. Everything they took is in there.'},
+  {n:9,t:'The Launch',say:'There’s an old launch pad by the sea. One rocket left. One seat.'},
+  {n:10,t:'The Moon',say:'Go on, little one. Bring the moon back.'}];
+function fxCampSt(){ const st=SST(); st.camp=st.camp||{done:{}}; return st.camp; }
+function fxCampNext(){ const c=fxCampSt(); for(let n=3;n<=10;n++) if(!c.done[n]) return n; return 11; }
+function fxCampBoard(){ const c=fxCampSt(), nx=fxCampNext();
+  const rows=FXC.filter(Boolean).map(s=>'<span><i class="s1num'+(c.done[s.n]?' done':s.n>nx?' lock':'')+'">'+(c.done[s.n]?'✓':s.n)+'</i>'+fmt((s.n===nx?'{s:':'')+'Story '+s.n+' · '+s.t+(s.n===nx?'}':''))+'</span>').join('')+'<span><i class="s1num'+(nx===11?'':' lock')+'">11</i>'+fmt('The Edge of the Earth')+'</span>';
+  const say=nx<=10?FXC[nx].say:'You did it. You really did it. …There’s one more place. The edge of the earth. When it’s ready, you’ll know.';
+  const btns=[{t:'Close',cls:'alt',fn:closeSheet}]; if(nx<=10) btns.push({t:'Start Story '+nx,cls:'gold',fn:()=>{ closeSheet(); fxCampSt().cur=nx; save(); startHunt('sketch'+nx); }});
+  const done=Object.keys(c.done).map(Number).filter(n=>c.done[n]).sort((a,b)=>a-b); if(done.length) btns.splice(1,0,{t:'Replay a story',cls:'alt',fn:()=>{ sheet('juniper','Old Juniper','Replay',fmt('Which one?'),[{t:'Back',cls:'alt',fn:fxCampBoard},...done.map(n=>({t:n+' · '+FXC[n].t,fn:()=>{ closeSheet(); startHunt('sketch'+n); }}))]); }});
+  sheet('juniper','Old Juniper','The stories',(nx<=10?'':'')+'<p class="line">'+fmt(say)+'</p><div class="keycard">'+rows+'</div>',btns); }
+function fxStoryDone(n){ const c=fxCampSt(); if(c.done[n]&&c.shown===n) return; c.done[n]=1; c.shown=n; save(); try{ SND.fanfare(); SND.setMood('camp'); }catch(e){}
+  const next=n<10?'Next: Story '+(n+1)+' · '+FXC[n+1].t:'Next: the Edge of the Earth';
+  sheet('fox','Story '+n+' complete',FXC[n].t,'<p class="line" style="font-style:italic">'+fmt('One more piece of R’s trail. One step closer.')+'</p><div class="keycard"><span>'+fmt('{s:'+next+'}')+'</span><span>'+fmt('Everything you found is safe in your bag.')+'</span></div>',
+    [{t:'Back to camp',cls:'gold',fn:()=>{ closeSheet(); hunt.done=true; goCamp(); }}]); }
+// watch each story for its ending
+setInterval(()=>{ try{ if(mode!=='hunt'||!hunt||!hunt.mission||scene||!$('sheet').hidden) return; const m=hunt.mission; if(!/^sketch\d+$/.test(m)) return; const n=+m.slice(6); const c=fxCampSt(); if(c.done[n]&&c.shown===n) return;
+  let done=false;
+  if(n===3){ if(F3&&F3.zip&&F3.zip.id==='zipBig') F3.__big=1; done=!!(F3&&F3.__big&&!F3.zip); }
+  else if(n===5) done=!!(O5&&O5.done); else if(n===6) done=!!(P6&&P6.done); else if(n===7) done=!!(C7&&C7.done); else if(n===8) done=!!(V8&&V8.done); else if(n===9) done=!!(L9&&L9.done); else if(n===10) done=!!(MN&&MN.done);
+  if(!done) return; if(!hunt.__doneAt) hunt.__doneAt=performance.now(); if(performance.now()-hunt.__doneAt>9000) fxStoryDone(n); }catch(e){} },500);
+
 /* =============== CAMPAIGN 1.0 · STORY 1: THE LONG NIGHT (v2: one-way route) =============== */
 // Hidden test build (story.html). Her live game (canyon.html) never loads this.
 // Route: trail -> arches (winch) -> creek -> pond -> grotto -> ledge -> carved-sun gate -> nest. Things close behind her.
@@ -2309,7 +2338,7 @@ function S1_OPEN(){ let st={};
     {cut:1,cam:{at:()=>[6,14,groundH(6,14)+5]},look:{at:()=>[0,-30,12]},drift:[0,5,3],move:0,hold:4.4,start(){ $('scT').innerHTML='<span class="big">LITTLE FOX STORIES</span><small>Story 1 · The Long Night</small>'; SND.fanfare(); }}]}; }
 SCENES.opening=S1_OPEN();
 // camp: Juniper calls you over (a "!" that bounces, and a little two-note chime) when a chapter is ready
-function s1StoryReady(){ const st=SST(); if(!st.letter||!S.flags.opening) return false; if(st.ch<5||!st.beats) return true; const s2=st.s2||{ch:1}; return (s2.ch||1)<5||!s2.beats; }
+function s1StoryReady(){ const st=SST(); if(!st.letter||!S.flags.opening) return false; if(st.ch<5||!st.beats) return true; const s2=st.s2||{ch:1}; return (s2.ch||1)<5||!s2.beats||(typeof fxCampNext==='function'&&fxCampNext()<=10); }
 let s1PingT=4;
 setInterval(()=>{ try{ if(mode!=='camp'||scene||!$('sheet').hidden||!s1StoryReady()||!camp) return; const j=camp.npcs.find(n=>n.id==='juniper'); if(!j) return; if(j.bang){ j.bang.visible=true; j.bang.scale.setScalar(1.6+.3*Math.sin(performance.now()/180)); }
   s1PingT-=.1; if(s1PingT<=0){ s1PingT=10; SND.chime(); setTimeout(()=>SND.chime(),220); for(let i=0;i<10;i++) puff(j.x,groundH(j.x,j.z)+3,j.z,TEX.warm,.5,rand(-1.5,1.5),rand(0,2),rand(-1.5,1.5),1,0); } }catch(e){} },100);
@@ -2877,6 +2906,7 @@ function s2Board(){ const st=SST(), s2=s2St(), ch=s2.ch||1;
   if(ch>=5&&!s2.beats){ s2CampBeats(); return; }
   const rows=[1,2,3,4].map(n=>'<span><i class="s1num'+(ch>n?' done':ch<n?' lock':'')+'">'+(ch>n?'✓':n)+'</i>'+fmt((ch===n?'{s:':'')+S2N[n]+(ch===n?'}':''))+'</span>').join('');
   const art='<svg class="s1art" viewBox="0 0 320 90"><rect width="320" height="90" fill="#3a4a4a"/><rect y="60" width="320" height="30" fill="#4f6f68"/><g fill="#2a3a30"><rect x="30" y="20" width="6" height="44"/><rect x="250" y="14" width="7" height="50"/><rect x="200" y="30" width="5" height="34"/></g><g fill="#2a3a30"><path d="M14 30 L33 6 L52 30Z"/><path d="M234 26 L253 0 L272 26Z"/></g><rect x="150" y="4" width="8" height="40" fill="#d8eef0" opacity=".7"/><g fill="#8fe8d8" opacity=".8"><circle cx="90" cy="64" r="2"/><circle cx="130" cy="66" r="1.6"/><circle cx="170" cy="63" r="2"/></g><text x="14" y="84" font-family="Georgia" font-size="16" fill="#fff6e9">Story 2 · The Drowned Light</text></svg>';
+  if(ch>=5&&typeof fxCampBoard==='function'){ fxCampBoard(); return; }
   if(ch>=5){ sheet('juniper','Old Juniper','Camp ranger',art+'<p class="line">'+fmt('“Come home,” the page said? …I don’t know whose handwriting that is. Get some sleep.')+'</p><div class="keycard">'+rows+'<span>'+fmt('{s:Story 3 · The Song in the Branches} is being written.')+'</span></div>',[{t:'Close',cls:'alt',fn:closeSheet},s1ReplayBtn(),{t:'Replay Story 2',cls:'gold',fn:()=>{ Object.assign(s2St(),{ch:1,beats:1}); save(); closeSheet(); s2Board(); }}]); return; }
   const say0=['','The fog went down into the swamp. R’s old raft is still tied up at the dock, if it floats.','The old village is under the water now. Watch the rooftops.','The dam. Nobody’s turned those wheels in years.','The falls. Whatever’s down in that pool, it’s scared. Be gentle.'][ch];
   sheet('juniper','Old Juniper','Story 2 · The Drowned Light',art+'<p class="line">'+fmt(say0)+'</p><div class="keycard">'+rows+'</div><p class="s1warn" style="margin:6px 0 0;font:700 15px/1.3 var(--hand)"><i></i>'+fmt('Three faints and the chapter starts over.')+'</p>',[{t:'Not yet',cls:'alt',fn:closeSheet},{t:'Start Chapter '+ch,cls:'gold',fn:()=>startHunt(ch<4?'story2':'s2falls')}]); }
@@ -3247,7 +3277,7 @@ function d4BossTick(dt,T){ const b=D4.boss, m=b.m; if(!m) return;
     if(R.t>=1.1){ shake=.35; SND.crash(); for(let i=0;i<8;i++) puff(R.x,CH(R.x,R.z)+.4,R.z,TEX.teal,.6,rand(-3,3),rand(2,5),rand(-3,3),.6,-6); if(Math.hypot(P.x-R.x,P.z-R.z)<2.3&&!(P.y!=null&&P.y>CH(P.x,P.z)+1.2)) hurtP(14,R.x,R.z); b.ring=null; b.rm.material.opacity=0; b.t=rand(3.2,5); } } }
 function d4Ending(){ const p=world.props, ds=D4ST(); for(const m of mobs){ m.state='gone'; m.o.g.visible=false; m.tg.visible=false; } SND.fanfare(); setSky(true,true); p.nightBloom.forEach(f=>f.scale.setScalar(1.2));
   const n=p.stella.position, c=d4Cam(n.x+3,n.z+4,n.y+2.4,n.x-2,n.z-3,n.y+1);
-  setTimeout(()=>playScene(null,()=>{ ds.done=1; ds.reads.bloom2=1; save(); SND.keep(); s1Card('note','Keepsake','A pressed desert flower',()=>{ endHunt('captured'); },'A queen-of-the-night bloom, pressed flat in an envelope. The note inside: “Everything on this earth was put here for you. —R”'); },{title:'The Stars Come Back',shots:[
+  setTimeout(()=>playScene(null,()=>{ ds.done=1; ds.reads.bloom2=1; save(); SND.keep(); s1Card('note','Keepsake','A pressed desert flower',()=>{ try{ fxCampSt().done[4]=1; fxCampSt().shown=4; save(); }catch(e){} endHunt('captured'); },'A queen-of-the-night bloom, pressed flat in an envelope. The note inside: “Everything on this earth was put here for you. —R”'); },{title:'The Stars Come Back',shots:[
     {cut:1,cam:{at:()=>c},look:{at:()=>[n.x-2,n.z-3,n.y+3]},drift:[0,.3,0],move:0,hold:3.4,text:'Stingshade curls up and goes still, its glow fading to a soft shimmer. One by one, the stars come back.',start(){ P.x=n.x-1.4; P.z=n.z-1.6; P.y=null; }},
     {cut:1,cam:{at:()=>c},look:{at:()=>[n.x,n.z,n.y+1.5]},move:0,hold:3,who:'Stella',text:'Would you look at that. I’ve never seen it so bright.'},
     {cut:1,cam:{at:()=>c},look:{at:()=>[n.x,n.z,n.y+1.5]},move:0,hold:3.4,who:'Stella',text:'Oh. Someone left this at my door, a long time ago. A man in a silver suit. He said, “a little fox will come for it.”'},
@@ -3633,7 +3663,7 @@ function f3Tick(dt,T){ if(!F3) return; const p=world.props; o5Walls(); try{ f3Ho
   { const z=zoneAt(P.x,P.z); if(z&&!M.quip[z.id]&&Math.hypot(P.x-z.x,P.z-z.z)<z.r&&Math.abs(y-z.h)<2){ M.quip[z.id]=1; const q={shelf:'A mossy shelf. Cozy.',grotto:'Glowing mushrooms! Bouncy ones too.',hollow:'Ferns taller than me.',garden:'Wait… a garden? Out here?',floor:'There’s a whole village up in those trees.',glade:'Bells? In a tree?',elder:'That’s the biggest tree I’ve ever seen.'}[z.id]; if(q) s1Say(q,2.4); } } }
 function f3Target(){ const p=world.props, y=(P.y!=null?P.y:CH(P.x,P.z)); if(P.z>-20) return {x:5,z:-22}; if(P.z>-145&&y<5) return {x:16,z:-146}; if(P.z>-195&&y<5) return {x:14,z:-195.6}; if(y>12&&P.z>-233&&P.x<56) return {x:F3BR[0][0],z:F3BR[0][1]}; if(P.z>-340&&y>12) return {x:F3BR[6][0],z:F3BR[6][1]}; if(P.z>-400&&y<12) return {x:68,z:-396}; if(y<F3ELDER.top-1) return {x:F3ELDER.x,z:F3ELDER.z+F3ELDER.R+1}; return {x:p.elderTop[0],z:p.elderTop[1]+F3ELDER.R+.6}; }
 function f3Objective(){ const y=(P.y!=null?P.y:CH(P.x,P.z)); if(P.z>-20) return 'Explore {p:Mossgate}, then take the {p:Redwood Walk} north'; if(P.z>-150&&y<5) return 'Follow the narrow trail between the giants to {p:Fern Hollow}'; if(P.z>-195&&y<5) return 'Climb the rope ladder up to the {p:Treetop Village}'; if(y>12&&P.z>-233&&P.x<56) return 'Walk the plank paths, then cross the {p:rope bridges}'; if(P.z>-340&&y>12) return 'Cross the bridges to the {p:Bell Tree}'; if(y<F3ELDER.top-1) return 'Go inside the {p:Elder Tree} and climb'; return 'Ride the long zipline home'; }
-function f3Meta(){ return '<span class="chip" style="background:#4f8a40">Story 3 · Sketch v2</span>'; }
+function f3Meta(){ return '<span class="chip" style="background:#4f8a40">Story 3 · The Forest</span>'; }
 function f3Respawn(){ return [0,16]; }
 window.__f3=()=>({F3,world,P});
 // test menu: walk the forest sketch
@@ -3947,7 +3977,7 @@ function o5Tick(dt,T){ if(!O5) return; const p=world.props, y=(P.y!=null?P.y:CH(
   { const z=zoneAt(P.x,P.z); if(z&&!M.quip[z.id]&&Math.hypot(P.x-z.x,P.z-z.z)<z.r&&Math.abs(y-z.h)<3){ M.quip[z.id]=1; const q={beach:'Sand everywhere. In my fur. Again.',pools:'Tide pools! Tiny crabs and starfish.',isA:'A lighthouse! And a fishing net on the rocks.',isB:'Big rocks in a circle. And a net full of something.',isC:'It’s misty here. Another net…',isD:'A boat! Washed right up on the sand.',cave:'A cave… with something big inside.'}[z.id]; if(q) s1Say(q,2.4); } } }
 function o5Target(){ const p=world.props, y=(P.y!=null?P.y:CH(P.x,P.z)); if(P.z>-20) return {x:0,z:-24}; if(P.z>-74) return {x:-2,z:-76}; if(O5.nets<3&&P.z>-150&&y<6){ const n=p.nets.find(n=>!n.up); return {x:n.x,z:n.z}; } if(O5.nets>=3&&!O5.gulpCalm&&y<6&&P.z>-150) return {x:26,z:-98}; if(O5.wm&&!O5.done){ const it=inter.find(i=>i.kind==='m-o5wm'&&!i.done); if(it) return {x:it.x,z:it.z}; } if(!O5.otter&&y<6) return {x:p.otter.x+1.2,z:p.otter.z+1.4}; if(y<6&&P.z>-200) return {x:p.landing[0],z:p.landing[1]}; if(!O5.suit&&y>3) return {x:p.lockers[0],z:p.lockers[1]}; if(y>3) return {x:p.moon[0],z:p.moon[1]+3.6}; if(y<-20) return {x:0,z:-386}; return {x:p.landing[0],z:p.landing[1]}; }
 function o5Objective(){ const y=(P.y!=null?P.y:CH(P.x,P.z)); if(P.z>-20) return 'Walk down the hill to {p:Zuma Beach}'; if(P.z>-74) return 'Swim out past the waves. Time it between sets, or find the calm {s:rip current}'; if(O5.nets<3&&P.z>-150&&y<6) return 'Haul up the three {s:fishing nets} on the islands ('+O5.nets+'/3)'; if(O5.nets>=3&&!O5.gulpCalm&&y<6&&P.z>-150) return 'Old Gulp is circling {p:Blowhole Island}. Feed him the fish!'; if(O5.wm&&!O5.done) return 'Light the four {s:giant clams} around the cave ('+(O5.pearls||0)+'/4). Don’t get pulled in!'; if(O5.done) return 'The Ocean done! Next: the {p:Snowy Peak}'; if(!O5.otter&&y<6) return 'Something’s caught on the {p:oil rig}’s leg'; if(y<6&&P.z>-200) return 'Climb onto the {p:oil rig} from the boat landing'; if(!O5.suit&&y>3) return 'Explore the rig, north and west. Find the {p:dive suits}'; if(y>3) return 'Dive through the {p:moon pool}'; if(y<-20) return 'Follow the trench to the {p:sea cave}'; return 'Explore'; }
-function o5Meta(){ return '<span class="chip" style="background:#3f8ab0">Story 5 · Sketch v2</span>'; }
+function o5Meta(){ return '<span class="chip" style="background:#3f8ab0">Story 5 · The Ocean</span>'; }
 function o5Respawn(){ return O5&&O5.last?O5.last:[-14,21]; }
 window.__o5=()=>({O5,world,P});
 setTimeout(()=>{ const b=[...document.querySelectorAll('button')].find(x=>x.textContent==='Test'); if(!b) return; const oc=b.onclick; b.onclick=e=>{ oc(e); setTimeout(()=>{ const o=document.querySelector('#sheet .opts'); if(o&&!o.querySelector('.o5b')){ const n=document.createElement('button'); n.className='o5b gold'; n.textContent='Ocean sketch (walk it)'; n.onclick=()=>{ closeSheet(); startHunt('sketch5'); }; o.appendChild(n); } },110); }; },540);
@@ -4265,7 +4295,7 @@ function p6Objective(){ const I=window.__inside; if(P6.done) return 'Snowy Peak 
   if(P6.porch) return 'Push the three {p:ice floes} so the pups reach Big Tusk ('+P6.floes+' of 3)';
   if(I&&I.id==='lodge'){ if(!P6.maple) return 'Talk to {p:Maple} by the fire'; if(P6.fireOut&&!P6.hasWood) return 'Grab {p:firewood} from the kitchen'; if(P6.fireOut&&!P6.fire) return 'Relight the {p:fire}'; return 'Out the {p:back porch}'; }
   const y=(P.y!=null?P.y:CH(P.x,P.z)); if(y<10) return 'Walk west through the village to {s:Lift A}'; if(y<20) return 'Walk to {s:Lift B}'; if(y<31) return 'Walk to {s:Lift C}'; if(y<40) return 'Step on the yellow mat: {s:Lift D} leaves from right here'; return 'Follow the {p:lanterns} to Maple’s lodge'; }
-function p6Meta(){ return '<span class="chip" style="background:#2a7ac8">Story 6 · v2</span>'; }
+function p6Meta(){ return '<span class="chip" style="background:#2a7ac8">Story 6 · The Snowy Peak</span>'; }
 function p6Respawn(){ return P6&&P6.last?P6.last:[P6LEGS[0][0][0],P6LEGS[0][0][1]]; }
 window.__p6=()=>({CH,P6,world,P,P6LEGS,P6LIFTS,P6RUN,P6POCK,P6LODGE,P6ARENA,P6OBS,P6LAKE});
 setTimeout(()=>{ const b=[...document.querySelectorAll('button')].find(x=>x.textContent==='Test'); if(!b) return; const oc=b.onclick; b.onclick=e=>{ oc(e); setTimeout(()=>{ const o=document.querySelector('#sheet .opts'); if(o&&!o.querySelector('.p6b')){ const n=document.createElement('button'); n.className='p6b gold'; n.textContent='Snowy Peak (v2, zigzag)'; n.onclick=()=>{ closeSheet(); startHunt('sketch6'); }; o.appendChild(n); } },170); }; },580);
@@ -4625,7 +4655,7 @@ function c7Objective(){ const I=window.__inside; if(C7.done) return 'The City do
   if(C7.gate2) return 'Down into the {p:subway}'; if(C7.keys>=3) return 'Open the {p:subway gate} with the key';
   if(P.z<S7(0,830)[1]&&P.x<S7(600,0)[0]) return C7.cat&&!C7.catHome?'Bring the cat back to {p:Rosa}':C7.catHome?'Up {p:Sir Coo’s fire escape} for the key pieces ('+C7.keys+' of 3)':'Explore {p:R’s hometown}. Rosa’s taco stand is up the street';
   return 'Cross the {p:freeway jam} to the off-ramp, then go through the {p:tiny home}'; }
-function c7Meta(){ return '<span class="chip" style="background:#b8603a">Story 7 · v2</span>'; }
+function c7Meta(){ return '<span class="chip" style="background:#b8603a">Story 7 · The City</span>'; }
 function c7Board(on){ if(!c7Board.g){ const g=new THREE.Group(); const dk=new THREE.Mesh(new THREE.BoxGeometry(.5,.07,1.5),flat('#c9304e')); dk.position.y=.16; g.add(dk); const gt=new THREE.Mesh(new THREE.BoxGeometry(.46,.01,1.3),flat('#2a2a30')); gt.position.y=.2; g.add(gt); for(const z of [-.5,.5]){ const tr=new THREE.Mesh(new THREE.BoxGeometry(.44,.05,.1),flat('#b8bcc4')); tr.position.set(0,.1,z); g.add(tr); for(const x of [-.2,.2]){ const w=new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,.07,10),flat('#f2e6c0')); w.rotation.z=Math.PI/2; w.position.set(x,.07,z); g.add(w); } } c7Board.g=g; }
   const g=c7Board.g; if(on){ if(fox&&fox.root&&g.parent!==fox.root){ fox.root.add(g); } g.visible=true; } else g.visible=false; }
 function c7PathLen(L){ let t=0; for(let i=0;i<L.length-1;i++) t+=Math.hypot(L[i+1][0]-L[i][0],L[i+1][1]-L[i][1]); return t; }
@@ -4922,7 +4952,7 @@ function v8Objective(){ const I=window.__inside; if(V8.done) return 'Volcano don
   if(V8.sensors>=3) return 'Cross the {p:old bridge}, then ride the {s:mine cart} into the mountain';
   if(V8.met) return 'Fix Dr. Magma’s three {p:rumble sensors} ('+V8.sensors+' of 3)'; if(!V8.rode1) return 'Follow the road: the {p:buried town}, the {p:ash hill}, down to the {p:lava sea}';
   return 'Talk to {p:Dr. Magma}'; }
-function v8Meta(){ return '<span class="chip" style="background:#c8502a">Story 8 · v2</span>'; }
+function v8Meta(){ return '<span class="chip" style="background:#c8502a">Story 8 · The Volcano</span>'; }
 function v8Respawn(){ return V8&&V8.last?V8.last:[V8STOP.start[0],V8STOP.start[1]]; }
 window.__v8=()=>({V8,world,P,V8ROAD,V8STOP,V8PK,V8CR,V8CHUTE});
 setTimeout(()=>{ const b=[...document.querySelectorAll('button')].find(x=>x.textContent==='Test'); if(!b) return; const oc=b.onclick; b.onclick=e=>{ oc(e); setTimeout(()=>{ const o=document.querySelector('#sheet .opts'); if(o&&!o.querySelector('.v8b')){ const n=document.createElement('button'); n.className='v8b gold'; n.textContent='Volcano (v2, zigzag)'; n.onclick=()=>{ closeSheet(); startHunt('sketch8'); }; o.appendChild(n); } },180); }; },590);
@@ -5215,7 +5245,7 @@ function l9Objective(){ const I=window.__inside; if(L9.done) return 'Launch Faci
   if(L9.drive) return 'Ride the {s:crawler} to the pad';
   if(I&&I.id==='vab'){ if(L9.calm) return L9.gil?'Drive the {s:crawler} out of the bay':'Find {p:Mission Control} down the hallway'; if(L9.power) return 'Turn down the {p:work light} blinding her'; return 'Climb the {p:catwalks} to the rafters'+(L9.hasJet?'':' (a jetpack’s on the first landing)'); }
   if(L9.snap) return 'Into the {p:Assembly Building}'; return 'Turn the 3 {p:floodgates} ('+L9.gates+' of 3)'; }
-function l9Meta(){ return '<span class="chip" style="background:#2a4a8a">Story 9 · v2</span>'; }
+function l9Meta(){ return '<span class="chip" style="background:#2a4a8a">Story 9 · The Launch</span>'; }
 function l9Respawn(){ return L9&&L9.last?L9.last:[L9LEGS[0][0][0],L9LEGS[0][0][1]]; }
 window.__l9radio=t=>l9Radio(t);
 window.__l9=()=>({FXH,dfly,CH,fxDist,L9,world,P,L9LEGS,L9POCK,L9DOOR,L9PAD,S9});
@@ -5418,7 +5448,7 @@ function mnObjective(){ if(MN.station){ if(!MN.said.win) return 'Float through t
   if(MN.done) return 'Moon sketch done! Next: the {p:Edge of the Earth}'; if(MN.tower) return 'Split the {p:seed’s light}'; if(MN.swarm) return 'Light the three {p:power nodes}!'; if(MN.hatch) return 'Down the hatch to {p:R’s signal tower}';
   if(MN.pup) return MN.rabbit?'Jump her shockwaves, then {p:give her a little glow}':'Follow Comet to the {p:moon rabbit}'; if(MN.crawler) return 'Sneak past the Hushed to the {p:old capsule building}';
   if(!MN.rode) return 'Follow the footprints to the {s:rover}'; return 'Light the three {p:rim beacons} around the big crater'; }
-function mnMeta(){ return '<span class="chip" style="background:#3a3a6a">Story 10 · Sketch</span>'; }
+function mnMeta(){ return '<span class="chip" style="background:#3a3a6a">Story 10 · The Moon</span>'; }
 function mnRespawn(){ return MN&&MN.last?MN.last:[0,4]; }
 window.__mn=()=>({MN,world,P});
 setTimeout(()=>{ const b=[...document.querySelectorAll('button')].find(x=>x.textContent==='Test'); if(!b) return; const oc=b.onclick; b.onclick=e=>{ oc(e); setTimeout(()=>{ const o=document.querySelector('#sheet .opts'); if(o&&!o.querySelector('.mnb')){ const n=document.createElement('button'); n.className='mnb gold'; n.textContent='Moon sketch (walk it)'; n.onclick=()=>{ closeSheet(); startHunt('sketch10'); }; o.appendChild(n); } },200); }; },610);
