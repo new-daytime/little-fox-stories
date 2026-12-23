@@ -3493,8 +3493,11 @@ function d4TaranTick(dt){ const m=D4.tm; if(!m||D4.taran==='calm') return; const
     if(G.st===1){ G.t+=dt; m.o.g.position.y=CH(m.x,m.z)-Math.min(1,G.t/.6)*3; if(G.t>.6){ G.st=2; G.t=0; G.x=P.x; G.z=P.z; const rg=new THREE.Mesh(new THREE.CircleGeometry(2.6,24),new THREE.MeshBasicMaterial({color:col('#e0485e'),transparent:true,opacity:.35,depthWrite:false})); rg.rotation.x=-Math.PI/2; rg.position.set(G.x,CH(G.x,G.z)+.08,G.z); world.scene.add(rg); M.objs.push(rg); G.rg=rg; } }
     else if(G.st===2){ G.t+=dt; if(G.t<1.2){ G.x=lerp(G.x,P.x,dt*1.5); G.z=lerp(G.z,P.z,dt*1.5); G.rg.position.set(G.x,CH(G.x,G.z)+.08,G.z); if(Math.random()<.5) puff(G.x+rand(-1.5,1.5),CH(G.x,G.z)+.2,G.z+rand(-1.5,1.5),TEX.white,.6,0,rand(1,2),0,.6,-2); } else if(G.t>1.6){ G.st=0; G.cd=rand(6,8); m.x=G.x; m.z=G.z; m.state='chase'; world.scene.remove(G.rg); SND.pop&&SND.pop(); shake=Math.max(shake,.35); for(let i=0;i<14;i++) puff(G.x,CH(G.x,G.z)+.4,G.z,TEX.white,.9,rand(-4,4),rand(3,6),rand(-4,4),.8,-8); if(Math.hypot(P.x-G.x,P.z-G.z)<2.6) hurtP(12,G.x,G.z); } } } if(m.hp<m.maxhp*.08||m.state==='dead'){ D4.taran='calm'; m.state='gone'; m.T=Object.assign({},m.T,{dmg:0}); SND.setMood('explore'); SND.view(); const g=m.o.g; let k=0; const f=()=>{ k+=.02; g.position.y-=.03; g.visible=k<1; if(k<1) requestAnimationFrame(f); }; f(); s1Say('There you go. Back home. Nobody’s gonna bother you now.',3); callout('Bristleback calmed down and dug back into its burrow. Now: the {p:sign tower} and the big zipline.',5); } }
 // spot the Hushed on the canyon rim (first Hushed moment)
-function d4RimHushed(){ if(D4.rimH) return; D4.rimH=[]; for(const [x,z] of [[45.5,-71],[33,-77]]){ const h=makeHushed(); hushedFade(h,0); h.position.set(x,CH(x,z),z); h.rotation.y=Math.atan2(P.x-x,P.z-z); world.scene.add(h); M.objs.push(h); D4.rimH.push({h,a:0}); } SND.setMood('hush'); s2Creep(true); s1Say('…There. On the rim. Two gray shapes. Watching me.',3);
-  setTimeout(()=>{ if(D4) D4.rimH.out=1; s2Creep(false); },4200); }
+function d4RimHushed(){ if(D4.rimH) return; D4.rimH=[]; for(const [x,z] of d4RimSpots()){ const h=makeHushed(); hushedFade(h,0); h.position.set(x,d4TopAt(x,z),z); h.scale.multiplyScalar(1.8); h.rotation.y=Math.atan2(P.x-x,P.z-z); world.scene.add(h); M.objs.push(h); D4.rimH.push({h,a:0}); } SND.setMood('hush'); s2Creep(true);
+  const H0=D4.rimH[0].h.position, H1=D4.rimH[1].h.position; D4.rimH[1].h.position.y=Math.max(H1.y,CH(H1.x,H1.z)); const mx=H0.x, mz=H0.z, my=H0.y+1.4, py=(P.y!=null?P.y:CH(P.x,P.z))+1.4;
+  playScene(null,()=>{ s1Say('…They’re gone. But they saw me.',2.4); setTimeout(()=>{ if(D4&&D4.rimH) D4.rimH.out=1; s2Creep(false); },600); },{shots:[
+    {cut:1,cam:{at:()=>{ const dx=mx-P.x, dz=mz-P.z, d=Math.hypot(dx,dz)||1; return [P.x-dx/d*2.2,P.z-dz/d*2.2,py+.3]; }},look:{at:()=>[mx,mz,my]},move:0,hold:3.6,who:'You',text:'…There. On the rim. Two gray shapes. Watching me.',act(t){ D4.rimH.forEach(o=>{ o.a=Math.min(.95,.3+t*1.2); hushedFade(o.h,o.a); }); }}]});
+  if(window.__noScenes) setTimeout(()=>{ if(D4&&D4.rimH) D4.rimH.out=1; s2Creep(false); },4200); }
 function d4Tick(dt,T){ if(!D4) return; const p=world.props, ds=D4ST(); const _dz=D4.zip; if(_dz&&_dz.id){ D4.zip=null; d4TickBase(dt,T); D4.zip=_dz; } else d4TickBase(dt,T);
   const y=(P.y!=null?P.y:CH(P.x,P.z));
   for(const n of [p.dusty,p.gus,p.stella]){ const d=Math.hypot(P.x-n.position.x,P.z-n.position.z); if(d<7) n.rotation.y=Math.atan2(P.x-n.position.x,P.z-n.position.z); }
@@ -3570,7 +3573,7 @@ function d4Ending(){ const p=world.props, ds=D4ST(); D4.step='end'; SND.setMood(
     {cut:1,cam:{at:()=>c},look:{at:()=>[P.x,P.z,23.2]},move:0,hold:3,who:'You',text:'For… me?'}]}); }
 function d4Target(){ const p=world.props, s=D4&&D4.step; if(s==='town') return {x:p.ladTower.x,z:p.ladTower.z}; if(s==='bridge') return {x:30,z:-41}; if(s==='mesa') return {x:p.ladderTop[0],z:p.ladderTop[1]}; if(s==='slot') return {x:38,z:-121}; if(s==='junk'){ if(D4.taran!=='calm') return D4.taran?{x:D4.tm.x,z:D4.tm.z}:(P.y>7)?{x:p.zip0.a[0],z:p.zip0.a[2]+.4}:{x:p.ladBill.x,z:p.ladBill.z}; return (P.y>20)?{x:p.signTop[0],z:p.signTop[1]-.8}:(P.y>8.5)?{x:37.1,z:-142.4}:{x:30,z:-128}; } if(s==='talk') return {x:9,z:-200.4}; if(s==='scope') return {x:p.goat[0][0],z:p.goat[0][1]}; if(s==='boss'&&D4.boss) return {x:D4.boss.m.x,z:D4.boss.m.z}; if(s==='chase') return {x:2,z:-205.2}; if(s==='dig'){ const it=inter.find(i=>i.kind==='m-d4dig'&&!i.done); if(it) return {x:it.x,z:it.z}; } if(s==='open') return {x:p.capAt[0],z:p.capAt[1]+1.6}; return {x:p.obs[0],z:p.obs[1]}; }
 function d4Objective(){ const s=D4&&D4.step; if(s==='junk') return D4.taran!=='calm'?'Climb the {p:billboard}, zipline into the {p:sand flats} and calm what’s there':'Climb the cars and the {p:sign tower}. Ride the zipline north'; return {town:'Visit the {p:gift shop}, then climb the {p:water tower} ladder',bridge:'Cross the rope bridge east to {p:Red Mesa}',mesa:'Find the ladder down on the north edge of the mesa',slot:'Run north through the {p:slot canyon}',talk:'Talk to the {p:stargazer}',scope:'Climb the rock steps to the {p:telescope ledge}',boss:'Calm {m:Stingshade}',chase:'Get inside the {p:observatory}!',dig:'Something’s buried in the crater. {s:Dig} it out ('+((D4.digN)||0)+'/3)',open:'Open the {p:hatch}'}[s]||'Explore'; }
-window.__d4f={d4Moon,d4Tarantula,d4BossStart,d4Interact,d4MoonG,d4CapsuleStart,d4CapOpen};
+window.__d4f={d4Moon,d4Tarantula,d4BossStart,d4Interact,d4MoonG,d4CapsuleStart,d4CapOpen,d4RimHushed,D4:()=>D4};
 
 /* ===== R's crash site: under the meteor rock is R's capsule. Dig it out, open the hatch: an empty seat and the capsule's light core.
    Then the Hushed come out of the dark and take the core, and the chase to the observatory starts. ===== */
@@ -3622,6 +3625,14 @@ const D4TOWN=[
     if(b.name==='DRAGONFLY FLOWERS'){ for(let k=0;k<4;k++){ M(new THREE.CylinderGeometry(.25,.2,.45,10),'#a0603a',-2.6+k*.5,.22,2.2,g); M(new THREE.SphereGeometry(.24,8,6),['#f2a6c4','#f2c14e','#c9a0e0','#f4ead2'][k],-2.6+k*.5,.62,2.2,g); } for(let k=0;k<3;k++){ const d=glowSprite(TEX.teal,.5,.7); d.position.set(2.2+k*.25,2.4-k*.25,2.2); g.add(d); } }
     const lamp=glowSprite(TEX.warm,1.1,.0); lamp.position.set(0,2.9,1); g.add(lamp); });
   return W; }; }
+
+function d4TopAt(x,z){ return CH(x,z); }
+
+function d4RimSpots(){ const py=(P.y!=null?P.y:CH(P.x,P.z)); const c=[]; for(let r=4;r<=40;r+=1.5) for(let k=0;k<40;k++){ const a=k/20*6.283, x=P.x+Math.sin(a)*r, z=P.z+Math.cos(a)*r, y=d4TopAt(x,z); if(y>py+12&&d4LOS(P.x,P.z,py+1.4,x,z,y+1.5)) c.push({x,z,y,a}); }
+  c.sort((A,B)=>(A.y-py)/Math.hypot(A.x-P.x,A.z-P.z)-(B.y-py)/Math.hypot(B.x-P.x,B.z-P.z)); // nearer-looking rims first (low angle = easier to see)
+  if(c.length<2) return [[45.5,-71],[33,-77]]; const A=c[0]; const Bc=c.find(o=>{ const d=Math.hypot(o.x-A.x,o.z-A.z); return d>2&&d<6&&Math.abs(o.y-A.y)<3; }); if(!Bc){ const ux=A.x-P.x, uz=A.z-P.z, d=Math.hypot(ux,uz)||1; const b1=[A.x+ux/d*1.6-uz/d*1.8,A.z+uz/d*1.6+ux/d*1.8], b2=[A.x+ux/d*1.6+uz/d*1.8,A.z+uz/d*1.6-ux/d*1.8]; return [[A.x,A.z],CH(b1[0],b1[1])>CH(b2[0],b2[1])?b1:b2]; } return [[A.x,A.z],[Bc.x,Bc.z]]; }
+
+function d4LOS(x0,z0,y0,x1,z1,y1){ for(let i=1;i<20;i++){ const t=i/20, x=x0+(x1-x0)*t, z=z0+(z1-z0)*t, y=y0+(y1-y0)*t; if(CH(x,z)>y-.3) return false; } return true; }
 
 /* =============== STORY 3: THE FOREST (v2, Dec 15) — redwood scale, much wider, low banks, see-through trunks =============== */
 // South to north (about 520 long, 230 wide):
