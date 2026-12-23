@@ -1448,7 +1448,7 @@ function canyonTick(dt,T){ if(!hunt) return;
 function edgeOK(p){ const g=S.gear||{}; if(p.need&&!g[p.need]) return false; if(p.gate==='dark'&&!g.lantern) return false; return true; }
 function zoneAt(x,z){ let best=null,bd=1e9; for(const zn of ZONES){ const d=Math.hypot(x-zn.x,z-zn.z)-zn.r; if(d<bd){ bd=d; best=zn; } } return best; }
 function bfs(from,to,ok){ const prev={[from]:null}, q=[from]; while(q.length){ const c=q.shift(); if(c===to) break; for(const p of PATHS){ const n=p.a===c?p.b:p.b===c?p.a:null; if(n&&!(n in prev)&&ok(p)){ prev[n]={c,p}; q.push(n); } } } if(!(to in prev)) return null; const r=[]; let c=to; while(prev[c]){ r.unshift({z:c,p:prev[c].p,from:prev[c].c}); c=prev[c].c; } return r; }
-function guideTo(tx,tz,depth){ depth=depth||0; const cur=zoneAt(P.x,P.z).id, goal=zoneAt(tx,tz).id; if(cur===goal) return {x:tx,z:tz};
+function guideTo(tx,tz,depth){ depth=depth||0; const _zc=zoneAt(P.x,P.z), _zg=zoneAt(tx,tz); if(!_zc||!_zg||Math.hypot(P.x-tx,P.z-tz)<10) return {x:tx,z:tz}; const cur=_zc.id, goal=_zg.id; if(cur===goal) return {x:tx,z:tz};
   const r=bfs(cur,goal,edgeOK);
   if(!r){ if(depth>1) return {x:tx,z:tz}; const any=bfs(cur,goal,()=>true); if(!any) return {x:tx,z:tz}; const blocked=any.find(s=>!edgeOK(s.p)); const need=blocked&&(blocked.p.need||(blocked.p.gate==='dark'?'lantern':null)); if(need&&GEAR_AT[need]){ const [gx,gz]=GEAR_AT[need]; return guideTo(gx,gz,depth+1); } return {x:tx,z:tz}; }
   const s=r[0], p=s.p, A=ZB[s.from], N=ZB[s.z];
