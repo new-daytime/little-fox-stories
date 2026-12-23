@@ -3574,7 +3574,7 @@ function d4ChaseStart(){ const [dx,dz]=[2,-205.2]; D4.step='chase'; D4.chase={t:
 function d4ChaseTick(dt,T){ const C=D4.chase; C.t+=dt; const y=(P.y!=null?P.y:CH(P.x,P.z));
   for(const o of C.h){ o.a=Math.min(.92,o.a+dt*.5); hushedFade(o.h,o.a); const dx=P.x-o.x, dz=P.z-o.z, d=Math.hypot(dx,dz); const sp=C.t<4?2.2:4.2; if(d>1.4){ o.x+=dx/d*sp*dt; o.z+=dz/d*sp*dt; } o.h.position.set(o.x,Math.max(CH(o.x,o.z),y-.2)+Math.sin(T*2+o.x)*.1,o.z); o.h.rotation.y=Math.atan2(dx,dz); o.cd-=dt; if(d<2.2&&o.cd<=0){ o.cd=2.2; hurtP(8,P.x,P.z); } }
   if(Math.hypot(P.x-2,P.z+205.2)<1.8){ D4.chase=null; s2Creep(false); C.h.forEach(o=>hushedFade(o.h,0)); d4Ending(); } }
-function d4Ending(){ const p=world.props, ds=D4ST(); D4.step='end'; SND.setMood('camp'); const n=p.stella.position; const [ix,iz]=[2,-209]; const c=[ix+2.6,iz+2.4,25.2];
+function d4Ending(){ const p=world.props, ds=D4ST(); D4.step='end'; SND.setMood('camp'); const n=p.stella.position; const [ix,iz]=[2,-209]; const c=[ix+5.5,iz+5.5,26.5];
   playScene(null,()=>{ ds.done=1; ds.reads.flower=1; save(); SND.keep(); s1Card('note','Keepsake','A pressed desert flower',()=>{ endHunt('captured'); },'A queen-of-the-night bloom, pressed flat in an envelope. The note inside: “Everything on this earth was put here for you. —R”'); },{title:'The Stars Come Back',shots:[
     {cut:1,cam:{at:()=>c},look:{at:()=>[ix,iz,24]},move:0,hold:3.4,text:'The door slams. Outside, the gray shapes press against the glass… then drift away into the dark.',start(){ P.x=ix+.6; P.z=iz+1.4; P.y=null; p.stella.position.set(ix-1.2,22,iz-.6); }},
     {cut:1,cam:{at:()=>c},look:{at:()=>[ix-1.2,iz-.6,23.5]},move:0,hold:3.4,who:'Stella',text:'Would you look at that sky. I’ve never seen it so bright.'},
