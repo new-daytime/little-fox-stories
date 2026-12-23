@@ -3502,7 +3502,7 @@ function d4RimHushed(){ if(D4.rimH) return; D4.rimH=[]; for(const [x,z] of d4Rim
   playScene(null,()=>{ s1Say('…They’re gone. But they saw me.',2.4); setTimeout(()=>{ if(D4&&D4.rimH) D4.rimH.out=1; s2Creep(false); },600); },{shots:[
     {cut:1,cam:{at:()=>{ const dx=mx-P.x, dz=mz-P.z, d=Math.hypot(dx,dz)||1; return [P.x-dx/d*2.2,P.z-dz/d*2.2,py+.3]; }},look:{at:()=>[mx,mz,my]},move:0,hold:3.6,who:'You',text:'…There. On the rim. Two gray shapes. Watching me.',act(t){ D4.rimH.forEach(o=>{ o.a=Math.min(.95,.3+t*1.2); hushedFade(o.h,o.a); }); }}]});
   if(window.__noScenes) setTimeout(()=>{ if(D4&&D4.rimH) D4.rimH.out=1; s2Creep(false); },4200); }
-function d4Tick(dt,T){ if(!D4) return; const p=world.props, ds=D4ST(); const _dz=D4.zip; if(_dz&&_dz.id){ D4.zip=null; d4TickBase(dt,T); D4.zip=_dz; } else d4TickBase(dt,T);
+function d4Tick(dt,T){ if(!D4) return; const p=world.props, ds=D4ST(); d4RockRain(dt,T); const _dz=D4.zip; if(_dz&&_dz.id){ D4.zip=null; d4TickBase(dt,T); D4.zip=_dz; } else d4TickBase(dt,T);
   const y=(P.y!=null?P.y:CH(P.x,P.z));
   for(const n of [p.dusty,p.gus,p.stella]){ const d=Math.hypot(P.x-n.position.x,P.z-n.position.z); if(d<7) n.rotation.y=Math.atan2(P.x-n.position.x,P.z-n.position.z); }
   if(D4.step==='town'&&y>9&&Math.hypot(P.x-12.5,P.z+28)<2.5){ D4.step='bridge'; ds.cp=Math.max(ds.cp,1); save(); D4.cp=D4CP[1]; SND.view(); startVista({x:20,z:-38,title:'The Gulch',text:'A rope bridge over the drop, and Red Mesa glowing on the other side.',say:'Look at that bridge.'},true,'Desert viewpoint'); }
@@ -3637,6 +3637,20 @@ function d4RimSpots(){ const py=(P.y!=null?P.y:CH(P.x,P.z)); const c=[]; for(let
   if(c.length<2) return [[45.5,-71],[33,-77]]; const A=c[0]; const Bc=c.find(o=>{ const d=Math.hypot(o.x-A.x,o.z-A.z); return d>2&&d<6&&Math.abs(o.y-A.y)<3; }); if(!Bc){ const ux=A.x-P.x, uz=A.z-P.z, d=Math.hypot(ux,uz)||1; const b1=[A.x+ux/d*1.6-uz/d*1.8,A.z+uz/d*1.6+ux/d*1.8], b2=[A.x+ux/d*1.6+uz/d*1.8,A.z+uz/d*1.6-ux/d*1.8]; return [[A.x,A.z],CH(b1[0],b1[1])>CH(b2[0],b2[1])?b1:b2]; } return [[A.x,A.z],[Bc.x,Bc.z]]; }
 
 function d4LOS(x0,z0,y0,x1,z1,y1){ for(let i=1;i<20;i++){ const t=i/20, x=x0+(x1-x0)*t, z=z0+(z1-z0)*t, y=y0+(y1-y0)*t; if(CH(x,z)>y-.3) return false; } return true; }
+
+/* Flash flood: the Hushed on the rim drop rocks into the canyon ahead of you. A shadow shows where each one lands. */
+function d4RockRain(dt,T){ const F=D4.flood; const sc=world.scene; const R=D4.rain||(D4.rain={rocks:[],cd:1.5,watch:[]});
+  const inSlot=F&&F.go&&P.z<-58&&P.z>-120;
+  if(inSlot&&!R.watch.length){ for(let i=0;i<2;i++){ const h=makeHushed(); h.scale.multiplyScalar(1.6); hushedFade(h,.9); sc.add(h); M.objs.push(h); R.watch.push(h); } }
+  R.watch.forEach((h,i)=>{ if(!inSlot){ h.visible=false; return; } h.visible=true; const z=P.z-10-i*5, x=P.x+(i?7:-7); h.position.set(x,CH(x,z),z); h.rotation.y=Math.atan2(P.x-x,P.z-z); });
+  if(inSlot){ R.cd-=dt; if(R.cd<=0){ R.cd=.9+Math.random()*.6; const z=P.z-3-Math.random()*7, x=P.x+(Math.random()-.5)*2.4, gy=CH(x,z);
+      const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(.75,0),new THREE.MeshToonMaterial({color:col('#a0603a')})); rock.position.set(x,gy+26,z); sc.add(rock);
+      const sh=new THREE.Mesh(new THREE.CircleGeometry(1.3,20),new THREE.MeshBasicMaterial({color:col('#2b1a12'),transparent:true,opacity:.15,depthWrite:false})); sh.rotation.x=-Math.PI/2; sh.position.set(x,gy+.06,z); sc.add(sh);
+      R.rocks.push({rock,sh,x,z,gy,t:0}); if(!R.said){ R.said=1; s1Say('Rocks! They’re throwing rocks down!',1.8); } try{ SND.whoosh(); }catch(e){} } }
+  for(const r of R.rocks){ r.t+=dt; if(r.t<1){ r.rock.position.y=r.gy+26-25*r.t*r.t; r.rock.rotation.x+=dt*6; r.sh.material.opacity=.15+.45*r.t; r.sh.scale.setScalar(.6+.4*r.t); }
+    else if(!r.hit){ r.hit=1; r.rock.position.y=r.gy+.6; try{ SND.crash(); }catch(e){} shake=Math.max(shake,.2); const py=(P.y!=null?P.y:CH(P.x,P.z)); if(Math.hypot(P.x-r.x,P.z-r.z)<1.5&&py<r.gy+1.5&&P.state!=='roll'){ try{ hurtP(12,r.x,r.z); }catch(e){ P.hp=Math.max(1,P.hp-12); } } r.sh.visible=false; }
+    else { if(Math.hypot(P.x-r.x,P.z-r.z)<1.1&&(P.y==null||P.y<r.gy+1.2)){ const dx=P.x-r.x, dz=P.z-r.z, d=Math.hypot(dx,dz)||1; P.x=r.x+dx/d*1.1; P.z=r.z+dz/d*1.1; } if(r.t>5){ r.gone=1; sc.remove(r.rock); sc.remove(r.sh); } } }
+  R.rocks=R.rocks.filter(r=>!r.gone); if(!F&&R.rocks.length){ R.rocks.forEach(r=>{ sc.remove(r.rock); sc.remove(r.sh); }); R.rocks=[]; } }
 
 /* =============== STORY 3: THE FOREST (v2, Dec 15) — redwood scale, much wider, low banks, see-through trunks =============== */
 // South to north (about 520 long, 230 wide):
