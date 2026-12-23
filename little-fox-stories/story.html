@@ -3460,7 +3460,7 @@ function d4Start(addI){ brute.root.visible=false; B.x=900; B.z=900; B.state='roa
   for(const [x,z] of [[-4,-30],[5,-18],[42,-128],[30,-140],[34,-131]]){ const m=addMob('scorp',x,z); m.s1=1; }
   for(const [x,z] of [[39.5,-78],[36,-96],[37,-108]]){ const m=addMob('scorp',x,z); m.s1=1; m.o.g.scale.multiplyScalar(.7); }
   for(const [x,z] of [[34,-42],[44,-50],[40,-38],[46,-44]]){ const m=addMob('hopper',x,z); m.s1=1; }   // Sand Hoppers bounce around Red Mesa
-  for(const [x,z] of [[30,-130],[46,-138],[38,-142],[20,-160],[26,-166]]){ const m=addMob('ccrab',x,z); m.s1=1; }   // Cactus Crabs in the junkyard and out on the sand flats
+  for(const [x,z] of [[30,-130],[46,-138],[38,-142],[44,-124],[28,-122]]){ const m=addMob('ccrab',x,z); m.s1=1; }   // Cactus Crabs in the junkyard and out on the sand flats
   for(const [x,z] of [[-2,-200],[8,-212]]){ const m=addMob('scorp',x,z); m.s1=1; m.fy=22; }   // a couple guarding the observatory
   setTimeout(()=>d4Arrive('town','Chapter 1 · The Ghost Town',d4Cam(9,2,9,0,-22,5),[0,-24,4],[[null,'A whole town at the edge of the desert. Every window is dark.'],['You','Like somebody switched it off one night… and never came back to switch it on.']],()=>{ SND.setMood('explore'); callout('Someone’s still in the {p:gift shop}. Then climb the {p:water tower}.',5); }),900); }
 function d4Interact(it){ const p=world.props, ds=D4ST(); if(it.kind==='m-d4peek'){ const b=D4TOWN[+it.id.slice(4)]; SND.pop&&SND.pop(); if(b.fx) b.fx(); s1Say(b.say,3.4); return; } if(it.kind==='m-d4dig'){ d4Dig(it); return; } if(it.kind==='m-d4cap'){ d4CapOpen(); return; }
@@ -3489,8 +3489,8 @@ function d4Tarantula(){ if(D4.taran) return; D4.taran='intro'; const [tx,tz]=[19
     for(let i=0;i<40;i++) mesh(new THREE.ConeGeometry(.03,.25,3),dk,rand(-.9,.9),rand(.9,1.9),rand(-2.1,.8),tg); tg.scale.setScalar(1.25); m.tarG=tg; }
   D4.tm=m; const y=CH(tx,tz); const c=d4Cam(tx+4.2,tz+5.6,y+2.6,tx,tz,y+.8);
   playScene(null,()=>{ m.state='chase'; SND.setMood('fight'); callout('{m:Bristleback} the tarantula! It’s scared, not mean. Calm it down. {s:Roll} when it rears up!',5); },{title:'',shots:[
-    {cut:1,cam:{at:()=>c},look:{at:()=>[tx,tz,y+.8]},move:0,hold:3.4,text:'The sand flats bulge. Something big and fuzzy pushes up out of its burrow.',start(){ SND.rumble(); shake=.4; },act(t){ m.o.g.position.y=y-1.6+Math.min(1,t/2)*1.6; if(Math.random()<.4) puff(tx+rand(-1.5,1.5),y+.3,tz+rand(-1.5,1.5),TEX.white,.9,rand(-1,1),rand(1,3),rand(-1,1),.8,-2); }},
-    {cut:1,cam:{at:()=>c},look:{at:()=>[tx,tz,y+.8]},move:0,hold:3.6,who:'You',text:'Whoa. You’re a BIG one. Hey… something chased you out of your hole, huh? Easy, easy…'}]}); }
+    {cut:1,cam:{at:()=>c},look:{at:()=>[tx,tz,y+.8]},move:0,hold:3.4,text:'The sand flats bulge. Something big and fuzzy pushes up out of its burrow.',start(){ SND.rumble(); shake=.4; },act(t){ m.o.g.visible=true; m.o.g.position.set(tx,y-1.6+Math.min(1,t/2)*1.6,tz); m.o.g.rotation.y=Math.atan2(c[0]-tx,c[1]-tz); if(Math.random()<.4) puff(tx+rand(-1.5,1.5),y+.3,tz+rand(-1.5,1.5),TEX.white,.9,rand(-1,1),rand(1,3),rand(-1,1),.8,-2); }},
+    {cut:1,cam:{at:()=>c},look:{at:()=>[tx,tz,y+.8]},move:0,hold:3.6,act(){ m.o.g.visible=true; m.o.g.position.set(tx,y,tz); },who:'You',text:'Whoa. You’re a BIG one. Hey… something chased you out of your hole, huh? Easy, easy…'}]}); }
 function d4TaranTick(dt){ const m=D4.tm; if(!m||D4.taran==='calm') return; const tg=m.tarG; if(tg){ const T=performance.now()/1000, mv=m.state==='chase'?1:.2; tg.userData.legs.forEach((l,i)=>{ l.rotation.x=Math.sin(T*10*mv+i*1.7)*.25*mv; }); }
   if(!cine&&m.state!=='dead'&&(m.state!=='gone'||(D4.dig&&D4.dig.st))){ D4.dig=D4.dig||{cd:6,st:0}; const G=D4.dig; G.cd-=dt;
     if(!G.st&&G.cd<=0&&m.state==='chase'){ G.st=1; G.t=0; m.state='gone'; SND.rumble&&SND.rumble(); s1Say(D4.saidDig?'It went under again!':'It dug under the sand! Watch the ground!',1.8); D4.saidDig=1; }
