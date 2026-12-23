@@ -3639,7 +3639,8 @@ function d4RimSpots(){ const py=(P.y!=null?P.y:CH(P.x,P.z)); const c=[]; for(let
 function d4LOS(x0,z0,y0,x1,z1,y1){ for(let i=1;i<20;i++){ const t=i/20, x=x0+(x1-x0)*t, z=z0+(z1-z0)*t, y=y0+(y1-y0)*t; if(CH(x,z)>y-.3) return false; } return true; }
 
 /* Flash flood: the Hushed on the rim drop rocks into the canyon ahead of you. A shadow shows where each one lands. */
-function d4RockRain(dt,T){ const F=D4.flood; const sc=world.scene; const R=D4.rain||(D4.rain={rocks:[],cd:1.5,watch:[]});
+function d4TumbleHit(dt){ const p=world.props; if(!p.tumble) return; D4.tcd=Math.max(0,(D4.tcd||0)-dt); if(D4.tcd>0||P.state==='roll'||(P.y!=null&&P.y>CH(P.x,P.z)+1)) return; for(const t of p.tumble){ if(Math.hypot(P.x-t.position.x,P.z-t.position.z)<.95){ D4.tcd=1.2; try{ hurtP(6,t.position.x,t.position.z); }catch(e){ P.hp=Math.max(1,P.hp-6); } try{ SND.hit&&SND.hit(); }catch(e){} if(!D4.saidT){ D4.saidT=1; s1Say('Ow! Those rolling rocks hurt! Jump over them.',2); } break; } } }
+function d4RockRain(dt,T){ d4TumbleHit(dt); const F=D4.flood; const sc=world.scene; const R=D4.rain||(D4.rain={rocks:[],cd:1.5,watch:[]});
   const inSlot=F&&F.go&&P.z<-58&&P.z>-120;
   if(inSlot&&!R.watch.length){ for(let i=0;i<2;i++){ const h=makeHushed(); h.scale.multiplyScalar(1.6); hushedFade(h,.9); sc.add(h); M.objs.push(h); R.watch.push(h); } }
   R.watch.forEach((h,i)=>{ if(!inSlot){ h.visible=false; return; } h.visible=true; const z=P.z-10-i*5, x=P.x+(i?7:-7); h.position.set(x,CH(x,z),z); h.rotation.y=Math.atan2(P.x-x,P.z-z); });
