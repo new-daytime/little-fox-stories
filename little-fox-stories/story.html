@@ -2947,7 +2947,8 @@ function s2BogmawIntro(){ const [px,pz]=L2(-4,-226); const bog=brute.root; const
     {cut:1,cam:{at:()=>c1},look:{at:()=>[px,pz,9]},drift:[0,.3,-.5],move:0,hold:4,text:'Ice spreads across the plunge pool. Then the water bulges.',act(t){ bog.position.set(px,5+Math.min(1,t/3.5)*2.2,pz); bog.rotation.y=Math.atan2(P.x-px,P.z-pz); if(Math.random()<.3) puff(px+rand(-3,3),8.8,pz+rand(-3,3),TEX.white,1.4,0,rand(1,3),0,.9,0); if(t>.4&&!this._w){ this._w=1; SND.whoosh(); } }},
     {cut:1,cam:{at:()=>c2},look:{at:()=>[px,pz,10]},drift:[0,.2,.4],move:0,hold:3.8,text:'The Bogmaw. Moss and shell and two big scared eyes.',act(t){ bog.position.set(px,7.2+Math.min(1,t/1.2)*1.4,pz); const ug=bog.userData.bog; if(ug) ug.userData.head.rotation.x=-Math.min(.5,t*.4); if(t>.9&&!this._r){ this._r=1; SND.roar(); shake=.6; } }},
     {cut:1,cam:{at:()=>c1},look:{at:()=>[P.x,P.z,CH(P.x,P.z)+1]},move:0,hold:2.6,who:'You',text:'Hey. Hey, big guy. I’m not here to hurt you.'}]}); }
-function s2FallsTick(dt,T){ if(!S5||hunt.done) return; s2Common(dt,T);
+function s2FallsTick(dt,T){ if(!S5||hunt.done) return; s2Common(dt,T); if(S5.awake===true&&B.state==='stun'&&!B._bogStun){ B._bogStun=1; B.stunLen=(B.stunLen||1.2)*2.2; s1Say(pick(['It’s dizzy! Go go go!','Ha! Seeing stars, big guy?','Now! While it’s wobbly!']),1.4); } if(B.state!=='stun') B._bogStun=0;
+  if(S5.awake===true){ B.enraged=Math.min(B.enraged||0,6); const extra=mobs.filter(m=>!m.s1&&m.state!=='dead'&&m.state!=='gone'); if(extra.length>2) extra.slice(2).forEach(m=>{ m.state='gone'; m.o.g.visible=false; m.tg&&(m.tg.visible=false); }); }
   const ug=brute.root.userData.bog, u=ug&&ug.userData; if(ug&&ug.visible){ for(let i=0;i<4;i++) u.legs[i].rotation.x=Math.sin(T*8+i*1.6)*(B.state==='roam'?.1:.45); u.glowM.emissiveIntensity=.7+Math.sin(T*3)*.3+(B.flash>0?1.5:0); if(!S5.awake) brute.root.position.y=5+Math.sin(T)*.15; }
   const [px,pz]=L2(-4,-226); const d=Math.hypot(P.x-px,P.z-pz);
   if(!S5.awake&&d<12&&P.y!=null&&P.y<13.2){ s2BogmawIntro(); }
@@ -3118,6 +3119,9 @@ function s2FoxLight(){ if(S5.fl) return S5.fl; const g=new THREE.Group(); const 
 
 // the dam waterfall keeps pouring once it's open: moving water and spray at the bottom
 setInterval(()=>{ try{ const p=world.props; if(!p||!p.gush||!p.gushOn) return; p.gushTex.offset.y-=.06; if(Math.random()<.7) puff(p.gush.position.x+rand(-2.4,2.4),rand(.5,2),p.gush.position.z+2.5+rand(0,2),TEX.white,rand(1,2),rand(-1.5,1.5),rand(1.5,3.5),rand(1,3),.8,0); }catch(e){} },60);
+
+// the Bogmaw has its own voice: no borrowed shell lines from the canyon brute
+setTimeout(()=>{ const _c=callout; callout=function(t,...a){ if(typeof t==='string'&&S5&&S5.awake===true){ t=t.replace(/It called for help![^.]*\./,'It croaked for help! {m:Little frogs} hopping in.').replace(/regrow(s|ing)? its (shell|armor)/i,'grow its moss back').replace(/\bshell\b/gi,'mossy shell'); } return _c(t,...a); }; },0);
 
 /* =============== STORY 4 SKETCH: THE DESERT (walkable layout, no story yet) =============== */
 // Floors: F-2 = -6, F0 = 2, F2 = 9, F3 = 13, F5 = 22, crags = 30 (walls).
