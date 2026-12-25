@@ -2075,7 +2075,7 @@ function fxBossMood(){ try{ const m=hunt&&hunt.mission||''; if(mode!=='hunt'||!m
 setInterval(()=>{ try{ const b=fxBossMood(); if(b&&SND.want!==b&&SND.want!=='hush') SND.want=b; else if(!b&&(SND.want==='semi'||SND.want==='boss')) SND.want=(hunt&&hunt.mission)?'explore':'camp'; }catch(e){} },400);
 
 // build tag so we can tell which version is loaded
-setTimeout(()=>{ try{ const d=document.createElement('div'); d.id='fxVer'; d.textContent='build 12/24 8:40pm'; d.style.cssText='position:fixed;left:6px;bottom:4px;z-index:5;font:700 10px Nunito,sans-serif;color:rgba(255,255,255,.55);pointer-events:none;text-shadow:0 1px 2px #000'; document.body.appendChild(d); }catch(e){} },1500);
+setTimeout(()=>{ try{ const d=document.createElement('div'); d.id='fxVer'; d.textContent='build 12/24 9:25pm'; d.style.cssText='position:fixed;left:6px;bottom:4px;z-index:5;font:700 10px Nunito,sans-serif;color:rgba(255,255,255,.55);pointer-events:none;text-shadow:0 1px 2px #000'; document.body.appendChild(d); }catch(e){} },1500);
 
 /* =============== CAMPAIGN 1.0 · STORY 1: THE LONG NIGHT (v2: one-way route) =============== */
 // Hidden test build (story.html). Her live game (canyon.html) never loads this.
@@ -6226,7 +6226,7 @@ function updatePlayer(dt,T){
     default: { if(P.climb) break; const spd=P.swim?3.6:P.glide?7.8:P.air?7:6.4; P.x+=inp.x*spd*dt; P.z+=inp.z*spd*dt; if(inp.m>.1){ P.ang=angLerp(P.ang,Math.atan2(inp.x,inp.z),Math.min(1,dt*12)); P.walkT+=dt*inp.m*11; } else P.walkT=lerp(P.walkT,Math.round(P.walkT/Math.PI)*Math.PI,dt*8); }
   }
   // collisions
-  if(mode==='hunt'){ for(const k of world.rocks){ if(k.water||(k.top!=null&&P.y>=k.top-.3)) continue; const dx=P.x-k.x, dz=P.z-k.z, d=Math.hypot(dx,dz), mn=k.r+.45; if(d<mn&&d>0){ P.x=k.x+dx/d*mn; P.z=k.z+dz/d*mn; } } if(P.ridge){ const nh=groundH(P.x,P.z); if(!P.air&&nh>(P.y||0)+.9){ P.x=P.px; P.z=P.pz; } const mb=MAPB[REGID]; if(mb){ P.x=clamp(P.x,mb.cx-mb.hw,mb.cx+mb.hw); P.z=clamp(P.z,mb.cz-mb.hd,mb.cz+mb.hd); } if(feat(P.x,P.z).s<-.6&&!P.air&&Math.abs(P.y-nh)<.4) P.ridge=false; }
+  if(mode==='hunt'){ for(const k of world.rocks){ if(k.water||(k.top!=null&&P.y>=k.top-.3)) continue; const dx=P.x-k.x, dz=P.z-k.z, d=Math.hypot(dx,dz), mn=k.r+.45; if(d<mn&&d>0){ P.x=k.x+dx/d*mn; P.z=k.z+dz/d*mn; } } if(P.ridge&&(window.__inside||P.plat)) P.ridge=false; if(P.ridge){ const nh=groundH(P.x,P.z); if(!P.air&&nh>(P.y||0)+.9){ P.x=P.px; P.z=P.pz; } const mb=MAPB[REGID]; if(mb){ P.x=clamp(P.x,mb.cx-mb.hw,mb.cx+mb.hw); P.z=clamp(P.z,mb.cz-mb.hd,mb.cz+mb.hd); } if(feat(P.x,P.z).s<-.6&&!P.air&&Math.abs(P.y-nh)<.4) P.ridge=false; }
     else if(!(P.plat||P.climb||(P.air&&(world.plats||[]).some(p=>Math.hypot(P.x-p.x,P.z-p.z)<p.r+.6&&P.y>=p.top-1.2)))) walkClamp(P,.6);
     canyonGates();
     if(B&&!['dead','captured','retreat'].includes(B.state)&&!(B.atk&&B.state==='act'&&B.atk.k==='slam')){ const dx=P.x-B.x, dz=P.z-B.z, d=Math.hypot(dx,dz), mn=brute.R*.95+.45; if(d<mn&&d>0){ P.x=B.x+dx/d*mn; P.z=B.z+dz/d*mn; } } }
