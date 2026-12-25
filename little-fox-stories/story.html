@@ -2084,7 +2084,7 @@ function fxBossMood(){ try{ const m=hunt&&hunt.mission||''; if(mode!=='hunt'||!m
 setInterval(()=>{ try{ const b=fxBossMood(); if(b&&SND.want!==b&&SND.want!=='hush') SND.want=b; else if(!b&&(SND.want==='semi'||SND.want==='boss')) SND.want=(hunt&&hunt.mission)?'explore':'camp'; }catch(e){} },400);
 
 // build tag so we can tell which version is loaded
-setTimeout(()=>{ try{ const d=document.createElement('div'); d.id='fxVer'; d.textContent='build #72 · 12/25 2:05am'; d.style.cssText='position:fixed;left:6px;bottom:4px;z-index:5;font:700 10px Nunito,sans-serif;color:rgba(255,255,255,.55);pointer-events:none;text-shadow:0 1px 2px #000'; document.body.appendChild(d); }catch(e){} },1500);
+setTimeout(()=>{ try{ const d=document.createElement('div'); d.id='fxVer'; d.textContent='build #73 · 12/25 2:15am'; d.style.cssText='position:fixed;left:6px;bottom:4px;z-index:5;font:700 10px Nunito,sans-serif;color:rgba(255,255,255,.55);pointer-events:none;text-shadow:0 1px 2px #000'; document.body.appendChild(d); }catch(e){} },1500);
 
 /* ===== TEST ONLY: cutscene markers. Walk near a spot and a badge by the build tag says a cutscene goes here (built ✓ or planned ○). Hidden in play.html. ===== */
 const FXCUT={
@@ -4868,19 +4868,25 @@ function p6Ice(dt,T,y,I){ const sc=world.scene; const R=P6.ice||(P6.ice={cd:8,li
 /* On the lifts: glowing snowflakes drift past the chair. Tap Attack to catch them (10 = a hot cocoa coffee). Sometimes a snow owl swoops in: bonk it before it bumps you. */
 setTimeout(()=>{ const b=document.getElementById('actBtn'); if(b) b.addEventListener('pointerdown',()=>{ if(P6) P6.atkT=performance.now(); }); addEventListener('keydown',e=>{ if(P6&&(e.code==='KeyJ'||e.code==='KeyF'||e.code==='Enter')) P6.atkT=performance.now(); }); },400);
 function p6LiftGame(dt,T){ const on=P6.lift&&P6.lift.ch&&!scene; const G=P6.lg||(P6.lg={fl:[],owl:null,cd:1,got:0,owlCd:6,shown:false}); const sc=world.scene;
-  if(!on){ if(G.fl.length){ G.fl.forEach(f=>sc.remove(f.s)); G.fl=[]; } if(G.owl){ sc.remove(G.owl.g); G.owl=null; } return; }
-  if(!G.shown){ G.shown=true; callout('Tap {s:Attack} to catch the glowing {s:snowflakes}!',3); }
+  if(!on){ if(G.fl.length){ G.fl.forEach(f=>sc.remove(f.s)); G.fl=[]; } if(G.owl){ sc.remove(G.owl.g); G.owl=null; } if(G.sb){ sc.remove(G.sb.b); sc.remove(G.sb.rg); G.sb=null; } if(G.hs) G.hs.visible=false; return; }
+  if(!G.shown){ G.shown=true; callout('Tap {s:Attack} to catch the glowing {s:snowflakes} (10 = hot cocoa), bonk the {m:owl}, and swat the {m:snowballs}!',4); }
   const py=(P.y!=null?P.y:0)+1.2, tap=P6.atkT&&performance.now()-P6.atkT<160; if(tap) P6.atkT=0; let caught=false;
   G.cd-=dt; if(G.cd<=0){ G.cd=.55+Math.random()*.5; const a=Math.random()*6.28, r=5+Math.random()*3; const s=glowSprite(TEX.teal,1.1,.95); s.position.set(P.x+Math.cos(a)*r,py+1+Math.random()*1.5,P.z+Math.sin(a)*r); sc.add(s); G.fl.push({s,t:0}); }
   for(const f of G.fl){ f.t+=dt; const v=f.s.position; v.x=lerp(v.x,P.x,dt*.9); v.z=lerp(v.z,P.z,dt*.9); v.y=lerp(v.y,py,dt*.7); f.s.material.rotation+=dt*2; const d=Math.hypot(v.x-P.x,v.z-P.z,v.y-py);
     if(tap&&!caught&&d<2.6){ caught=true; f.gone=1; sc.remove(f.s); G.got++; try{ SND.collect(); }catch(e){} for(let i=0;i<6;i++) puff(v.x,v.y,v.z,TEX.teal,.3,rand(-2,2),rand(-1,2),rand(-2,2),.5,0); if(G.got%10===0){ P.inv=(P.inv||0)+1; s1Say('Ten snowflakes! Hot cocoa! (+1 coffee)',1.8); } else if(G.got===1) s1Say('Got one!',.8); }
     else if(f.t>5||d<.5){ f.gone=1; sc.remove(f.s); } }
   G.fl=G.fl.filter(f=>!f.gone);
-  G.owlCd-=dt; if(!G.owl&&G.owlCd<=0){ G.owlCd=7+Math.random()*5; const g=new THREE.Group(); const w=toon('#f4f4f8'); const b=new THREE.Mesh(new THREE.SphereGeometry(.45,10,8),w); g.add(b); for(const sx of [-1,1]){ const wg=new THREE.Mesh(new THREE.BoxGeometry(1.1,.08,.5),w); wg.position.x=sx*.7; g.add(wg); const e=new THREE.Mesh(new THREE.SphereGeometry(.09,6,5),toon('#f2c14e')); e.position.set(sx*.16,.12,.4); g.add(e); }
+  G.owlCd-=dt; if(!G.owl&&G.owlCd<=0){ G.owlCd=5+Math.random()*4; const g=new THREE.Group(); const w=toon('#f4f4f8'); const b=new THREE.Mesh(new THREE.SphereGeometry(.45,10,8),w); g.add(b); for(const sx of [-1,1]){ const wg=new THREE.Mesh(new THREE.BoxGeometry(1.1,.08,.5),w); wg.position.x=sx*.7; g.add(wg); const e=new THREE.Mesh(new THREE.SphereGeometry(.09,6,5),toon('#f2c14e')); e.position.set(sx*.16,.12,.4); g.add(e); }
     const a=Math.random()*6.28; g.position.set(P.x+Math.cos(a)*14,py+4,P.z+Math.sin(a)*14); sc.add(g); G.owl={g,t:0}; try{ fxVoice('hoot'); }catch(e){} if(!P6.said.owl){ P6.said.owl=1; s1Say('A snow owl! It’s diving at me! Bonk it!',1.8); } }
   if(G.owl){ const O=G.owl, v=O.g.position; O.t+=dt; v.x=lerp(v.x,P.x,dt*1.3); v.z=lerp(v.z,P.z,dt*1.3); v.y=lerp(v.y,py,dt*1.3); O.g.lookAt(P.x,py,P.z); O.g.children.forEach((c,i)=>{ if(i) c.rotation.z=Math.sin(T*18)*.4; }); const d=Math.hypot(v.x-P.x,v.z-P.z,v.y-py);
     if(tap&&d<3.2){ try{ SND.hit(); }catch(e){} s1Say('Bonk! Shoo!',.8); O.flee=1; }
-    if(O.flee){ v.y+=dt*10; if(v.y>py+12){ sc.remove(O.g); G.owl=null; } } else if(d<1){ try{ hurtP(5,v.x,v.z); }catch(e){} s1Say('Hey! Rude!',.8); O.flee=1; } else if(O.t>9){ sc.remove(O.g); G.owl=null; } } }
+    if(O.flee){ v.y+=dt*10; if(v.y>py+12){ sc.remove(O.g); G.owl=null; } } else if(d<1){ try{ hurtP(5,v.x,v.z); }catch(e){} s1Say('Hey! Rude!',.8); O.flee=1; }  else if(O.t>9){ sc.remove(O.g); G.owl=null; } }
+  // the Hushed on a far ridge throw snowballs at the chair: a red ring shows where it lands. Tap Attack right before it hits to swat it away.
+  G.sbCd=(G.sbCd==null?5:G.sbCd)-dt; if(!G.sb&&G.sbCd<=0){ G.sbCd=4+Math.random()*3; const a=Math.random()*6.28, r=24; const hx=P.x+Math.cos(a)*r, hz=P.z+Math.sin(a)*r; if(!G.hs){ G.hs=makeHushed(); hushedFade(G.hs,.8); sc.add(G.hs); } G.hs.visible=true; G.hs.position.set(hx,CH(hx,hz),hz); G.hs.lookAt(P.x,CH(hx,hz),P.z);
+    const b=new THREE.Mesh(new THREE.SphereGeometry(.45,10,8),toon('#ffffff')); sc.add(b); const rg=new THREE.Mesh(new THREE.RingGeometry(.6,.9,24),new THREE.MeshBasicMaterial({color:col('#e0485e'),transparent:true,opacity:.8,depthWrite:false,side:THREE.DoubleSide})); sc.add(rg); G.sb={b,rg,t:0,from:[hx,CH(hx,hz)+2.5,hz]}; try{ SND.whoosh(); }catch(e){} if(!P6.said.sb){ P6.said.sb=1; s1Say('On that ridge… a Hushed! It’s throwing snowballs at me! Swat them when they get close!',2.6); } }
+  if(G.sb){ const S=G.sb; S.t+=dt; const k=Math.min(1,S.t/1.8), tx=P.x, ty=py, tz=P.z; S.b.position.set(lerp(S.from[0],tx,k),lerp(S.from[1],ty,k)+Math.sin(k*Math.PI)*5,lerp(S.from[2],tz,k)); S.rg.position.set(tx,ty+.05,tz); S.rg.lookAt(window.camera?window.camera.position:new THREE.Vector3(tx,ty+5,tz)); S.rg.scale.setScalar(1.6-k); S.rg.material.opacity=.4+.4*Math.sin(S.t*14);
+    if(tap&&k>.6){ try{ SND.hit(); }catch(e){} for(let i=0;i<8;i++) puff(S.b.position.x,S.b.position.y,S.b.position.z,TEX.white,.4,rand(-3,3),rand(0,3),rand(-3,3),.5,0); sc.remove(S.b); sc.remove(S.rg); G.sb=null; G.swat=(G.swat||0)+1; s1Say(G.swat===1?'SWAT! Ha!':['Nope!','Not today!','Swat!'][G.swat%3],.8); if(G.hs) G.hs.visible=false; }
+    else if(k>=1){ for(let i=0;i<10;i++) puff(tx,ty,tz,TEX.white,.5,rand(-3,3),rand(0,3),rand(-3,3),.6,0); sc.remove(S.b); sc.remove(S.rg); G.sb=null; try{ hurtP(4,tx,tz); }catch(e){} if(G.got>0){ G.got=Math.max(0,G.got-2); } s1Say('Brrr! Right in the face. (-2 snowflakes)',1.4); if(G.hs) G.hs.visible=false; } } }
 
 /* BIG TUSK (semi-boss): scared for her pups, she belly-slides at you. A red stripe on the ice shows where. Dodge, and push the three floes while she's not looking. Arctic terns dive-bomb too. */
 function p6Tusk(dt,T,y){ const p=world.props, t=p.tusk; if(!t||P6.gate2||P6.floes>=3) { if(P6.tf&&P6.tf.sm) P6.tf.sm.visible=false; return; } const sc=world.scene;
