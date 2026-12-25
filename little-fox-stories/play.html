@@ -4619,7 +4619,7 @@ function p6Interact(it){ const p=world.props;
   if(id==='cairn'){ s1Say('A stack of stones… and the top one has an “R” scratched into it.',2.6); return; }
   if(id==='scope'){ if(P6.done){ s1Say('The telescope, still pointed at the moon. “The light came from up there.”',3); return; } P6.done=true; SND.chime(); s1Say('The telescope… pointed at the moon. And taped to it, a note: “The light came from up there.”',3.4); setTimeout(()=>s1Say('That’s where he went. The moon.',2.4),3600); setTimeout(()=>callout('Snowy Peak done! Next: the City.',4),6400); return; } }
 function p6FrostIntro(){ const p=world.props, fm=p.frost; P6.frostIntro=true; SND.creep&&SND.creep(); s1Say('The ground is shaking… something huge is waking up.',2.2); let t=0; const y0=fm.position.y; const iv=setInterval(()=>{ t+=.03; fm.position.y=y0+Math.sin(Math.min(1,t)*Math.PI)*3; fm.rotation.y+=.05; P6.shake=Math.max(P6.shake,.4); for(let i=0;i<3;i++){ const s=v8Smoke('#ffffff',.8); s.scale.setScalar(2+Math.random()*2); s.position.set(fm.position.x+rand(-6,6),fm.position.y+rand(0,4),fm.position.z+rand(-6,6)); world.scene.add(s); setTimeout(()=>world.scene.remove(s),700); } if(t>=1.6){ clearInterval(iv); fm.position.y=y0; P6.shake=1; SND.crash&&SND.crash(); s1Say('FROSTMANE! She howls up a wall of wind! (In the story: the fight.)',3.2); setTimeout(()=>{ s1Say('…She’s tired. Calm. She’s letting me pass to the observatory.',2.8); P6.frost=true; p.gate4.y1=-50; p.gate4.y0=-60; },4200); } },40); }
-function p6Tick(dt,T){ if(!P6) return; const p=world.props; o5Walls(); const y=(P.y!=null?P.y:CH(P.x,P.z)); const I=window.__inside; p6Ice(dt,T,y,I);
+function p6Tick(dt,T){ if(!P6) return; const p=world.props; o5Walls(); const y=(P.y!=null?P.y:CH(P.x,P.z)); const I=window.__inside; p6Ice(dt,T,y,I); p6LiftGame(dt,T);
   // lifts: chairs cycle; waiting rider sits on the next chair that comes around, rides at chair speed, hops off at the top
   for(const f of p.lifts){ const [ax,az,ay]=f.L.a, [bx,bz,by]=f.L.b; for(const c of f.chairs){ c.t=(c.t+dt/f.dur)%1; c.g.position.set(lerp(ax,bx,c.t),f.cy(c.t),lerp(az,bz,c.t)); } }
   if(P6.lift){ const L=P6.lift, f=L.f, [ax,az]=f.L.a; if(L.wait){ const c=L.wait; if(Math.hypot(P.x-ax,P.z-az)>4){ P6.lift=null; } else if(c.t<L.last){ L.wait=null; L.ch=c; SND.whoosh(); if(!P6.said['lift'+f.L.n]){ P6.said['lift'+f.L.n]=1; s1Say({A:'Up we go… is that a MOOSE down there? And her baby!',B:'A frozen river below… otters sliding on it! And an eagle!',C:'A frozen waterfall… and I can see the ice caves way up there.',D:'The lodge! Smoke from the chimney… and the storm’s rolling in.'}[f.L.n],3); } } else L.last=c.t; }
@@ -4691,6 +4691,23 @@ function p6Ice(dt,T,y,I){ const sc=world.scene; const R=P6.ice||(P6.ice={cd:8,li
     if(!q.hit&&Math.hypot(P.x-q.x,P.z-q.z)<1.25&&P.state!=='roll'&&(P.y==null||P.y<gy+1.1)){ q.hit=1; try{ hurtP(9,q.x,q.z); }catch(e){ P.hp=Math.max(1,P.hp-9); } shake=Math.max(shake,.25); }
     if(q.t>3){ q.gone=1; sc.remove(q.g); } }
   R.list=R.list.filter(q=>!q.gone); }
+
+/* On the lifts: glowing snowflakes drift past the chair. Tap Attack to catch them (10 = a hot cocoa coffee). Sometimes a snow owl swoops in: bonk it before it bumps you. */
+setTimeout(()=>{ const b=document.getElementById('actBtn'); if(b) b.addEventListener('pointerdown',()=>{ if(P6) P6.atkT=performance.now(); }); addEventListener('keydown',e=>{ if(P6&&(e.code==='KeyJ'||e.code==='KeyF'||e.code==='Enter')) P6.atkT=performance.now(); }); },400);
+function p6LiftGame(dt,T){ const on=P6.lift&&P6.lift.ch&&!scene; const G=P6.lg||(P6.lg={fl:[],owl:null,cd:1,got:0,owlCd:6,shown:false}); const sc=world.scene;
+  if(!on){ if(G.fl.length){ G.fl.forEach(f=>sc.remove(f.s)); G.fl=[]; } if(G.owl){ sc.remove(G.owl.g); G.owl=null; } return; }
+  if(!G.shown){ G.shown=true; callout('Tap {s:Attack} to catch the glowing {s:snowflakes}!',3); }
+  const py=(P.y!=null?P.y:0)+1.2, tap=P6.atkT&&performance.now()-P6.atkT<160; if(tap) P6.atkT=0; let caught=false;
+  G.cd-=dt; if(G.cd<=0){ G.cd=.55+Math.random()*.5; const a=Math.random()*6.28, r=5+Math.random()*3; const s=glowSprite(TEX.teal,1.1,.95); s.position.set(P.x+Math.cos(a)*r,py+1+Math.random()*1.5,P.z+Math.sin(a)*r); sc.add(s); G.fl.push({s,t:0}); }
+  for(const f of G.fl){ f.t+=dt; const v=f.s.position; v.x=lerp(v.x,P.x,dt*.9); v.z=lerp(v.z,P.z,dt*.9); v.y=lerp(v.y,py,dt*.7); f.s.material.rotation+=dt*2; const d=Math.hypot(v.x-P.x,v.z-P.z,v.y-py);
+    if(tap&&!caught&&d<2.6){ caught=true; f.gone=1; sc.remove(f.s); G.got++; try{ SND.collect(); }catch(e){} for(let i=0;i<6;i++) puff(v.x,v.y,v.z,TEX.teal,.3,rand(-2,2),rand(-1,2),rand(-2,2),.5,0); if(G.got%10===0){ P.inv=(P.inv||0)+1; s1Say('Ten snowflakes! Hot cocoa! (+1 coffee)',1.8); } else if(G.got===1) s1Say('Got one!',.8); }
+    else if(f.t>5||d<.5){ f.gone=1; sc.remove(f.s); } }
+  G.fl=G.fl.filter(f=>!f.gone);
+  G.owlCd-=dt; if(!G.owl&&G.owlCd<=0){ G.owlCd=7+Math.random()*5; const g=new THREE.Group(); const w=toon('#f4f4f8'); const b=new THREE.Mesh(new THREE.SphereGeometry(.45,10,8),w); g.add(b); for(const sx of [-1,1]){ const wg=new THREE.Mesh(new THREE.BoxGeometry(1.1,.08,.5),w); wg.position.x=sx*.7; g.add(wg); const e=new THREE.Mesh(new THREE.SphereGeometry(.09,6,5),toon('#f2c14e')); e.position.set(sx*.16,.12,.4); g.add(e); }
+    const a=Math.random()*6.28; g.position.set(P.x+Math.cos(a)*14,py+4,P.z+Math.sin(a)*14); sc.add(g); G.owl={g,t:0}; try{ fxVoice('hoot'); }catch(e){} if(!P6.said.owl){ P6.said.owl=1; s1Say('A snow owl! It’s diving at me! Bonk it!',1.8); } }
+  if(G.owl){ const O=G.owl, v=O.g.position; O.t+=dt; v.x=lerp(v.x,P.x,dt*1.3); v.z=lerp(v.z,P.z,dt*1.3); v.y=lerp(v.y,py,dt*1.3); O.g.lookAt(P.x,py,P.z); O.g.children.forEach((c,i)=>{ if(i) c.rotation.z=Math.sin(T*18)*.4; }); const d=Math.hypot(v.x-P.x,v.z-P.z,v.y-py);
+    if(tap&&d<3.2){ try{ SND.hit(); }catch(e){} s1Say('Bonk! Shoo!',.8); O.flee=1; }
+    if(O.flee){ v.y+=dt*10; if(v.y>py+12){ sc.remove(O.g); G.owl=null; } } else if(d<1){ try{ hurtP(5,v.x,v.z); }catch(e){} s1Say('Hey! Rude!',.8); O.flee=1; } else if(O.t>9){ sc.remove(O.g); G.owl=null; } } }
 
 /* =============== STORY 7: THE CITY — v2, built from Brian's blueprint v2 (Dec 19) ===============
    Ch1 the freeway: start on the far-left on-ramp, a wide jammed freeway across the whole bottom (cars + bus to climb, rubble mounds), north up the east side,
