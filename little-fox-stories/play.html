@@ -2079,7 +2079,7 @@ function fxBossMood(){ try{ const m=hunt&&hunt.mission||''; if(mode!=='hunt'||!m
 setInterval(()=>{ try{ const b=fxBossMood(); if(b&&SND.want!==b&&SND.want!=='hush') SND.want=b; else if(!b&&(SND.want==='semi'||SND.want==='boss')) SND.want=(hunt&&hunt.mission)?'explore':'camp'; }catch(e){} },400);
 
 // build tag so we can tell which version is loaded
-setTimeout(()=>{ try{ const d=document.createElement('div'); d.id='fxVer'; d.textContent='build #62 · 12/24 11:08pm'; d.style.cssText='position:fixed;left:6px;bottom:4px;z-index:5;font:700 10px Nunito,sans-serif;color:rgba(255,255,255,.55);pointer-events:none;text-shadow:0 1px 2px #000'; document.body.appendChild(d); }catch(e){} },1500);
+setTimeout(()=>{ try{ const d=document.createElement('div'); d.id='fxVer'; d.textContent='build #63 · 12/24 11:10pm'; d.style.cssText='position:fixed;left:6px;bottom:4px;z-index:5;font:700 10px Nunito,sans-serif;color:rgba(255,255,255,.55);pointer-events:none;text-shadow:0 1px 2px #000'; document.body.appendChild(d); }catch(e){} },1500);
 
 /* ===== TEST ONLY: cutscene markers. Walk near a spot and a badge by the build tag says a cutscene goes here (built ✓ or planned ○). Hidden in play.html. ===== */
 const FXCUT={
@@ -2166,6 +2166,9 @@ setInterval(()=>{},1000);
  const pick=t=>{ for(const [r,e] of K) if(r.test(t)) return e; return '🦊'; };
  let last='';
  setInterval(()=>{ try{ const L=document.getElementById('scL'); if(!L) return; const bar=L.parentElement; const sc=document.getElementById('scene'); if(!sc||sc.hidden){ last=''; return; } const t=L.textContent||''; if(!t.trim()) return; if(!bar.classList.contains('fxTh')) bar.classList.add('fxTh'); let th=document.getElementById('scThumb'); if(!th){ th=document.createElement('div'); th.id='scThumb'; bar.insertBefore(th,bar.firstChild); } if(t!==last){ last=t; const e=pick(t.replace(/^[A-Z ’']{2,}\s/,'')); if(th.textContent!==e){ th.textContent=e; th.style.animation='none'; void th.offsetWidth; th.style.animation=''; } } }catch(e){} },120); })();
+
+/* Low view: when you walk into or out of a room, snap the camera behind the fox instead of swinging it around */
+(function(){ let was=null; setInterval(()=>{ try{ const now=window.__inside||null; if(now!==was){ was=now; setTimeout(()=>{ if(window.lowCam&&typeof P!=='undefined'){ window.lowCam.yaw=P.ang+Math.PI; window.lowCam.hold=performance.now()+600; } },80); } }catch(e){} },50); })();
 
 /* =============== CAMPAIGN 1.0 · STORY 1: THE LONG NIGHT (v2: one-way route) =============== */
 // Hidden test build (story.html). Her live game (canyon.html) never loads this.
