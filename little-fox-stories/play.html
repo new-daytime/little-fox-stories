@@ -2059,6 +2059,21 @@ setInterval(()=>{ try{ for(const n of FXN){ if(n.got||!n.g.parent) continue; if(
 // inside a building the room lives off in its own space, so hide the map instead of showing you off in a corner
 setInterval(()=>{ try{ const m=document.getElementById('mini'); if(!m) return; const ins=!!window.__inside&&mode==='hunt'; if(ins!==fxInteriorTick.__mh){ fxInteriorTick.__mh=ins; m.style.visibility=ins?'hidden':''; } }catch(e){} },250);
 
+/* ===== Boss music: semi-bosses get a driving battle theme, main bosses a bigger, darker one ===== */
+try{ MOODS.semi={beat:60/132,chords:[[50,53,57,62],[46,50,53,58],[48,52,55,60],[45,49,52,57]],pluck:.05,hat:.022,kick:.24,bass:.11,chordG:.035,melG:.06,
+    mel:[74,0,77,74,0,72,74,0, 70,0,72,74,0,77,0,0, 72,0,76,72,0,71,72,0, 69,0,73,76,0,81,0,0]};
+  MOODS.boss={beat:60/140,chords:[[40,43,47,52],[36,40,43,48],[38,41,45,50],[35,39,42,47]],pluck:.06,hat:.026,kick:.3,bass:.14,chordG:.045,melG:.07,
+    mel:[64,0,64,67,0,64,71,70, 64,0,64,67,0,62,59,0, 64,0,64,67,0,64,72,71, 69,0,67,0,64,0,59,0]}; }catch(e){}
+function fxBossMood(){ try{ const m=hunt&&hunt.mission||''; if(mode!=='hunt'||!m) return null;
+  if(m==='sketch3'&&typeof F3!=='undefined'&&F3){ if(F3.moth&&F3.moth.st!=='calm') return 'boss'; if(F3.hoot&&F3.hoot.st&&!['wait','calm'].includes(F3.hoot.st)) return 'semi'; }
+  if(m==='sketch4'&&typeof D4!=='undefined'&&D4){ if(D4.boss&&!D4.boss.done) return 'boss'; if(D4.taran&&D4.taran!=='calm') return 'semi'; }
+  if(m==='sketch5'&&typeof O5!=='undefined'&&O5){ if(O5.wm&&!O5.done) return 'boss'; if(O5.g&&!O5.gulpCalm) return 'semi'; }
+  if(m==='s2falls'&&typeof S5!=='undefined'&&S5&&S5.awake===true&&!S5.storm) return 'boss';
+  if((m==='story1'||m==='story2')&&typeof B!=='undefined'&&B&&brute.root.visible&&['chase','windup','act','recover','stun'].includes(B.state)&&Math.hypot(P.x-B.x,P.z-B.z)<40) return 'boss';
+  return null; }catch(e){ return null; } }
+{ const _sm=SND.setMood.bind(SND); SND.setMood=function(k){ if(!MOODS[k]) k=k==='boss'?'fight':'explore'; const b=fxBossMood(); if(b&&!['hush','camp'].includes(k)) k=b; return _sm(k); }; }
+setInterval(()=>{ try{ const b=fxBossMood(); if(b&&SND.want!==b&&SND.want!=='hush') SND.want=b; else if(!b&&(SND.want==='semi'||SND.want==='boss')) SND.want=(hunt&&hunt.mission)?'explore':'camp'; }catch(e){} },400);
+
 /* =============== CAMPAIGN 1.0 · STORY 1: THE LONG NIGHT (v2: one-way route) =============== */
 // Hidden test build (story.html). Her live game (canyon.html) never loads this.
 // Route: trail -> arches (winch) -> creek -> pond -> grotto -> ledge -> carved-sun gate -> nest. Things close behind her.
