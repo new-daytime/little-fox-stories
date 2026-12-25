@@ -2084,7 +2084,7 @@ function fxBossMood(){ try{ const m=hunt&&hunt.mission||''; if(mode!=='hunt'||!m
 setInterval(()=>{ try{ const b=fxBossMood(); if(b&&SND.want!==b&&SND.want!=='hush') SND.want=b; else if(!b&&(SND.want==='semi'||SND.want==='boss')) SND.want=(hunt&&hunt.mission)?'explore':'camp'; }catch(e){} },400);
 
 // build tag so we can tell which version is loaded
-setTimeout(()=>{ try{ const d=document.createElement('div'); d.id='fxVer'; d.textContent='build #70 · 12/25 1:12am'; d.style.cssText='position:fixed;left:6px;bottom:4px;z-index:5;font:700 10px Nunito,sans-serif;color:rgba(255,255,255,.55);pointer-events:none;text-shadow:0 1px 2px #000'; document.body.appendChild(d); }catch(e){} },1500);
+setTimeout(()=>{ try{ const d=document.createElement('div'); d.id='fxVer'; d.textContent='build #71 · 12/25 1:40am'; d.style.cssText='position:fixed;left:6px;bottom:4px;z-index:5;font:700 10px Nunito,sans-serif;color:rgba(255,255,255,.55);pointer-events:none;text-shadow:0 1px 2px #000'; document.body.appendChild(d); }catch(e){} },1500);
 
 /* ===== TEST ONLY: cutscene markers. Walk near a spot and a badge by the build tag says a cutscene goes here (built ✓ or planned ○). Hidden in play.html. ===== */
 const FXCUT={
@@ -2190,6 +2190,29 @@ setInterval(()=>{ try{ if(!window.__walkMode||typeof world==='undefined'||!world
 
 /* Desktop: a small hint for turning the camera */
 setTimeout(()=>{ try{ if(matchMedia('(pointer:fine)').matches){ const h=document.createElement('div'); h.style.cssText='position:fixed;left:10px;bottom:52px;z-index:30;font:700 11px Nunito,sans-serif;color:#fff6e9;background:rgba(43,39,82,.7);padding:5px 9px;border-radius:10px;pointer-events:none'; h.innerHTML='WASD / arrows move · Space jump · J attack · K roll · E talk/use · Q coffee · <b>Z / X turn camera</b> (or drag)'; document.body.appendChild(h); setInterval(()=>{ h.style.display=(typeof mode!=='undefined'&&mode==='hunt'&&!scene)?'block':'none'; },500); } }catch(e){} },1500);
+
+/* Auto cutscenes (Dec 25): the planned story moments get a short camera scene first (wide on the place, then in close on the fox),
+   then the moment plays as it always did. Each one plays once per run. The words stay the story's own (the place name is the title). */
+const FXAUTO={
+ story2:{wheel:['The Dam Wheels',()=>true],steeple:['The Steeple',()=>true]},
+ sketch3:{door:['The Elder Tree',()=>true],bell:['The Bell Tree',()=>true]},
+ sketch4:{dusty:['The Gift Shop',()=>true],stella:['The Observatory',()=>typeof D4!=='undefined'&&D4&&D4.step==='talk']},
+ sketch5:{nest:['The Crow’s Nest',()=>true],buttons:['Mission Control',()=>true],octo:['The Deep',()=>true]},
+ sketch6:{patrol:['The Ski Village',()=>!P6.metPatrol],maple:['The Lodge',()=>!P6.maple],fire:['The Lodge Fire',()=>P6.fireOut&&!P6.fire&&P6.hasWood],den:['The Ice Caves',()=>!P6.cub],run:['The Big Saucer Run',()=>P6.cub&&!P6.run&&!P6.ran],cairn:['The Summit',()=>true],scope:['The Summit Telescope',()=>!P6.done]},
+ sketch7:{rosa:['Abuela Rosa’s Stoop',()=>!C7.said.rosaTalk],cat:['The Fire Escape',()=>!C7.cat]},
+ sketch9:{drive:['The Crawler Bay',()=>!L9.cr&&L9.stage==='bay'],hatch:['The Capsule',()=>L9.top&&L9.parked],seat:['Two Seats',()=>!L9.lift]},
+ sketch10:{tower:['R’s Signal Tower',()=>!MN.tower&&!MN.swarm],seed:['The Seed of Light',()=>MN.tower&&!MN.done],notebook:['R’s Notebook',()=>!MN.said.nb],window:['The Big Window',()=>!MN.said.win]}};
+setTimeout(()=>{ try{ for(const m in FXAUTO) for(const id in FXAUTO[m]){ const L=FXCUT[m]; if(!L) continue; const e=L.find(q=>q[0]===id); if(e) e[2]=1; } const b=(FXCUT.sketch9||[]).find(q=>q[0]==='breaker'); if(b) b[2]=1; }catch(e){}
+  const _mi=missionInteract; missionInteract=function(it){ try{ const T=hunt&&FXAUTO[hunt.mission], A=T&&it&&T[it.id]; const key=hunt.mission+':'+it.id; fxAutoCut.done=fxAutoCut.done||{};
+      if(A&&!fxAutoCut.done[key]&&!scene&&A[1]()){ fxAutoCut.done[key]=1; return fxAutoCut(it,A[0],()=>_mi(it)); } }catch(e){ console.error('autocut',e); } return _mi(it); }; },0);
+function fxAutoCut(it,title,then){ const I=window.__inside, ty=it.yy!=null?it.yy:CH(it.x,it.z); let dx=it.x-P.x, dz=it.z-P.z; const dl=Math.hypot(dx,dz)||1; dx/=dl; dz/=dl;
+  const far=I?Math.min(7,Math.max(I.w,I.d)*.35):12, hi=I?Math.min(3.2,(I.h||4)-.6):6.5; const T=new THREE.Vector3(it.x,ty+1,it.z); let best=null, bestD=-1;
+  try{ const rc=new THREE.Raycaster(), objs=[]; world.scene.traverse(o=>{ if(o.isMesh&&o.visible&&!(o.material&&o.material.transparent&&o.material.opacity<.6)) objs.push(o); });
+    for(let k=0;k<12;k++){ const a=Math.atan2(-dx,-dz)+(k%2?1:-1)*Math.ceil(k/2)*.5; for(const f of [1,.7,.45]){ const C=new THREE.Vector3(it.x+Math.sin(a)*far*f,ty+hi*(.6+.4*f),it.z+Math.cos(a)*far*f); const dir=C.clone().sub(T), L=dir.length(); rc.set(T,dir.normalize()); rc.far=L; const h=rc.intersectObjects(objs,false).filter(q=>q.distance>.8); const free=h.length?h[0].distance:L; if(free>=L-.3){ best=C; break; } if(free>bestD){ bestD=free; best=T.clone().add(dir.multiplyScalar(Math.max(1.5,free-.6))); } } if(best&&best.__ok) break; if(best&&best.distanceTo(T)>far*.4&&bestD<0) break; } }catch(e){}
+  if(!best) best=new THREE.Vector3(it.x-dx*far,ty+hi,it.z-dz*far); const C=best;
+  playScene(null,()=>{ try{ then&&then(); }catch(e){ console.error(e); } },{title,shots:[
+    {cut:1,cam:{at:()=>[C.x,C.z,C.y]},look:{at:()=>[it.x,it.z,ty+1]},move:0,hold:2.6,who:'',text:title}]}); }
+window.__fxMI=it=>missionInteract(it);
 
 /* =============== CAMPAIGN 1.0 · STORY 1: THE LONG NIGHT (v2: one-way route) =============== */
 // Hidden test build (story.html). Her live game (canyon.html) never loads this.
