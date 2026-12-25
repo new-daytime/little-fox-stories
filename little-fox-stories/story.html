@@ -2079,7 +2079,7 @@ function fxBossMood(){ try{ const m=hunt&&hunt.mission||''; if(mode!=='hunt'||!m
 setInterval(()=>{ try{ const b=fxBossMood(); if(b&&SND.want!==b&&SND.want!=='hush') SND.want=b; else if(!b&&(SND.want==='semi'||SND.want==='boss')) SND.want=(hunt&&hunt.mission)?'explore':'camp'; }catch(e){} },400);
 
 // build tag so we can tell which version is loaded
-setTimeout(()=>{ try{ const d=document.createElement('div'); d.id='fxVer'; d.textContent='build #61 · 12/24 11:05pm'; d.style.cssText='position:fixed;left:6px;bottom:4px;z-index:5;font:700 10px Nunito,sans-serif;color:rgba(255,255,255,.55);pointer-events:none;text-shadow:0 1px 2px #000'; document.body.appendChild(d); }catch(e){} },1500);
+setTimeout(()=>{ try{ const d=document.createElement('div'); d.id='fxVer'; d.textContent='build #62 · 12/24 11:08pm'; d.style.cssText='position:fixed;left:6px;bottom:4px;z-index:5;font:700 10px Nunito,sans-serif;color:rgba(255,255,255,.55);pointer-events:none;text-shadow:0 1px 2px #000'; document.body.appendChild(d); }catch(e){} },1500);
 
 /* ===== TEST ONLY: cutscene markers. Walk near a spot and a badge by the build tag says a cutscene goes here (built ✓ or planned ○). Hidden in play.html. ===== */
 const FXCUT={
@@ -2154,6 +2154,18 @@ setInterval(()=>{},1000);
       s1Say(F.calm===1?(L.calm1||'Easy… easy. It flinched, but it didn’t run.'):(L.calm2||'Almost. It’s listening.'),1.8); F.st='atk'; F.t=0; F.cd=1.4; F.pat=0; }
     if(F.t>5&&F.glow){ sc.remove(F.glow); F.glow=null; F.st='atk'; F.cd=.8; s1Say(L.slow||'Too slow… it’s up again.',1.4); } }
   }catch(e){ console.error('fight',e); } })(); })();
+
+/* Dialogue cards: a picture tile on the left (about 30%) that matches what's being said, text on the right, left-aligned. */
+(function(){ const css=document.createElement('style'); css.textContent=
+ '#scene .sbar.bot.fxTh{display:grid;grid-template-columns:30% 1fr;grid-template-rows:1fr auto;column-gap:14px;align-items:center;text-align:left}'+
+ '#scene .sbar.bot.fxTh #scL{grid-column:2;grid-row:1;text-align:left;margin:0}#scene .sbar.bot.fxTh .skip{grid-column:2;grid-row:2;text-align:left;justify-self:start}'+
+ '#scThumb{grid-column:1;grid-row:1 / span 2;aspect-ratio:1/1;width:100%;max-width:120px;justify-self:center;border-radius:18px;background:radial-gradient(circle at 50% 40%,#3a3466,#1b1838);box-shadow:inset 0 0 0 2px rgba(242,193,78,.55);display:flex;align-items:center;justify-content:center;font-size:clamp(34px,11vw,64px);animation:fxThPop .35s ease}'+
+ '@keyframes fxThPop{0%{transform:scale(.7);opacity:0}100%{transform:scale(1);opacity:1}}';
+ document.head.appendChild(css);
+ const K=[[/walkie|radio/i,'📻'],[/seat|for two/i,'💺'],[/rocket|launch|liftoff/i,'🚀'],[/crawler|drive/i,'🚜'],[/climb|stairs|ladder/i,'🧗'],[/power|breaker|light|lamp|glow/i,'💡'],[/coffee|cold foam/i,'☕'],[/moon/i,'🌙'],[/star/i,'⭐'],[/kitty|kitties|cat\b|gordito/i,'🐱'],[/map/i,'🗺️'],[/key/i,'🔑'],[/vault/i,'🔐'],[/subway|train|tunnel|station/i,'🚇'],[/taco/i,'🌮'],[/snow|ice|frozen|cold/i,'❄️'],[/lava|fire|warm|volcano|magma/i,'🔥'],[/otter/i,'🦦'],[/turtle/i,'🐢'],[/pelican|bird|gull|owl|hoot/i,'🦉'],[/fish|ocean|sea|water|swim|flood/i,'🌊'],[/tree|forest|woods/i,'🌲'],[/flower|bloom/i,'🌸'],[/journal|book|note|letter|postcard|guest book/i,'📖'],[/tape|recording|voice/i,'📼'],[/lens|telescope/i,'🔭'],[/lantern/i,'🏮'],[/seed/i,'🌱'],[/hushed|shadow|dark|mask/i,'🌑'],[/door|gate/i,'🚪'],[/nest|egg/i,'🥚'],[/spider|web/i,'🕸️'],[/pup|dog|kiddo/i,'🐶'],[/home|camp/i,'🏕️'],[/help|thank/i,'🤝'],[/left|gone|nobody|empty/i,'🕰️']];
+ const pick=t=>{ for(const [r,e] of K) if(r.test(t)) return e; return '🦊'; };
+ let last='';
+ setInterval(()=>{ try{ const L=document.getElementById('scL'); if(!L) return; const bar=L.parentElement; const sc=document.getElementById('scene'); if(!sc||sc.hidden){ last=''; return; } const t=L.textContent||''; if(!t.trim()) return; if(!bar.classList.contains('fxTh')) bar.classList.add('fxTh'); let th=document.getElementById('scThumb'); if(!th){ th=document.createElement('div'); th.id='scThumb'; bar.insertBefore(th,bar.firstChild); } if(t!==last){ last=t; const e=pick(t.replace(/^[A-Z ’']{2,}\s/,'')); if(th.textContent!==e){ th.textContent=e; th.style.animation='none'; void th.offsetWidth; th.style.animation=''; } } }catch(e){} },120); })();
 
 /* =============== CAMPAIGN 1.0 · STORY 1: THE LONG NIGHT (v2: one-way route) =============== */
 // Hidden test build (story.html). Her live game (canyon.html) never loads this.
