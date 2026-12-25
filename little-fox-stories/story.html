@@ -1786,6 +1786,11 @@ window.__inside=null;
 function fxInterior(scene,walls,plats,fade,list,o){ const I=Object.assign({h:4,wall:'#c8a880',floor:'#8a6a4a',light:'#ffc890'},o); const {w,d,h,ox,oy,oz}=I;
   const g=new THREE.Group(); scene.add(g); I.g=g;
   const fl=new THREE.Mesh(new THREE.BoxGeometry(w+.6,.3,d+.6),flat(I.floor)); fl.position.set(ox,oy-.15,oz); g.add(fl);
+  { // the way out: a lit doorway, a green EXIT sign and a glowing mat, so you can always find the door back
+    const zE=oz+d/2-.08, fr=flat('#e8dcc4'); for(const sd of [-1,1]){ const p=new THREE.Mesh(new THREE.BoxGeometry(.25,2.6,.2),fr); p.position.set(ox+sd*1.25,oy+1.3,zE); g.add(p); } const t=new THREE.Mesh(new THREE.BoxGeometry(2.75,.25,.2),fr); t.position.set(ox,oy+2.6,zE); g.add(t);
+    const dr=new THREE.Mesh(new THREE.PlaneGeometry(2.2,2.45),new THREE.MeshBasicMaterial({color:col('#fff2c8'),transparent:true,opacity:.55})); dr.position.set(ox,oy+1.25,zE-.02); dr.rotation.y=Math.PI; g.add(dr);
+    const cv=document.createElement('canvas'); cv.width=128; cv.height=48; const c=cv.getContext('2d'); c.fillStyle='#1f9a4a'; c.fillRect(0,0,128,48); c.fillStyle='#fff'; c.font='bold 30px sans-serif'; c.textAlign='center'; c.fillText('EXIT',64,35); const sg=new THREE.Mesh(new THREE.PlaneGeometry(1.1,.42),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(cv)})); sg.position.set(ox,oy+3.05,zE-.05); sg.rotation.y=Math.PI; g.add(sg);
+    const mat=new THREE.Mesh(new THREE.CircleGeometry(1.1,24),new THREE.MeshBasicMaterial({color:col('#7fe0a0'),transparent:true,opacity:.35,depthWrite:false})); mat.rotation.x=-Math.PI/2; mat.position.set(ox,oy+.03,zE-1); g.add(mat); }
   const nx=Math.ceil(w/2.4), nz=Math.ceil(d/2.4); for(let i=0;i<nx;i++) for(let j=0;j<nz;j++) plats.push({x:ox-w/2+(i+.5)*w/nx,z:oz-d/2+(j+.5)*d/nz,r:Math.max(w/nx,d/nz)*.78,top:oy});
   const wm=new THREE.MeshToonMaterial({color:col(I.wall)}); const side=(x1,z1,x2,z2,gap)=>{ const L=Math.hypot(x2-x1,z2-z1), parts=gap?[[0,.5-gap/L/2],[.5+gap/L/2,1]]:[[0,1]];
     for(const [a,b] of parts){ const ax=lerp(x1,x2,a), az=lerp(z1,z2,a), bx=lerp(x1,x2,b), bz=lerp(z1,z2,b), l=Math.hypot(bx-ax,bz-az); const m=new THREE.Mesh(new THREE.BoxGeometry(l,h,.3),wm.clone()); m.position.set((ax+bx)/2,oy+h/2,(az+bz)/2); m.rotation.y=-Math.atan2(bz-az,bx-ax); g.add(m); fade.push(m); walls.push({x1:ax,z1:az,x2:bx,z2:bz,y0:oy-1,y1:oy+h+1}); }
@@ -2079,7 +2084,7 @@ function fxBossMood(){ try{ const m=hunt&&hunt.mission||''; if(mode!=='hunt'||!m
 setInterval(()=>{ try{ const b=fxBossMood(); if(b&&SND.want!==b&&SND.want!=='hush') SND.want=b; else if(!b&&(SND.want==='semi'||SND.want==='boss')) SND.want=(hunt&&hunt.mission)?'explore':'camp'; }catch(e){} },400);
 
 // build tag so we can tell which version is loaded
-setTimeout(()=>{ try{ const d=document.createElement('div'); d.id='fxVer'; d.textContent='build #64 · 12/24 11:12pm'; d.style.cssText='position:fixed;left:6px;bottom:4px;z-index:5;font:700 10px Nunito,sans-serif;color:rgba(255,255,255,.55);pointer-events:none;text-shadow:0 1px 2px #000'; document.body.appendChild(d); }catch(e){} },1500);
+setTimeout(()=>{ try{ const d=document.createElement('div'); d.id='fxVer'; d.textContent='build #65 · 12/24 11:15pm'; d.style.cssText='position:fixed;left:6px;bottom:4px;z-index:5;font:700 10px Nunito,sans-serif;color:rgba(255,255,255,.55);pointer-events:none;text-shadow:0 1px 2px #000'; document.body.appendChild(d); }catch(e){} },1500);
 
 /* ===== TEST ONLY: cutscene markers. Walk near a spot and a badge by the build tag says a cutscene goes here (built ✓ or planned ○). Hidden in play.html. ===== */
 const FXCUT={
