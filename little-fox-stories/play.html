@@ -2068,6 +2068,7 @@ function fxBossMood(){ try{ const m=hunt&&hunt.mission||''; if(mode!=='hunt'||!m
   if(m==='sketch3'&&typeof F3!=='undefined'&&F3){ if(F3.moth&&F3.moth.st!=='calm') return 'boss'; if(F3.hoot&&F3.hoot.st&&!['wait','calm'].includes(F3.hoot.st)) return 'semi'; }
   if(m==='sketch4'&&typeof D4!=='undefined'&&D4){ if(D4.boss&&!D4.boss.done) return 'boss'; if(D4.taran&&D4.taran!=='calm') return 'semi'; }
   if(m==='sketch5'&&typeof O5!=='undefined'&&O5){ if(O5.wm&&!O5.done) return 'boss'; if(O5.g&&!O5.gulpCalm) return 'semi'; }
+  if(m==='sketch6'&&typeof P6!=='undefined'&&P6&&P6.tf&&!P6.gate2&&P6.floes<3) return 'semi';
   if(m==='s2falls'&&typeof S5!=='undefined'&&S5&&S5.awake===true&&!S5.storm) return 'boss';
   if((m==='story1'||m==='story2')&&typeof B!=='undefined'&&B&&brute.root.visible&&['chase','windup','act','recover','stun'].includes(B.state)&&Math.hypot(P.x-B.x,P.z-B.z)<40) return 'boss';
   return null; }catch(e){ return null; } }
@@ -4637,7 +4638,7 @@ function p6Interact(it){ const p=world.props;
   if(id==='cairn'){ s1Say('A stack of stones… and the top one has an “R” scratched into it.',2.6); return; }
   if(id==='scope'){ if(P6.done){ s1Say('The telescope, still pointed at the moon. “The light came from up there.”',3); return; } P6.done=true; SND.chime(); s1Say('The telescope… pointed at the moon. And taped to it, a note: “The light came from up there.”',3.4); setTimeout(()=>s1Say('That’s where he went. The moon.',2.4),3600); setTimeout(()=>callout('Snowy Peak done! Next: the City.',4),6400); return; } }
 function p6FrostIntro(){ const p=world.props, fm=p.frost; P6.frostIntro=true; SND.creep&&SND.creep(); s1Say('The ground is shaking… something huge is waking up.',2.2); let t=0; const y0=fm.position.y; const iv=setInterval(()=>{ t+=.03; fm.position.y=y0+Math.sin(Math.min(1,t)*Math.PI)*3; fm.rotation.y+=.05; P6.shake=Math.max(P6.shake,.4); for(let i=0;i<3;i++){ const s=v8Smoke('#ffffff',.8); s.scale.setScalar(2+Math.random()*2); s.position.set(fm.position.x+rand(-6,6),fm.position.y+rand(0,4),fm.position.z+rand(-6,6)); world.scene.add(s); setTimeout(()=>world.scene.remove(s),700); } if(t>=1.6){ clearInterval(iv); fm.position.y=y0; P6.shake=1; SND.crash&&SND.crash(); s1Say('FROSTMANE! She howls up a wall of wind! (In the story: the fight.)',3.2); setTimeout(()=>{ s1Say('…She’s tired. Calm. She’s letting me pass to the observatory.',2.8); P6.frost=true; p.gate4.y1=-50; p.gate4.y0=-60; },4200); } },40); }
-function p6Tick(dt,T){ if(!P6) return; const p=world.props; o5Walls(); const y=(P.y!=null?P.y:CH(P.x,P.z)); const I=window.__inside; p6Ice(dt,T,y,I); p6LiftGame(dt,T);
+function p6Tick(dt,T){ if(!P6) return; const p=world.props; o5Walls(); const y=(P.y!=null?P.y:CH(P.x,P.z)); const I=window.__inside; p6Ice(dt,T,y,I); p6LiftGame(dt,T); p6Tusk(dt,T,y);
   // lifts: chairs cycle; waiting rider sits on the next chair that comes around, rides at chair speed, hops off at the top
   for(const f of p.lifts){ const [ax,az,ay]=f.L.a, [bx,bz,by]=f.L.b; for(const c of f.chairs){ c.t=(c.t+dt/f.dur)%1; c.g.position.set(lerp(ax,bx,c.t),f.cy(c.t),lerp(az,bz,c.t)); } }
   if(P6.lift){ const L=P6.lift, f=L.f, [ax,az]=f.L.a; if(L.wait){ const c=L.wait; if(Math.hypot(P.x-ax,P.z-az)>4){ P6.lift=null; } else if(c.t<L.last){ L.wait=null; L.ch=c; SND.whoosh(); if(!P6.said['lift'+f.L.n]){ P6.said['lift'+f.L.n]=1; s1Say({A:'Up we go… is that a MOOSE down there? And her baby!',B:'A frozen river below… otters sliding on it! And an eagle!',C:'A frozen waterfall… and I can see the ice caves way up there.',D:'The lodge! Smoke from the chimney… and the storm’s rolling in.'}[f.L.n],3); } } else L.last=c.t; }
@@ -4726,6 +4727,22 @@ function p6LiftGame(dt,T){ const on=P6.lift&&P6.lift.ch&&!scene; const G=P6.lg||
   if(G.owl){ const O=G.owl, v=O.g.position; O.t+=dt; v.x=lerp(v.x,P.x,dt*1.3); v.z=lerp(v.z,P.z,dt*1.3); v.y=lerp(v.y,py,dt*1.3); O.g.lookAt(P.x,py,P.z); O.g.children.forEach((c,i)=>{ if(i) c.rotation.z=Math.sin(T*18)*.4; }); const d=Math.hypot(v.x-P.x,v.z-P.z,v.y-py);
     if(tap&&d<3.2){ try{ SND.hit(); }catch(e){} s1Say('Bonk! Shoo!',.8); O.flee=1; }
     if(O.flee){ v.y+=dt*10; if(v.y>py+12){ sc.remove(O.g); G.owl=null; } } else if(d<1){ try{ hurtP(5,v.x,v.z); }catch(e){} s1Say('Hey! Rude!',.8); O.flee=1; } else if(O.t>9){ sc.remove(O.g); G.owl=null; } } }
+
+/* BIG TUSK (semi-boss): scared for her pups, she belly-slides at you. A red stripe on the ice shows where. Dodge, and push the three floes while she's not looking. Arctic terns dive-bomb too. */
+function p6Tusk(dt,T,y){ const p=world.props, t=p.tusk; if(!t||P6.gate2||P6.floes>=3) { if(P6.tf&&P6.tf.sm) P6.tf.sm.visible=false; return; } const sc=world.scene;
+  const d0=Math.hypot(P.x-t.position.x,P.z-t.position.z);
+  if(!P6.tf){ if(d0<15&&!scene){ const sm=new THREE.Mesh(new THREE.PlaneGeometry(2.4,1),new THREE.MeshBasicMaterial({color:col('#e0485e'),transparent:true,opacity:0,depthWrite:false,side:THREE.DoubleSide})); sm.rotation.x=-Math.PI/2; sc.add(sm); M.objs.push(sm);
+      P6.tf={t:0,cd:2.5,st:'idle',hx:t.position.x,hz:t.position.z,sm,tern:null,tcd:5}; try{ fxVoice('gulp'); SND.roar&&SND.roar(); }catch(e){} shake=.4; s1Say('She’s charging! She thinks I’m after her pups!',2.4); callout('{m:Red stripe} = she slides. Dodge, then push the {s:floes}.',3.5); } return; }
+  const F=P6.tf; F.t+=dt;
+  if(F.st==='idle'){ t.position.x=lerp(t.position.x,F.hx,dt*2); t.position.z=lerp(t.position.z,F.hz,dt*2); F.cd-=dt; if(F.cd<=0&&d0<26){ F.st='aim'; F.at=0; const dx=P.x-t.position.x, dz=P.z-t.position.z, dl=Math.hypot(dx,dz)||1; F.ux=dx/dl; F.uz=dz/dl; F.L=Math.min(20,dl+5); F.sx=t.position.x; F.sz=t.position.z; t.rotation.y=Math.atan2(F.ux,F.uz); try{ SND.warn(); }catch(e){} } }
+  else if(F.st==='aim'){ F.at+=dt; const mx=F.sx+F.ux*F.L/2, mz=F.sz+F.uz*F.L/2; F.sm.position.set(mx,CH(mx,mz)+.08,mz); F.sm.scale.set(1.2,F.L,1); F.sm.rotation.z=-Math.atan2(F.ux,F.uz)+Math.PI; F.sm.material.opacity=.25+.3*Math.sin(F.at*18); if(F.at>1.1){ F.st='slide'; F.at=0; F.hit=0; try{ SND.whoosh(); }catch(e){} } }
+  else if(F.st==='slide'){ F.at+=dt; const k=Math.min(1,F.at/.7); t.position.x=F.sx+F.ux*F.L*k; t.position.z=F.sz+F.uz*F.L*k; t.position.y=CH(t.position.x,t.position.z); for(let i=0;i<2;i++) puff(t.position.x,t.position.y+.3,t.position.z,TEX.white,.7,rand(-2,2),rand(1,2),rand(-2,2),.5,0);
+    if(!F.hit&&Math.hypot(P.x-t.position.x,P.z-t.position.z)<2.6&&P.state!=='roll'&&(P.y==null||P.y<CH(P.x,P.z)+1)){ F.hit=1; hurtP(12,t.position.x,t.position.z); }
+    if(k>=1){ F.st='idle'; F.cd=3.2+Math.random()*1.4; F.sm.material.opacity=0; shake=Math.max(shake,.3); try{ SND.crash(); }catch(e){} if(!F.said){ F.said=1; s1Say('She slammed the ice! It’s cracking!',1.6); } } }
+  // arctic terns
+  F.tcd-=dt; if(!F.tern&&F.tcd<=0){ F.tcd=5+Math.random()*3; const g=glowSprite(TEX.white,1.3,.95); g.position.set(P.x+rand(-12,12),CH(P.x,P.z)+10,P.z+rand(-12,12)); sc.add(g); F.tern={g,t:0,tx:P.x,tz:P.z}; if(!P6.said.tern){ P6.said.tern=1; s1Say('Terns! Diving at me!',1.2); } }
+  if(F.tern){ const q=F.tern, v=q.g.position; q.t+=dt; if(q.t<1.2){ q.tx=lerp(q.tx,P.x,dt*2); q.tz=lerp(q.tz,P.z,dt*2); } const k=Math.min(1,q.t/1.6); v.x=lerp(v.x,q.tx,dt*3); v.z=lerp(v.z,q.tz,dt*3); v.y=lerp(v.y,CH(q.tx,q.tz)+1,k*dt*4);
+    if(!q.hit&&Math.hypot(P.x-v.x,P.z-v.z)<1.2&&v.y<CH(P.x,P.z)+2.2&&P.state!=='roll'){ q.hit=1; hurtP(5,v.x,v.z); } if(q.t>2.2){ sc.remove(q.g); F.tern=null; } } }
 
 /* =============== STORY 7: THE CITY — v2, built from Brian's blueprint v2 (Dec 19) ===============
    Ch1 the freeway: start on the far-left on-ramp, a wide jammed freeway across the whole bottom (cars + bus to climb, rubble mounds), north up the east side,
