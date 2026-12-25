@@ -1729,7 +1729,7 @@ function startMission(id){ if(id==='tower') startHunt('tower'); }
   addEventListener('pointerdown',e=>{ if(typeof mode==='undefined'||mode!=='hunt'||scene||!$('sheet').hidden) return; if(e.target&&e.target.closest&&e.target.closest('button')) return; if(e.pointerType!=='mouse'&&e.clientX<innerWidth*.55) return; dr={id:e.pointerId,x:e.clientX,y:e.clientY,moved:false}; },true);
   addEventListener('pointermove',e=>{ if(!dr||e.pointerId!==dr.id) return; const dx=e.clientX-dr.x; if(!dr.moved&&Math.abs(dx)>14) dr.moved=true; if(dr.moved){ turn(dx*K); dr.x=e.clientX; } },true);
   const up=e=>{ if(dr&&e.pointerId===dr.id) dr=null; }; addEventListener('pointerup',up,true); addEventListener('pointercancel',up,true);
-  const keys={}; addEventListener('keydown',e=>{ if(e.key==='q'||e.key==='Q'||e.key==='ArrowLeft') keys.q=1; if(e.key==='e'||e.key==='E'||e.key==='ArrowRight') keys.e=1; }); addEventListener('keyup',e=>{ if(e.key==='q'||e.key==='Q'||e.key==='ArrowLeft') keys.q=0; if(e.key==='e'||e.key==='E'||e.key==='ArrowRight') keys.e=0; });
+  const keys={}; addEventListener('keydown',e=>{ if(e.key==='z'||e.key==='Z') keys.q=1; if(e.key==='x'||e.key==='X') keys.e=1; }); addEventListener('keyup',e=>{ if(e.key==='z'||e.key==='Z') keys.q=0; if(e.key==='x'||e.key==='X') keys.e=0; });
   let last=performance.now(); (function loop(){ requestAnimationFrame(loop); const now=performance.now(), dt=Math.min(.05,(now-last)/1000); last=now; try{ if(mode==='hunt'&&!scene){ if(keys.q) turn(-2.2*dt); if(keys.e) turn(2.2*dt); } }catch(e){} })();
   window.__turnCam=turn; })();
 // 2) A cleaner screen (Dec 15): View High/Low and Pause live INSIDE the menu; smaller, tighter action buttons; slimmer HP/ST bars; the story chip is hidden on phones.
@@ -2084,7 +2084,7 @@ function fxBossMood(){ try{ const m=hunt&&hunt.mission||''; if(mode!=='hunt'||!m
 setInterval(()=>{ try{ const b=fxBossMood(); if(b&&SND.want!==b&&SND.want!=='hush') SND.want=b; else if(!b&&(SND.want==='semi'||SND.want==='boss')) SND.want=(hunt&&hunt.mission)?'explore':'camp'; }catch(e){} },400);
 
 // build tag so we can tell which version is loaded
-setTimeout(()=>{ try{ const d=document.createElement('div'); d.id='fxVer'; d.textContent='build #68 · 12/24 11:20pm'; d.style.cssText='position:fixed;left:6px;bottom:4px;z-index:5;font:700 10px Nunito,sans-serif;color:rgba(255,255,255,.55);pointer-events:none;text-shadow:0 1px 2px #000'; document.body.appendChild(d); }catch(e){} },1500);
+setTimeout(()=>{ try{ const d=document.createElement('div'); d.id='fxVer'; d.textContent='build #69 · 12/24 11:22pm'; d.style.cssText='position:fixed;left:6px;bottom:4px;z-index:5;font:700 10px Nunito,sans-serif;color:rgba(255,255,255,.55);pointer-events:none;text-shadow:0 1px 2px #000'; document.body.appendChild(d); }catch(e){} },1500);
 
 /* ===== TEST ONLY: cutscene markers. Walk near a spot and a badge by the build tag says a cutscene goes here (built ✓ or planned ○). Hidden in play.html. ===== */
 const FXCUT={
@@ -2189,7 +2189,7 @@ setInterval(()=>{ try{ if(!window.__walkMode||typeof world==='undefined'||!world
 }catch(e){} },300);
 
 /* Desktop: a small hint for turning the camera */
-setTimeout(()=>{ try{ if(matchMedia('(pointer:fine)').matches){ const h=document.createElement('div'); h.style.cssText='position:fixed;left:10px;bottom:52px;z-index:30;font:700 11px Nunito,sans-serif;color:#fff6e9;background:rgba(43,39,82,.7);padding:5px 9px;border-radius:10px;pointer-events:none'; h.textContent='Turn camera: ← → or Q / E, or drag with the mouse'; document.body.appendChild(h); setInterval(()=>{ h.style.display=(typeof mode!=='undefined'&&mode==='hunt'&&!scene)?'block':'none'; },500); } }catch(e){} },1500);
+setTimeout(()=>{ try{ if(matchMedia('(pointer:fine)').matches){ const h=document.createElement('div'); h.style.cssText='position:fixed;left:10px;bottom:52px;z-index:30;font:700 11px Nunito,sans-serif;color:#fff6e9;background:rgba(43,39,82,.7);padding:5px 9px;border-radius:10px;pointer-events:none'; h.innerHTML='WASD / arrows move · Space jump · J attack · K roll · E talk/use · Q coffee · <b>Z / X turn camera</b> (or drag)'; document.body.appendChild(h); setInterval(()=>{ h.style.display=(typeof mode!=='undefined'&&mode==='hunt'&&!scene)?'block':'none'; },500); } }catch(e){} },1500);
 
 /* =============== CAMPAIGN 1.0 · STORY 1: THE LONG NIGHT (v2: one-way route) =============== */
 // Hidden test build (story.html). Her live game (canyon.html) never loads this.
