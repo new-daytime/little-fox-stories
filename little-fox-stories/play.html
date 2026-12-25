@@ -2075,7 +2075,26 @@ function fxBossMood(){ try{ const m=hunt&&hunt.mission||''; if(mode!=='hunt'||!m
 setInterval(()=>{ try{ const b=fxBossMood(); if(b&&SND.want!==b&&SND.want!=='hush') SND.want=b; else if(!b&&(SND.want==='semi'||SND.want==='boss')) SND.want=(hunt&&hunt.mission)?'explore':'camp'; }catch(e){} },400);
 
 // build tag so we can tell which version is loaded
-setTimeout(()=>{ try{ const d=document.createElement('div'); d.id='fxVer'; d.textContent='build 12/24 9:25pm'; d.style.cssText='position:fixed;left:6px;bottom:4px;z-index:5;font:700 10px Nunito,sans-serif;color:rgba(255,255,255,.55);pointer-events:none;text-shadow:0 1px 2px #000'; document.body.appendChild(d); }catch(e){} },1500);
+setTimeout(()=>{ try{ const d=document.createElement('div'); d.id='fxVer'; d.textContent='build 12/24 10:00pm'; d.style.cssText='position:fixed;left:6px;bottom:4px;z-index:5;font:700 10px Nunito,sans-serif;color:rgba(255,255,255,.55);pointer-events:none;text-shadow:0 1px 2px #000'; document.body.appendChild(d); }catch(e){} },1500);
+
+/* ===== TEST ONLY: cutscene markers. Walk near a spot and a badge by the build tag says a cutscene goes here (built ✓ or planned ○). Hidden in play.html. ===== */
+const FXCUT={
+ story2:[['ferrylamp','Ferry lantern: R’s journal page',1],['wheel','Dam wheels: the turtle',0],['steeple','Empty bell hook: the missing bell',0],['plunge','Plunge pool: Bogmaw wakes',1]],
+ s2falls:[[[0,0],'Bogmaw calmed: the light rises from the pool',1]],
+ sketch3:[['elders','Kitty elders: the Hushed cut our bridges',1],['door','Elder Tree door: going inside',0],['bell','Bell Tree: the bells',0],['lookout','Old Hoot’s perch: semi-boss intro',1],['zipBig','Duskwing calmed → Hushed climbing the trunk',1]],
+ sketch4:[['dusty','Ghost town: the gift shop + the kitty',0],['gus','Red Mesa: Gus and Biscuit',1],['down','Slot canyon: the rim Hushed + flash flood',1],['zip','Sand flats rumble (Bristleback)',1],['stella','Observatory: Stella',0],['scope','Telescope: the light on the moon',1],['meteor','Crater: Stingshade rises',1],['hatch','Capsule: empty seat, Hushed take the core',1]],
+ sketch5:[['nest','Beach: baby turtles hatch',0],['feed','Old Gulp: semi-boss intro',0],['otter','Otter rescue',1],['buttons','Mission Control: screens haywire',0],['radio','Radio room: R’s voice',1],['mech','Crew quarters: Dale the mechanic',1],['lockers','Dive suit → Hushed chase to the moon pool',1],['octo','The deep: whale + octopus',0],['pearl0','Whirlmaw wakes / calmed',1]],
+ sketch6:[['patrol','Village start: why the mountain went dark',0],['lift','Chairlift ride: Hushed on a far ridge',0],['maple','Lodge: Maple + R in the guest book',0],['fire','Lodge: lights flicker, fire blows out, Hushed pass',0],['floe','Frozen lake: Big Tusk + pups',0],['den','Ice caves: snow leopard cub rescue',0],['run','Big saucer run (postcard keepsake)',0],['cairn','Summit: Frostmane calmed, avalanches stop',0],['scope','Telescope: R’s light → Hushed take the lens, peak freezes',0]],
+ sketch7:[['rosa','Abuela Rosa',0],['cat','Orange cat rescue',0],['ride','Subway ride',1],['draw','Vault: R’s childhood home, the sun drawings',1],['sign','Sign viewpoint',1],['b1','Skate the hill',1]],
+ sketch8:[['magma','Dr. Magma',0],['r2','Mine cart into the mountain',0],['cinder','Cinderback’s shell (boss)',0],['stash','Everything they stole: take it back',0],['throne','The throne room',0]],
+ sketch9:[['gil','Gil on the radio',1],['breaker','Lights on',0],['drive','Crawler drives out',0],['seat','The two seats: R’s rocket',0],['hatch','Capsule hatch',0]],
+ sketch10:[['lander','Lander landing',1],['tower','R’s signal tower',0],['seed','Split the seed’s light',0],['notebook','R’s notebook',0],['window','The big window: Earth',0]]};
+function fxIsTest(){ return /story\.html/.test(location.pathname)||/[?&]test/.test(location.search); }
+setInterval(()=>{ try{ let b=document.getElementById('fxCut'); const v=document.getElementById('fxVer'); if(!fxIsTest()){ if(v) v.style.display='none'; if(b) b.style.display='none'; return; }
+  if(!b){ b=document.createElement('div'); b.id='fxCut'; b.style.cssText='position:fixed;left:6px;bottom:18px;z-index:6;max-width:70vw;font:800 11px Nunito,sans-serif;padding:4px 8px;border-radius:8px;pointer-events:none;display:none;box-shadow:0 2px 6px rgba(0,0,0,.35)'; document.body.appendChild(b); }
+  const L=mode==='hunt'&&hunt&&FXCUT[hunt.mission]; if(!L||window.__inside&&false){ b.style.display='none'; return; } const I=Array.isArray(inter)?inter:inter(); let best=null,bd=14;
+  for(const [k,label,has] of L){ let pts=[]; if(Array.isArray(k)) pts=[{x:k[0],z:k[1]}]; else pts=I.filter(i=>i.id===k||(i.id||'').startsWith(k)&&k.length>2&&/\d$/.test(i.id)); for(const q of pts){ const d=Math.hypot(P.x-q.x,P.z-q.z); if(d<bd){ bd=d; best={label,has}; } } }
+  if(!best){ b.style.display='none'; return; } b.style.display='block'; b.style.background=best.has?'#2f7a4a':'#c9604d'; b.style.color='#fff'; b.textContent='🎬 CUTSCENE GOES HERE · '+best.label+(best.has?' · ✓ built':' · ○ planned'); }catch(e){} },300);
 
 /* =============== CAMPAIGN 1.0 · STORY 1: THE LONG NIGHT (v2: one-way route) =============== */
 // Hidden test build (story.html). Her live game (canyon.html) never loads this.
@@ -4558,7 +4577,7 @@ function p6Start(addI){ window.__ride=false; brute.root.visible=false; B.x=900; 
   setTimeout(()=>{ if(P6&&P6.intro){ camYawT=0; if(window.lowCam) window.lowCam.yaw=0; P.ang=Math.PI; } },4200);
   setTimeout(()=>{ if(P6&&P6.intro){ P6.intro=0; s1Say('And that’s where I’m going. All the way up.',2.6); callout('Snowy Peak: zigzag up the mountain. Four lifts, a lodge, a frozen lake, ice caves, and one big sled run.',6); } },6400);
   const add=o=>{ addI(o); return inter[inter.length-1]; }, glow=(c,s)=>()=>{ const g=new THREE.Group(); const sp=glowSprite(c||TEX.teal,s||1.4,.6); sp.position.y=.8; g.add(sp); g.userData.glow=sp; return g; }, none=()=>new THREE.Group();
-  { const [x,z]=S6(760,1095); const g=d4Person({shirt:'#d83a3a',hat:'beanie',hatC:'#f2f2f2',pants:'#2a2a3a'}); g.position.set(x,CH(x,z),z); g.rotation.y=Math.PI*.5; world.scene.add(g); M.objs.push(g); add({kind:'m-p6',id:'patrol',x:x+1.2,z:z,r:2.6,act:'Talk to the ski patrol',build:none}); }
+  { const [x,z]=S6(760,1095); const g=d4Person({shirt:'#d83a3a',hat:'beanie',hatC:'#f2f2f2',pants:'#2a2a3a'}); g.position.set(x,CH(x,z),z); g.rotation.y=Math.PI*.5; world.scene.add(g); M.objs.push(g); add({kind:'m-p6',id:'patrol',x:x+1.2,z:z,r:2.6,act:'Talk to the lift operator',build:none}); }
   add({kind:'m-p6',id:'snowman',x:p.snowmanAt[0],z:p.snowmanAt[1],r:2,act:'Look at the snowman',build:none});
   add({kind:'m-p6',id:'rental',x:p.rentalAt[0],z:p.rentalAt[1],r:2,act:'Look in the rental shack',build:none});
   add({kind:'m-p6sled',id:'bunny',x:p.bunnyTop[0],z:p.bunnyTop[1],yy:p.bunnyTop[2],r:1.8,act:'Hop on a saucer',build:glow(TEX.warm,1)});
@@ -4587,11 +4606,10 @@ function p6Start(addI){ window.__ride=false; brute.root.visible=false; B.x=900; 
   const mob=(k,sx,sy)=>{ const [x,z]=S6(sx,sy); const m=addMob(k,x,z); m.s1=1; };
   mob('hare',270,905); mob('hare',290,920); mob('hare',640,1090); mob('mite',560,1100); mob('mite',420,1060); mob('mite',300,1090); mob('mite',260,930); mob('mite',150,900); mob('afox',700,805); mob('mite',600,795); mob('afox',560,640); mob('mite',480,600); mob('mite',300,480); mob('afox',150,455); mob('afox',300,470); mob('mite',300,360); mob('mite',420,270); mob('hare',700,230); }
 function p6Interact(it){ const p=world.props;
-  if(it.kind==='m-p6'&&it.id==='patrol'){ if(P6.metPatrol){ s1Say('“Up the lifts, kiddo. Watch for ice.”',2); return; } P6.metPatrol=1; s1Seq([
-    ['fox','Rosa','Ski patrol','Whoa, a fox in a scarf! You lost? …The whole mountain went dark last night. The lodge, the lifts, everything flickered out at once.'],
-    ['fox','Rosa','Ski patrol','The animals came down from the peak all spooked. Even Big Tusk on the frozen lake won’t let anybody near her pups.'],
-    ['fox','Rosa','Ski patrol','And there was a man. Silver jacket, carrying a little light. He rode the lifts up and never came down. Last I saw him, he was heading for the old copper observatory at the top.'],
-    ['fox','You','Little Fox','A little light… that’s him. I’m going up.']],[{t:'Go',cls:'gold',fn:()=>{ closeSheet(); callout('Ride the {p:lifts} up the mountain.',3); }}]); return; }
+  if(it.kind==='m-p6'&&it.id==='patrol'){ if(P6.metPatrol){ s1Say('“Up the lifts, kiddo. Maple’s at the lodge.”',2); return; } P6.metPatrol=1; s1Seq([
+    ['fox','Lift operator','Ski village','A fox in a scarf! Brave little thing, coming up here now. The whole mountain’s been acting strange.'],
+    ['fox','Lift operator','Ski village','The animals keep coming down from the peak, all spooked. And the snow keeps sliding. Every few hours, another avalanche.'],
+    ['fox','Lift operator','Ski village','Ride the lifts up to the lodge. Maple runs it. She’s been on this mountain longer than anybody. If anyone knows what’s going on, it’s her.']],[{t:'Go',cls:'gold',fn:()=>{ closeSheet(); callout('Ride the {p:lifts} up to the {p:lodge}.',3); }}]); return; }
   if(it.kind==='m-p6lift'){ if(P6.lift) return; const f=p.lifts[+it.id.slice(4)]; const ch=f.chairs.reduce((m,c)=>c.t>m.t?c:m); P6.lift={f,wait:ch,last:ch.t}; P.state='idle'; s1Say('Here comes a chair…',1.6); return; }
   if(it.kind==='m-p6sled'){ if(P6.run) return; if(it.id==='run'){ if(!P6.cub){ s1Say('A big saucer, right at the cave exit… but I can hear crying back in the cave.',2.6); return; } window.__free.snow=[P6WALK.concat(P6RUNS),.4]; p.saucer.visible=false; P6.run={big:1,i:0,vx:0,vz:0,t:0}; SND.whoosh(); s1Say('One way only… HERE WE GOOOO!',2); return; } P6.run={big:0,vx:0,vz:0,t:0}; SND.whoosh(); s1Say('Wheee!',1.2); return; }
   if(it.kind==='m-p6floe'){ const f=p.floes[+it.id[4]]; if(f.done) return; f.done=1; P6.floes++; SND.whoosh(); const [gx,gz]=S6(130,440); let t=0; const sx=f.x, sz=f.z; const iv=setInterval(()=>{ t+=.03; const x=lerp(sx,gx+(f.done*.5),Math.min(1,t)), z=lerp(sz,gz+1.5,Math.min(1,t)); f.f.position.x=x; f.f.position.z=z; f.pup.position.x=x; f.pup.position.z=z; if(t>=1) clearInterval(iv); },40); s1Say(P6.floes<3?'Floe pushed! The pup’s drifting to its mom. ('+P6.floes+' of 3)':'All three pups are back with Big Tusk!',2.4);
