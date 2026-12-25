@@ -4304,7 +4304,7 @@ window.__o5t=(a,b)=>o5Tick(a,b);
 /* ===== OLD GULP, the pelican (Ocean semi-boss) on Blowhole Island =====
    Once you've hauled up the nets, he's starving and dive-bombs you. Dodge the red shadow. When he lands, dazed, toss him a fish. Three fish and he's happy. */
 function o5GulpTick(dt,T,y){ const p=world.props; if(O5.gulpCalm){ if(O5.g){ const G=O5.g; G.t+=dt; p.gulp.position.set(lerp(p.gulp.position.x,30,dt),lerp(p.gulp.position.y,CH(30,-104)+1.1,dt),lerp(p.gulp.position.z,-104,dt)); p.gulp.rotation.z=0; } return; }
-  const d0=Math.hypot(P.x-26,P.z+98); if(!O5.g){ if(O5.nets>=3&&d0<13&&y>0&&y<8){ O5.g={ph:'circle',t:0,feeds:0}; SND.setMood&&SND.setMood('fight'); s1Say('Here he comes… he smells the fish!',2); callout('{m:Old Gulp} is starving! Dodge his dive (watch for the {s:red shadow}), then when he lands, {s:toss him a fish}.',5.5); } return; }
+  const d0=Math.hypot(P.x-26,P.z+98); if(!O5.g){ if(O5.nets>=3&&d0<13&&y>0&&y<8){ O5.g={ph:'circle',t:0,feeds:0}; SND.setMood&&SND.setMood('fight'); s1Say('Here he comes… he’s starving! He smells the fish!',2.4); callout('{m:Red shadow} = dodge. When he lands, {s:toss a fish}.',3.5); } return; }
   const G=O5.g, g=p.gulp; G.t+=dt; (p.gulpW||[]).forEach((w,i)=>w.rotation.z=(i?-1:1)*(.15+Math.sin(T*(G.ph==='dive'?14:5))*.3));
   if(!p.gShadow){ const sh=new THREE.Mesh(new THREE.CircleGeometry(2.4,24),new THREE.MeshBasicMaterial({color:col('#e0485e'),transparent:true,opacity:.4,depthWrite:false})); sh.rotation.x=-Math.PI/2; sh.visible=false; world.scene.add(sh); p.gShadow=sh; }
   const sh=p.gShadow, feed=inter.find(i=>i.id==='feed');
@@ -4315,7 +4315,7 @@ function o5GulpTick(dt,T,y){ const p=world.props; if(O5.gulpCalm){ if(O5.g){ con
   else if(G.ph==='happy'){ g.position.y+=dt*6; g.rotation.z=Math.sin(T*8)*.3; if(G.t>1.4){ G.ph='circle'; G.t=0; } } }
 function o5GulpFeed(){ const G=O5.g; if(!G||O5.gulpCalm) return; if(G.ph!=='land'){ s1Say('Wait till he lands…',1.4); return; } G.feeds++; SND.collect&&SND.collect(); G.ph='happy'; G.t=0;
   if(G.feeds<3){ s1Say(['GULP! One whole fish, gone. He wants more!','GULP! …He did a little happy flap!'][G.feeds-1],2.2); return; }
-  O5.gulpCalm=true; SND.setMood&&SND.setMood('explore'); SND.view&&SND.view(); s1Say('Last one… GULP. He’s full. He’s… he’s smiling? Pelicans can smile?',3); setTimeout(()=>callout('Old Gulp is full and happy. Field note: a pelican’s pouch can hold about three gallons of water!',5),3200); }
+  O5.gulpCalm=true; SND.setMood&&SND.setMood('explore'); SND.view&&SND.view(); s1Say('Last one… GULP. He’s full. He’s… he’s smiling? Pelicans can smile?',3); try{ fxCalmFx(world.props.gulp.position.x,world.props.gulp.position.y+2,world.props.gulp.position.z,5); }catch(e){} setTimeout(()=>fxDropNote(P.x+1.8,P.z+1.2,'📓 Field note: {i:Pelicans}. A pelican’s pouch can hold about three gallons of water. They dive from way up high and scoop fish, then tip the water out and swallow.'),2600); }
 
 /* ===== WHIRLMAW, the whirlpool beast in the sea cave (Ocean boss) =====
    A huge maw at the bottom of a whirlpool pulls you toward it. Open the four giant clams around the cave; each one's pearl shines a light at it. Four lights and it calms down. */
