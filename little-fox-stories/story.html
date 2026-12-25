@@ -2076,7 +2076,7 @@ function fxBossMood(){ try{ const m=hunt&&hunt.mission||''; if(mode!=='hunt'||!m
 setInterval(()=>{ try{ const b=fxBossMood(); if(b&&SND.want!==b&&SND.want!=='hush') SND.want=b; else if(!b&&(SND.want==='semi'||SND.want==='boss')) SND.want=(hunt&&hunt.mission)?'explore':'camp'; }catch(e){} },400);
 
 // build tag so we can tell which version is loaded
-setTimeout(()=>{ try{ const d=document.createElement('div'); d.id='fxVer'; d.textContent='build 12/24 10:10pm'; d.style.cssText='position:fixed;left:6px;bottom:4px;z-index:5;font:700 10px Nunito,sans-serif;color:rgba(255,255,255,.55);pointer-events:none;text-shadow:0 1px 2px #000'; document.body.appendChild(d); }catch(e){} },1500);
+setTimeout(()=>{ try{ const d=document.createElement('div'); d.id='fxVer'; d.textContent='build 12/24 10:25pm'; d.style.cssText='position:fixed;left:6px;bottom:4px;z-index:5;font:700 10px Nunito,sans-serif;color:rgba(255,255,255,.55);pointer-events:none;text-shadow:0 1px 2px #000'; document.body.appendChild(d); }catch(e){} },1500);
 
 /* ===== TEST ONLY: cutscene markers. Walk near a spot and a badge by the build tag says a cutscene goes here (built ✓ or planned ○). Hidden in play.html. ===== */
 const FXCUT={
@@ -2096,6 +2096,17 @@ setInterval(()=>{ try{ let b=document.getElementById('fxCut'); const v=document.
   const L=mode==='hunt'&&hunt&&FXCUT[hunt.mission]; if(!L||window.__inside&&false){ b.style.display='none'; return; } const I=Array.isArray(inter)?inter:inter(); let best=null,bd=14;
   for(const [k,label,has] of L){ let pts=[]; if(Array.isArray(k)) pts=[{x:k[0],z:k[1]}]; else pts=I.filter(i=>i.id===k||(i.id||'').startsWith(k)&&k.length>2&&/\d$/.test(i.id)); for(const q of pts){ const d=Math.hypot(P.x-q.x,P.z-q.z); if(d<bd){ bd=d; best={label,has}; } } }
   if(!best){ b.style.display='none'; return; } b.style.display='block'; b.style.background=best.has?'#2f7a4a':'#c9604d'; b.style.color='#fff'; b.textContent='🎬 CUTSCENE GOES HERE · '+best.label+(best.has?' · ✓ built':' · ○ planned'); }catch(e){} },300);
+
+/* Jump button: the Ocean's "Swim" label must not stick on other maps */
+setInterval(()=>{ try{ if(typeof mode==='undefined'||mode!=='hunt') return; const m=hunt&&hunt.mission||''; if(m==='sketch5') return; const jb=document.getElementById('jumpBtn'); if(jb&&/swim/i.test(jb.textContent)){ jb.textContent='Jump'; if(typeof O5!=='undefined'&&O5) O5.swimLbl=false; } }catch(e){} },500);
+/* Long lines stay up long enough to read */
+{ const _s=s1Say; s1Say=function(t,d){ const w=String(t||'').split(/\s+/).length; return _s(t,Math.max(d||2.6,1+w*.3)); }; }
+/* Wrong way: if you keep heading away from the goal, the dragonfly buzzes and the fox says so */
+{ const WW={t:0,cd:0,lx:null,lz:null}; setInterval(()=>{ try{ if(typeof mode==='undefined'||mode!=='hunt'||scene||window.__ride||window.__inside||P.climb){ WW.t=0; WW.lx=null; return; } WW.cd-=.5;
+    const t=missionTarget&&missionTarget(); if(!t||typeof t.x!=='number'){ WW.t=0; return; } if(WW.lx==null){ WW.lx=P.x; WW.lz=P.z; return; } const mx=P.x-WW.lx, mz=P.z-WW.lz, mv=Math.hypot(mx,mz); WW.lx=P.x; WW.lz=P.z;
+    const dx=t.x-P.x, dz=t.z-P.z, dl=Math.hypot(dx,dz)||1; if(dl<6){ WW.t=0; return; } if(mv>.5){ const dot=(mx*dx+mz*dz)/(mv*dl); if(dot<-.2) WW.t+=.5; else if(dot>.4) WW.t=Math.max(0,WW.t-1); }
+    if(WW.t>=6&&WW.cd<=0){ WW.t=0; WW.cd=18; try{ SND.warn&&SND.warn(); }catch(e){} s1Say('Hmm… wrong way. The dragonfly’s back there!',2); try{ if(dfly&&dfly.g) for(let i=0;i<14;i++) puff(dfly.g.position.x,dfly.g.position.y,dfly.g.position.z,TEX.teal,.45,rand(-3,3),rand(-1,3),rand(-3,3),.8,0); }catch(e){} }
+  }catch(e){} },500); }
 
 /* =============== CAMPAIGN 1.0 · STORY 1: THE LONG NIGHT (v2: one-way route) =============== */
 // Hidden test build (story.html). Her live game (canyon.html) never loads this.
@@ -4549,6 +4560,12 @@ function buildSnow(){ const scene=new THREE.Scene(); const prev=REGID; setRegion
   { const L=P6LEGS[5], [x,z,y]=L[2]; const cur=new THREE.Mesh(new THREE.PlaneGeometry(9,7),ice); cur.position.set(x,y+3.5,z+3.6); scene.add(cur); fade.push(cur); props.fallsAt=[x,z]; }
   { const q=pk('grotto'), [x,z]=q.p, y=q.h; for(let i=0;i<8;i++) mesh(new THREE.OctahedronGeometry(.5+rn()*.5,0),new THREE.MeshStandardMaterial({color:col('#9ad8ff'),emissive:col('#2a6a9a')}),x+rand(-3,3),y+.6,z+rand(-3,3),scene); props.grottoAt=[x,z]; }
   { const L=P6LEGS[5], [x,z,y]=L[3]; props.bars=[]; for(let i=0;i<5;i++){ const b=mesh(new THREE.CylinderGeometry(.15,.15,3,6),ice,x-1.6+i*.8,y+1.5,z-3,scene); props.bars.push(b); } const cub=new THREE.Group(); const f=toon('#e8e0d0'); mesh(new THREE.SphereGeometry(.5,10,8),f,0,.5,0,cub).scale.set(1,.8,1.4); mesh(new THREE.SphereGeometry(.34,10,8),f,0,.8,.55,cub); for(let i=0;i<5;i++) mesh(new THREE.SphereGeometry(.07,5,4),flat('#3a3a40'),(rn()-.5)*.6,.7+rn()*.3,(rn()-.5)*.8,cub); const tl=mesh(new THREE.CylinderGeometry(.12,.1,1,6),f,0,.5,-.8,cub); tl.rotation.x=1; cub.position.set(x,y,z-4.4); scene.add(cub); props.cub=cub; props.denAt=[x,z-1.6]; }
+  // packed-snow trail ribbons with blue edges, so the path reads against the white walls
+  { const strip=(pts,hw,color,yo)=>{ const pos=[], idx=[]; let n=0; for(let i=0;i<pts.length-1;i++){ const a=pts[i], b=pts[i+1], L=Math.hypot(b[0]-a[0],b[1]-a[1]); if(L<.01) continue; const nx=-(b[1]-a[1])/L, nz=(b[0]-a[0])/L; const steps=Math.max(2,Math.ceil(L/1.5));
+        for(let k=0;k<=steps;k++){ const t=k/steps, x=lerp(a[0],b[0],t), z=lerp(a[1],b[1],t); for(const sd of [-1,1]){ const px=x+nx*hw*sd, pz=z+nz*hw*sd; pos.push(px,p6H(px,pz)+yo,pz); } if(k>0){ const q=n-2; idx.push(q,q+1,n,q+1,n+1,n); } n+=2; } }
+      const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setIndex(idx); g.computeVertexNormals(); const m=new THREE.Mesh(g,new THREE.MeshLambertMaterial({color:col(color),side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2})); scene.add(m); return m; };
+    const sideLine=(pts,off)=>pts.slice(0,-1).map((a,i)=>{ const b=pts[i+1], L=Math.hypot(b[0]-a[0],b[1]-a[1])||1; return [a[0]+(-(b[1]-a[1])/L)*off,a[1]+((b[0]-a[0])/L)*off]; }).concat([[pts[pts.length-1][0],pts[pts.length-1][1]]]);
+    for(const L of P6LEGS.concat([P6RUN])){ const pts=L.map(q=>[q[0],q[1]]); strip(pts,2.5,'#bccde2',.06); for(const off of [-2.7,2.7]) strip(sideLine(pts,off),.18,'#5f86b8',.09); } }
   // ---------- GATE 3: the BIG SAUCER RUN (one way) with flags ----------
   { const [x,z,y]=P6RUN[0]; props.saucer=mesh(new THREE.CylinderGeometry(.7,.5,.18,14),flat('#c8402c'),x,y+.15,z,scene); props.saucerAt=[x,z,y]; }
   props.flags=[]; for(let i=1;i<P6RUN.length-1;i+=2){ const [x,z,y]=P6RUN[i]; const p=mesh(new THREE.CylinderGeometry(.05,.05,2.2,5),steel,x+1.4,y+1.1,z,scene); const fl=mesh(new THREE.BoxGeometry(.9,.6,.04),flat('#f2c14e'),x+1.85,y+1.9,z,scene); props.flags.push({x,z,fl,got:0}); }
@@ -4619,7 +4636,7 @@ function p6Interact(it){ const p=world.props;
     ['fox','Lift operator','Ski village','The animals keep coming down from the peak, all spooked. And the snow keeps sliding. Every few hours, another avalanche.'],
     ['fox','Lift operator','Ski village','Ride the lifts up to the lodge. Maple runs it. She’s been on this mountain longer than anybody. If anyone knows what’s going on, it’s her.']],[{t:'Go',cls:'gold',fn:()=>{ closeSheet(); callout('Ride the {p:lifts} up to the {p:lodge}.',3); }}]); return; }
   if(it.kind==='m-p6lift'){ if(P6.lift) return; const f=p.lifts[+it.id.slice(4)]; const ch=f.chairs.reduce((m,c)=>c.t>m.t?c:m); P6.lift={f,wait:ch,last:ch.t}; P.state='idle'; s1Say('Here comes a chair…',1.6); return; }
-  if(it.kind==='m-p6sled'){ if(P6.run) return; if(it.id==='run'){ if(!P6.cub){ s1Say('A big saucer, right at the cave exit… but I can hear crying back in the cave.',2.6); return; } window.__free.snow=[P6WALK.concat(P6RUNS),.4]; p.saucer.visible=false; P6.run={big:1,i:0,vx:0,vz:0,t:0}; SND.whoosh(); s1Say('One way only… HERE WE GOOOO!',2); return; } P6.run={big:0,vx:0,vz:0,t:0}; SND.whoosh(); s1Say('Wheee!',1.2); return; }
+  if(it.kind==='m-p6sled'){ if(P6.run) return; if(it.id==='run'){ if(!P6.cub){ s1Say('A big saucer, right at the cave exit… but I can hear crying back in the cave.',2.6); return; } window.__free.snow=[P6WALK.concat(P6RUNS),.4]; p.saucer.visible=false; P6.run={big:1,i:0,vx:0,vz:0,t:0}; p6RaceStart(); SND.whoosh(); s1Say('A marmot on a saucer?! You’re ON. Race you to the bottom!',2.4); callout('{s:Race the marmot!} Steer left/right. {p:Flags} = speed boost. Dodge the {m:ice}.',4); return; } P6.run={big:0,vx:0,vz:0,t:0}; SND.whoosh(); s1Say('Wheee!',1.2); return; }
   if(it.kind==='m-p6floe'){ const f=p.floes[+it.id[4]]; if(f.done) return; f.done=1; P6.floes++; SND.whoosh(); const [gx,gz]=S6(130,440); let t=0; const sx=f.x, sz=f.z; const iv=setInterval(()=>{ t+=.03; const x=lerp(sx,gx+(f.done*.5),Math.min(1,t)), z=lerp(sz,gz+1.5,Math.min(1,t)); f.f.position.x=x; f.f.position.z=z; f.pup.position.x=x; f.pup.position.z=z; if(t>=1) clearInterval(iv); },40); s1Say(P6.floes<3?'Floe pushed! The pup’s drifting to its mom. ('+P6.floes+' of 3)':'All three pups are back with Big Tusk!',2.4);
     if(P6.floes>=3) setTimeout(()=>{ s1Say('Big Tusk huffs, nuzzles her pups… and slides off the ice bridge. She wasn’t mean. She was guarding them.',3.4); let k=0; const tx=p.tusk.position.x; const iv=setInterval(()=>{ k+=.03; p.tusk.position.x=tx+k*6; if(k>=1){ clearInterval(iv); p.gate2.y1=-50; p.gate2.y0=-60; P6.gate2=true; } },40); },2600); return; }
   if(it.kind!=='m-p6') return; const id=it.id;
@@ -4660,9 +4677,9 @@ function p6Tick(dt,T){ if(!P6) return; const p=world.props; o5Walls(); const y=(
     p.storm.forEach((s,i)=>{ const k=(T*.6+i/40)%1; s.material.opacity=P6.storm*.8; s.position.set(P.x+Math.sin(i*7.1)*10-k*14,P.y!=null?P.y+6-k*7:y+6-k*7,P.z+Math.cos(i*3.3)*10); }); }
   if(p.chim){ /* chimney smoke */ }
   // sleds: the bunny hill (free slide) and the BIG SAUCER RUN (follows the run, you steer a little)
-  if(P6.run){ const S=P6.run; S.t+=dt; if(S.big){ const C=P6RUN; while(S.i<C.length-2&&Math.hypot(P.x-C[S.i+1][0],P.z-C[S.i+1][1])<5) S.i++; const tg=C[S.i+1], dx=tg[0]-P.x, dz=tg[1]-P.z, d=Math.hypot(dx,dz)||1; S.vx=lerp(S.vx,dx/d*13,dt*2.2); S.vz=lerp(S.vz,dz/d*13,dt*2.2);
-      for(const fl of p.flags){ if(!fl.got&&Math.hypot(P.x-fl.x,P.z-fl.z)<3.4){ fl.got=1; fl.fl.visible=false; P6.flags++; SND.chime(); } }
-      if(S.i>=C.length-2&&Math.hypot(P.x-C[C.length-1][0],P.z-C[C.length-1][1])<2.5){ P6.run=null; window.__free.snow=[P6WALK,.4]; P6.ran=true; s1Say('WOOO! That was AMAZING.',2); setTimeout(()=>{ SND.keep&&SND.keep(); s1Say('A postcard was stuck in my saucer: a snowy mountain, and “Wish you were here.”',3.2); },2400); } }
+  if(P6.run){ const S=P6.run; S.t+=dt; if(S.big){ const C=P6RUN; while(S.i<C.length-2&&Math.hypot(P.x-C[S.i+1][0],P.z-C[S.i+1][1])<5) S.i++; const tg=C[S.i+1], dx=tg[0]-P.x, dz=tg[1]-P.z, d=Math.hypot(dx,dz)||1; const spd=p6RaceSpeed(dt,S); S.vx=lerp(S.vx,dx/d*spd,dt*2.2); S.vz=lerp(S.vz,dz/d*spd,dt*2.2);
+      for(const fl of p.flags){ if(!fl.got&&Math.hypot(P.x-fl.x,P.z-fl.z)<3.4){ fl.got=1; fl.fl.visible=false; P6.flags++; SND.chime(); S.boost=1.3; for(let i=0;i<8;i++) puff(P.x,P.y!=null?P.y:CH(P.x,P.z),P.z,TEX.warm,.4,rand(-2,2),rand(1,3),rand(-2,2),.6,0); } }
+      if(S.i>=C.length-2&&Math.hypot(P.x-C[C.length-1][0],P.z-C[C.length-1][1])<2.5){ P6.run=null; window.__free.snow=[P6WALK,.4]; P6.ran=true; p6RaceEnd(); setTimeout(()=>{ SND.keep&&SND.keep(); s1Say('A postcard was stuck in my saucer: a snowy mountain, and “Wish you were here.”',3.2); },2400); } }
     else { const e=.6, gx=(CH(P.x+e,P.z)-CH(P.x-e,P.z))/(2*e), gz=(CH(P.x,P.z+e)-CH(P.x,P.z-e))/(2*e), g=Math.hypot(gx,gz); if(g>.05){ S.vx=lerp(S.vx,-gx/g*7,dt*1.6); S.vz=lerp(S.vz,-gz/g*7,dt*1.6); } else { S.vx*=1-dt*1.8; S.vz*=1-dt*1.8; } if(S.t>1.2&&Math.hypot(S.vx,S.vz)<.7) P6.run=null; }
     if(P6.run){ P.x+=S.vx*dt; P.z+=S.vz*dt; P.y=null; P.ang=Math.atan2(S.vx,S.vz)||P.ang; } }
   // the frozen lake: stand still on the ice and it cracks
@@ -4751,6 +4768,24 @@ function p6Tusk(dt,T,y){ const p=world.props, t=p.tusk; if(!t||P6.gate2||P6.floe
   F.tcd-=dt; if(!F.tern&&F.tcd<=0){ F.tcd=5+Math.random()*3; const g=glowSprite(TEX.white,1.3,.95); g.position.set(P.x+rand(-12,12),CH(P.x,P.z)+10,P.z+rand(-12,12)); sc.add(g); F.tern={g,t:0,tx:P.x,tz:P.z}; if(!P6.said.tern){ P6.said.tern=1; s1Say('Terns! Diving at me!',1.2); } }
   if(F.tern){ const q=F.tern, v=q.g.position; q.t+=dt; if(q.t<1.2){ q.tx=lerp(q.tx,P.x,dt*2); q.tz=lerp(q.tz,P.z,dt*2); } const k=Math.min(1,q.t/1.6); v.x=lerp(v.x,q.tx,dt*3); v.z=lerp(v.z,q.tz,dt*3); v.y=lerp(v.y,CH(q.tx,q.tz)+1,k*dt*4);
     if(!q.hit&&Math.hypot(P.x-v.x,P.z-v.z)<1.2&&v.y<CH(P.x,P.z)+2.2&&P.state!=='roll'){ q.hit=1; hurtP(5,v.x,v.z); } if(q.t>2.2){ sc.remove(q.g); F.tern=null; } } }
+
+/* SAUCER RACE: a marmot races you down the big run. Flags = boost, ice blocks = spin-out. Win = +1 coffee. */
+function p6RaceStart(){ const sc=world.scene, C=P6RUN; const g=new THREE.Group(); mesh(new THREE.CylinderGeometry(.6,.45,.16,14),flat('#2f7fd0'),0,.08,0,g); const fur=toon('#9a6a3e'); mesh(new THREE.SphereGeometry(.42,10,8),fur,0,.5,0,g).scale.set(1,1.1,1.1); mesh(new THREE.SphereGeometry(.28,10,8),fur,0,.95,.15,g); mesh(new THREE.SphereGeometry(.06,5,4),flat('#222'),.1,1.02,.38,g); mesh(new THREE.SphereGeometry(.06,5,4),flat('#222'),-.1,1.02,.38,g); mesh(new THREE.BoxGeometry(.3,.08,.08),flat('#e84a4a'),0,.78,.25,g);
+  sc.add(g); M.objs&&M.objs.push(g); const L=[0]; for(let i=1;i<C.length;i++) L.push(L[i-1]+Math.hypot(C[i][0]-C[i-1][0],C[i][1]-C[i-1][1]));
+  // ice blocks on the run, alternating sides
+  const ice=[]; for(let i=1;i<C.length-1;i++){ const a=C[i], b=C[i+1], dl=Math.hypot(b[0]-a[0],b[1]-a[1])||1, nx=-(b[1]-a[1])/dl, nz=(b[0]-a[0])/dl; for(const t of [.35,.7]){ const sd=((i*2+(t>.5?1:0))%2?1:-1)*1.4, x=lerp(a[0],b[0],t)+nx*sd, z=lerp(a[1],b[1],t)+nz*sd; const m=mesh(new THREE.BoxGeometry(1.5,1.2,1.5),new THREE.MeshStandardMaterial({color:col('#7cc8f0'),transparent:true,opacity:.85,roughness:.2,flatShading:true}),x,p6H(x,z)+.6,z,sc); m.rotation.y=Math.random()*3; ice.push({m,x,z}); } }
+  P6.race={g,L,tot:L[L.length-1],s:0,ice,won:null,said:{}}; }
+function p6RaceProg(){ const C=P6RUN, R=P6.race, i=Math.min(P6.run?P6.run.i:C.length-2,C.length-2), a=C[i], b=C[i+1], dx=b[0]-a[0], dz=b[1]-a[1], L=Math.hypot(dx,dz)||1; const t=Math.max(0,Math.min(1,((P.x-a[0])*dx+(P.z-a[1])*dz)/(L*L))); return R.L[i]+t*L; }
+function p6RaceSpeed(dt,S){ const R=P6.race; let spd=13; if(S.boost>0){ S.boost-=dt; spd=18; } if(S.slow>0){ S.slow-=dt; spd=6; P.ang+=dt*14; }
+  if(R){ for(const c of R.ice){ if(!c.hit&&Math.hypot(P.x-c.x,P.z-c.z)<1.5){ c.hit=1; S.slow=.9; S.boost=0; shake=Math.max(shake,.3); try{ SND.crash(); }catch(e){} c.m.visible=false; for(let i=0;i<10;i++) puff(c.x,CH(c.x,c.z)+.6,c.z,TEX.teal,.4,rand(-3,3),rand(1,3),rand(-3,3),.6,0); if(!R.said.ice){ R.said.ice=1; s1Say('Oof! Spun out on the ice!',1.4); } } }
+    // marmot: steady pace with a little rubber band so it stays close
+    const me=p6RaceProg(), gap=R.s-me, ms=12.2+(gap<-8?3:gap>10?-2.5:0); if(R.won==null){ R.s=Math.min(R.tot,R.s+ms*dt); const C=P6RUN; let i=0; while(i<R.L.length-2&&R.L[i+1]<R.s) i++; const a=C[i], b=C[i+1], t=(R.s-R.L[i])/((R.L[i+1]-R.L[i])||1), dl=Math.hypot(b[0]-a[0],b[1]-a[1])||1, nx=-(b[1]-a[1])/dl, nz=(b[0]-a[0])/dl, wob=Math.sin(R.s*.15)*1.2; const x=lerp(a[0],b[0],t)+nx*wob, z=lerp(a[1],b[1],t)+nz*wob; R.g.position.set(x,CH(x,z)+.05,z); R.g.rotation.y=Math.atan2(b[0]-a[0],b[1]-a[1]);
+      if(!R.said.pass&&gap<-2){ R.said.pass=1; s1Say('See ya, marmot!',1.2); } if(!R.said.ahead&&gap>4&&R.s>30){ R.said.ahead=1; s1Say('He’s ahead! Grab the flags!',1.4); } if(R.s>=R.tot&&R.won==null){ R.won=false; } } }
+  return spd; }
+function p6RaceEnd(){ const R=P6.race; if(!R){ s1Say('WOOO! That was AMAZING.',2); return; } const win=R.won!==false; R.won=win;
+  if(win){ s1Say('I WON! Beat the marmot by a whisker!',2.2); try{ SND.collect&&SND.collect(); }catch(e){} P.inv=(P.inv||0)+1; setTimeout(()=>callout('Race won! {s:+1 coffee}',2.6),600); }
+  else { s1Say('The marmot wins… he’s doing a little dance. Okay, okay. Next time.',2.6); }
+  setTimeout(()=>{ if(R.g){ world.scene.remove(R.g); } R.ice.forEach(c=>world.scene.remove(c.m)); P6.race=null; },5000); }
 
 /* =============== STORY 7: THE CITY — v2, built from Brian's blueprint v2 (Dec 19) ===============
    Ch1 the freeway: start on the far-left on-ramp, a wide jammed freeway across the whole bottom (cars + bus to climb, rubble mounds), north up the east side,
