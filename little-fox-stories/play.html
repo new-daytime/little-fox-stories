@@ -2078,7 +2078,7 @@ function fxBossMood(){ try{ const m=hunt&&hunt.mission||''; if(mode!=='hunt'||!m
 setInterval(()=>{ try{ const b=fxBossMood(); if(b&&SND.want!==b&&SND.want!=='hush') SND.want=b; else if(!b&&(SND.want==='semi'||SND.want==='boss')) SND.want=(hunt&&hunt.mission)?'explore':'camp'; }catch(e){} },400);
 
 // build tag so we can tell which version is loaded
-setTimeout(()=>{ try{ const d=document.createElement('div'); d.id='fxVer'; d.textContent='build 12/24 11:58pm'; d.style.cssText='position:fixed;left:6px;bottom:4px;z-index:5;font:700 10px Nunito,sans-serif;color:rgba(255,255,255,.55);pointer-events:none;text-shadow:0 1px 2px #000'; document.body.appendChild(d); }catch(e){} },1500);
+setTimeout(()=>{ try{ const d=document.createElement('div'); d.id='fxVer'; d.textContent='build 12/25 12:00am'; d.style.cssText='position:fixed;left:6px;bottom:4px;z-index:5;font:700 10px Nunito,sans-serif;color:rgba(255,255,255,.55);pointer-events:none;text-shadow:0 1px 2px #000'; document.body.appendChild(d); }catch(e){} },1500);
 
 /* ===== TEST ONLY: cutscene markers. Walk near a spot and a badge by the build tag says a cutscene goes here (built ✓ or planned ○). Hidden in play.html. ===== */
 const FXCUT={
@@ -5449,7 +5449,7 @@ function v8Start(addI){ brute.root.visible=false; B.x=900; B.z=900; B.state='roa
   add({kind:'m-v8',id:'spring',x:p.springAt[0],z:p.springAt[1],r:2.4,act:'Look at the rainbow pool',build:none});
   add({kind:'m-v8',id:'stash',x:p.stashAt[0],z:p.stashAt[1],yy:200,r:2.6,act:'Take everything back',build:glow(TEX.teal,1.6)});
   add({kind:'m-v8',id:'look',x:p.lookAt[0],z:p.lookAt[1],r:2.4,act:'Look out over the mountain',build:none});
-  add({kind:'m-v8',id:'cinder',x:V8CR[0],z:V8CR[1]+3,yy:V8CR[3],r:4,act:'Go to the giant shell',build:glow(TEX.warm,2)});
+  add({kind:'m-v8',id:'cinder',x:V8CR[0],z:V8CR[1]+3,yy:V8CR[3],r:4,act:'Wake Cinderback',build:glow(TEX.warm,2)});
   if(0) add({kind:'m-v8board',id:'b0',x:p.ashTop[0],z:p.ashTop[1],yy:p.ashTop[2],r:1.8,act:'Hop on the ash board',build:glow(TEX.warm,1.1)});
   add({kind:'m-v8board',id:'b1',x:p.boardAt[0],z:p.boardAt[1]+1,yy:p.boardAt[2],r:2.4,act:'Board down the ash chute',build:glow(TEX.warm,1.6)});
   const mob=(k,x,z)=>{ const m=addMob(k,x,z); m.s1=1; }; const T=V8STOP;
@@ -5482,7 +5482,7 @@ function v8Interact(it){ const p=world.props;
   if(id==='spring'){ s1Say('A hot spring in rainbow rings. Like a giant candy.',2.4); setTimeout(()=>callout('Field note: the colors come from tiny living things. Each kind likes a different temperature, so they grow in rings.',5),2400); return; }
   if(id==='stash'){ if(V8.stash) return; V8.stash=true; p.stash.forEach(m=>m.visible=false); SND.collect&&SND.collect(); s1Say('Juniper’s radio, the journal, the lantern, the light core, the tape, the lens… ALL of it. Got it.',3.2); setTimeout(()=>{ p.caughtH.visible=true; SND.creep&&SND.creep(); s1Say('…They’re standing in the doorway.',2.2); },3400); setTimeout(()=>{ p.caughtH.visible=false; p.gate3.y1=-60; p.gate3.y0=-70; p.gate3M.visible=false; if(window.__inside&&window.__inside.id==='vault'&&p.vaultOut){ const o=p.vaultOut; try{ fxExitTo(o[0],o[1],o[2],0); }catch(e){ console.error(e); } } s1Say('RUN. Up the mountain!',2); },6000); return; }
   if(id==='look'){ s1Say('The whole mountain… I came all the way up that zigzag. Whoa.',2.4); return; }
-  if(id==='cinder'){ if(V8.calm||V8.cinderIntro) return; if(!V8.stash){ s1Say('A huge shell… it’s cold. Shaking.',2); return; } v8CinderIntro(); return; } }
+  if(id==='cinder'){ if(V8.calm||V8.cinderIntro) return; if(!V8.stash){ s1Say('Cinderback… curled up and shaking. He’s so cold.',2); return; } v8CinderIntro(); return; } }
 function v8EmberIntro(){ const p=world.props, em=p.ember; SND.creep&&SND.creep(); s1Say('The tubes are warming up… and something’s waking up.',2.4);
   let t=0; const sy=em.position.y; const iv=setInterval(()=>{ t+=.04; em.position.y=sy+Math.sin(Math.min(1,t)*Math.PI)*3; em.rotation.y+=.12; em.scale.setScalar(1.5+Math.sin(t*8)*.08); if(Math.random()<.4){ const s=glowSprite(TEX.warm,1.6,.9); s.position.set(em.position.x+rand(-2,2),em.position.y+1,em.position.z+rand(-2,2)); world.scene.add(s); setTimeout(()=>world.scene.remove(s),600); } if(t>=2.4){ clearInterval(iv); em.position.y=sy; V8.shake=.5; p.emberSkin.color.set('#c8502a'); s1Say('EMBER! A giant salamander, breathing fire! (In the story: the fight.)',3); setTimeout(()=>{ s1Say('She’s warm again… and calm. She’s letting me pass.',2.6); V8.ember=true; },3600); } },40); }
 function v8CinderIntro(){ const p=world.props, cb=p.cinder; V8.cinderIntro=true; SND.creep&&SND.creep(); s1Say('The ground is shaking… the magma’s RISING.',2.2);
