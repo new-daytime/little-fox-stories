@@ -4613,7 +4613,7 @@ function p6Interact(it){ const p=world.props;
   if(id==='cairn'){ s1Say('A stack of stones… and the top one has an “R” scratched into it.',2.6); return; }
   if(id==='scope'){ if(P6.done){ s1Say('The telescope, still pointed at the moon. “The light came from up there.”',3); return; } P6.done=true; SND.chime(); s1Say('The telescope… pointed at the moon. And taped to it, a note: “The light came from up there.”',3.4); setTimeout(()=>s1Say('That’s where he went. The moon.',2.4),3600); setTimeout(()=>callout('Snowy Peak done! Next: the City.',4),6400); return; } }
 function p6FrostIntro(){ const p=world.props, fm=p.frost; P6.frostIntro=true; SND.creep&&SND.creep(); s1Say('The ground is shaking… something huge is waking up.',2.2); let t=0; const y0=fm.position.y; const iv=setInterval(()=>{ t+=.03; fm.position.y=y0+Math.sin(Math.min(1,t)*Math.PI)*3; fm.rotation.y+=.05; P6.shake=Math.max(P6.shake,.4); for(let i=0;i<3;i++){ const s=v8Smoke('#ffffff',.8); s.scale.setScalar(2+Math.random()*2); s.position.set(fm.position.x+rand(-6,6),fm.position.y+rand(0,4),fm.position.z+rand(-6,6)); world.scene.add(s); setTimeout(()=>world.scene.remove(s),700); } if(t>=1.6){ clearInterval(iv); fm.position.y=y0; P6.shake=1; SND.crash&&SND.crash(); s1Say('FROSTMANE! She howls up a wall of wind! (In the story: the fight.)',3.2); setTimeout(()=>{ s1Say('…She’s tired. Calm. She’s letting me pass to the observatory.',2.8); P6.frost=true; p.gate4.y1=-50; p.gate4.y0=-60; },4200); } },40); }
-function p6Tick(dt,T){ if(!P6) return; const p=world.props; o5Walls(); const y=(P.y!=null?P.y:CH(P.x,P.z)); const I=window.__inside;
+function p6Tick(dt,T){ if(!P6) return; const p=world.props; o5Walls(); const y=(P.y!=null?P.y:CH(P.x,P.z)); const I=window.__inside; p6Ice(dt,T,y,I);
   // lifts: chairs cycle; waiting rider sits on the next chair that comes around, rides at chair speed, hops off at the top
   for(const f of p.lifts){ const [ax,az,ay]=f.L.a, [bx,bz,by]=f.L.b; for(const c of f.chairs){ c.t=(c.t+dt/f.dur)%1; c.g.position.set(lerp(ax,bx,c.t),f.cy(c.t),lerp(az,bz,c.t)); } }
   if(P6.lift){ const L=P6.lift, f=L.f, [ax,az]=f.L.a; if(L.wait){ const c=L.wait; if(Math.hypot(P.x-ax,P.z-az)>4){ P6.lift=null; } else if(c.t<L.last){ L.wait=null; L.ch=c; SND.whoosh(); if(!P6.said['lift'+f.L.n]){ P6.said['lift'+f.L.n]=1; s1Say({A:'Up we go… is that a MOOSE down there? And her baby!',B:'A frozen river below… otters sliding on it! And an eagle!',C:'A frozen waterfall… and I can see the ice caves way up there.',D:'The lodge! Smoke from the chimney… and the storm’s rolling in.'}[f.L.n],3); } } else L.last=c.t; }
@@ -4673,6 +4673,18 @@ function p6Meta(){ return '<span class="chip" style="background:#2a7ac8">Story 6
 function p6Respawn(){ return P6&&P6.last?P6.last:[P6LEGS[0][0][0],P6LEGS[0][0][1]]; }
 window.__p6=()=>({CH,P6,world,P,P6LEGS,P6LIFTS,P6RUN,P6POCK,P6LODGE,P6ARENA,P6OBS,P6LAKE});
 setTimeout(()=>{ const b=[...document.querySelectorAll('button')].find(x=>x.textContent==='Test'); if(!b) return; const oc=b.onclick; b.onclick=e=>{ oc(e); setTimeout(()=>{ const o=document.querySelector('#sheet .opts'); if(o&&!o.querySelector('.p6b')){ const n=document.createElement('button'); n.className='p6b gold'; n.textContent='Snowy Peak (v2, zigzag)'; n.onclick=()=>{ closeSheet(); startHunt('sketch6'); }; o.appendChild(n); } },170); }; },580);
+
+/* Rolling ice blocks: big chunks of glacier ice tumble across the trail. A blue shadow streak warns you. Jump or roll. */
+function p6Ice(dt,T,y,I){ const sc=world.scene; const R=P6.ice||(P6.ice={cd:8,list:[],t:0}); R.t+=dt;
+  const ok=!I&&!scene&&!P6.lift&&!P6.run&&!window.__ride&&R.t>15&&!P.swim&&!(P6.done);
+  if(ok){ R.cd-=dt; if(R.cd<=0){ R.cd=3.2+Math.random()*2.4; const fx=Math.sin(P.ang), fz=Math.cos(P.ang), side=Math.random()<.5?-1:1, ahead=4+Math.random()*4;
+      const sx=P.x+fx*ahead-fz*side*10, sz=P.z+fz*ahead+fx*side*10; const vx=fz*side*8, vz=-fx*side*8;
+      const g=new THREE.Mesh(new THREE.BoxGeometry(1.4,1.4,1.4),new THREE.MeshStandardMaterial({color:col('#9fd8f0'),emissive:col('#4aa8d8'),emissiveIntensity:.25,transparent:true,opacity:.88,roughness:.2})); g.position.set(sx,CH(sx,sz)+.7,sz); sc.add(g);
+      R.list.push({g,x:sx,z:sz,vx,vz,t:0}); try{ SND.rumble&&SND.rumble(); }catch(e){} if(!P6.said.ice){ P6.said.ice=1; s1Say('Ice blocks! Jump!',1.2); } } }
+  for(const q of R.list){ q.t+=dt; q.x+=q.vx*dt; q.z+=q.vz*dt; const gy=CH(q.x,q.z); q.g.position.set(q.x,gy+.7,q.z); q.g.rotation.x+=q.vz*dt*.8; q.g.rotation.z-=q.vx*dt*.8; if(Math.random()<.3) puff(q.x,gy+.2,q.z,TEX.white,.6,rand(-.5,.5),rand(.5,1.5),rand(-.5,.5),.6,0);
+    if(!q.hit&&Math.hypot(P.x-q.x,P.z-q.z)<1.25&&P.state!=='roll'&&(P.y==null||P.y<gy+1.1)){ q.hit=1; try{ hurtP(9,q.x,q.z); }catch(e){ P.hp=Math.max(1,P.hp-9); } shake=Math.max(shake,.25); }
+    if(q.t>3){ q.gone=1; sc.remove(q.g); } }
+  R.list=R.list.filter(q=>!q.gone); }
 
 /* =============== STORY 7: THE CITY — v2, built from Brian's blueprint v2 (Dec 19) ===============
    Ch1 the freeway: start on the far-left on-ramp, a wide jammed freeway across the whole bottom (cars + bus to climb, rubble mounds), north up the east side,
