@@ -2077,7 +2077,7 @@ function fxBossMood(){ try{ const m=hunt&&hunt.mission||''; if(mode!=='hunt'||!m
 setInterval(()=>{ try{ const b=fxBossMood(); if(b&&SND.want!==b&&SND.want!=='hush') SND.want=b; else if(!b&&(SND.want==='semi'||SND.want==='boss')) SND.want=(hunt&&hunt.mission)?'explore':'camp'; }catch(e){} },400);
 
 // build tag so we can tell which version is loaded
-setTimeout(()=>{ try{ const d=document.createElement('div'); d.id='fxVer'; d.textContent='build 12/24 11:00pm'; d.style.cssText='position:fixed;left:6px;bottom:4px;z-index:5;font:700 10px Nunito,sans-serif;color:rgba(255,255,255,.55);pointer-events:none;text-shadow:0 1px 2px #000'; document.body.appendChild(d); }catch(e){} },1500);
+setTimeout(()=>{ try{ const d=document.createElement('div'); d.id='fxVer'; d.textContent='build 12/24 11:05pm'; d.style.cssText='position:fixed;left:6px;bottom:4px;z-index:5;font:700 10px Nunito,sans-serif;color:rgba(255,255,255,.55);pointer-events:none;text-shadow:0 1px 2px #000'; document.body.appendChild(d); }catch(e){} },1500);
 
 /* ===== TEST ONLY: cutscene markers. Walk near a spot and a badge by the build tag says a cutscene goes here (built ✓ or planned ○). Hidden in play.html. ===== */
 const FXCUT={
@@ -5134,12 +5134,16 @@ function c7Tick(dt,T){ if(!C7) return; const p=world.props; o5Walls(); const y=(
   if(C7.ride){ C7.ride.t+=dt/11; if(p.tunW) p.tunW.forEach(w=>{ w.y1=-60; w.y0=-70; }); if(p.tunL) p.tunL.forEach((l,i)=>{ l.material.opacity=(Math.sin(T*9+i*2.3)>-.2)?.75:.1; }); if(C7.ride.t>.18&&!C7.said.rideA){ C7.said.rideA=1; s1Say('Whoa… the tunnel just goes and goes. The lights still flicker.',2.6); } if(C7.ride.t>.72&&!C7.said.rideB){ C7.said.rideB=1; s1Say('Every station’s empty. Not one person waiting.',2.4); } const t=Math.min(1,C7.ride.t), z=lerp(p.carStart,p.carEnd,fxSS(t)); p.subCar.position.z=z; window.__ride=true; P.x=p.carX; P.z=z; P.y=200+.55; P.vy=0; P.air=true; P.ang=Math.PI; if(t>.45&&!C7.said.howl){ C7.said.howl=1; SND.creep&&SND.creep(); s1Say('…Was that a HOWL? Down here?',2.2); } if(t>=1){ C7.ride=null; window.__ride=false; if(p.subCar) p.subCar.children.forEach(b=>{ if(!b.material) return; b.material.opacity=1; b.material.transparent=false; b.material.depthWrite=true; }); if(p.tunW) p.tunW.forEach(w=>{ w.y0=oyS(); w.y1=oyS()+6; }); P.x=p.carX-2.4; P.y=200.3; P.air=true; C7.rode=true; s1Say('End of the line. There’s a big round door over there…',2.4); } }
   if(I&&I.id==='subway'&&C7.rode&&!C7.vault&&Math.hypot(P.x-p.vaultAt[0],P.z-p.vaultAt[1])<4.5){ const it=inter.find(i=>i.id==='vault'); if(it) c7Interact(it); }
   // skateboard: rolls downhill on its own, you steer
-  if(C7.skate&&C7.skate.big){ const S=C7.skate; S.t+=dt; const L=C7LEGS[7], tot=c7PathLen(L); S.v=Math.min(11,S.v+dt*3.2); S.s+=S.v*dt; window.__ride=true;
+  if(C7.skate&&C7.skate.big){ const S=C7.skate; S.t+=dt; const L=C7LEGS[7], tot=c7PathLen(L); S.v=Math.min(11,S.v+dt*3.2); S.s+=S.v*dt*(S.air&&!S.land?.42:1); window.__ride=true;
     const q=c7PathAt(L,Math.min(S.s,tot)), nx=-q.dz, nz=q.dx; { const inp=moveInput(); if(inp) S.off=Math.max(-2.2,Math.min(2.2,S.off+(inp.x*nx+inp.z*nz)*dt*5)); }
     P.x=q.x+nx*S.off; P.z=q.z+nz*S.off; P.ang=Math.atan2(q.dx,q.dz); P.vy=0; P.air=true; let yy=CH(P.x,P.z)+.05; const J0=tot-15;
-    if(S.s>J0-5&&S.s<J0) yy+=(S.s-(J0-5))/5*1.2; if(S.s>=J0){ const u=Math.min(1,(S.s-J0)/13); yy=lerp(CH(P.x,P.z)+1.2,CH(P.x,P.z),u)+Math.sin(u*Math.PI)*5; if(!S.air){ S.air=1; SND.whoosh&&SND.whoosh(); s1Say('WHOOOAAA!',1.2); } }
-    P.y=yy; if(Math.random()<.4) puff(P.x,CH(P.x,P.z)+.2,P.z,TEX.white,.4,0,.5,0,.4,0);
-    if(S.s>=tot){ C7.skate=null; window.__ride=false; c7Board(false); P.y=null; P.air=false; C7.skated=true; SND.chime&&SND.chime(); s1Say('I DID IT! Kickflip later.',2.2); } }
+    if(S.s>J0-5&&S.s<J0) yy+=(S.s-(J0-5))/5*1.2; if(S.s>=J0){ const u=Math.min(1,(S.s-J0)/13); yy=lerp(CH(P.x,P.z)+1.2,CH(P.x,P.z),u)+Math.sin(u*Math.PI)*9;
+      if(!S.air){ S.air=1; SND.whoosh&&SND.whoosh(); s1Say('KICKFLIIIP!',1.4); S.yaw0=window.lowCam?window.lowCam.yaw:null; }
+      const g=c7Board.g; if(g){ const k=Math.max(0,Math.min(1,(u-.12)/.5)); g.rotation.z=fxSS(k)*Math.PI*2; g.position.y=Math.sin(k*Math.PI)*.6; }
+      if(window.lowCam){ const side=P.ang+Math.PI+(u<.85?1.25*Math.sin(Math.min(1,u/.3)*Math.PI/2):1.25*(1-(u-.85)/.15)); window.lowCam.yaw=side; window.lowCam.hold=performance.now()+300; }
+      if(u>=.98&&!S.land){ S.land=1; shake=Math.max(shake,.5); try{ SND.crash(); }catch(e){} for(let i=0;i<14;i++) puff(P.x,CH(P.x,P.z)+.2,P.z,TEX.white,.5,rand(-3,3),rand(1,3),rand(-3,3),.6,0); if(g){ g.rotation.z=0; g.position.y=0; } } }
+    yy+=c7Obst(S,L,tot,J0,dt); P.y=yy; if(Math.random()<.4) puff(P.x,CH(P.x,P.z)+.2,P.z,TEX.white,.4,0,.5,0,.4,0);
+    if(S.s>=tot){ C7.skate=null; window.__ride=false; c7Board(false); P.y=null; P.air=false; C7.skated=true; SND.chime&&SND.chime(); s1Say('Landed it!! Okay, I’m kind of a legend.',2.2); if(c7Board.g){ c7Board.g.rotation.z=0; c7Board.g.position.y=0; } } }
   else if(C7.skate){ const S=C7.skate; S.t+=dt; const e=.6, gx=(CH(P.x+e,P.z)-CH(P.x-e,P.z))/(2*e), gz=(CH(P.x,P.z+e)-CH(P.x,P.z-e))/(2*e); S.vx+=-gx*26*dt; S.vz+=-gz*26*dt; const sp=Math.hypot(S.vx,S.vz), mx=S.big?11:7; if(sp>mx){ S.vx*=mx/sp; S.vz*=mx/sp; } S.vx*=1-dt*.5; S.vz*=1-dt*.5; P.x+=S.vx*dt; P.z+=S.vz*dt; P.y=null; P.ang=Math.atan2(S.vx,S.vz)||P.ang; const E7=C7LEGS[7][C7LEGS[7].length-1]; if((S.t>1.8&&sp<.8)||(S.big&&S.t>1&&Math.hypot(P.x-E7[0],P.z-E7[1])<3.5)||S.t>22){ C7.skate=null; c7Board(false); if(S.big){ P.x=E7[0]; P.z=E7[1]; } if(S.big) C7.skated=true; s1Say(S.big?'I DID IT. Kickflip later.':'Nice. Again later.',2); } }
   // in-world rooms (the tiny home, the theater)
   { let R0=null; if(!I) for(const R of (p.rooms||[])) if(Math.abs(P.x-R.cx)<R.w/2-.15&&Math.abs(P.z-R.cz)<R.d/2-.15&&y>R.y-.6&&y<R.y+R.H) R0=R; if(R0!==C7.room){ C7.room=R0; if(R0&&!C7.said['in'+R0.id]){ C7.said['in'+R0.id]=1; s1Say({tiny:'Through the tiny home… it’s tilted and creaky. Somebody lived in here.',theater:'An old movie theater. The screen’s flickering.'}[R0.id]||'Inside.',2.6); } } }
@@ -5196,6 +5200,19 @@ function c7MakeBoard(){ const g=new THREE.Group(); const red=flat('#c9304e');
   const gt=new THREE.Mesh(new THREE.BoxGeometry(.46,.01,1.2),flat('#2a2a30')); gt.position.y=.195; g.add(gt);
   for(const z of [-.48,.48]){ const tr=new THREE.Mesh(new THREE.BoxGeometry(.44,.05,.1),flat('#b8bcc4')); tr.position.set(0,.1,z); g.add(tr); for(const x of [-.22,.22]){ const w=new THREE.Mesh(new THREE.CylinderGeometry(.075,.075,.08,12),flat('#f2e6c0')); w.rotation.z=Math.PI/2; w.position.set(x,.075,z); g.add(w); } }
   return g; }
+
+/* Skate hill obstacles: trash cans, cones and fallen signs across the street. Tap Jump to ollie over them. */
+{ const mark=()=>{ if(typeof C7!=='undefined'&&C7&&C7.skate&&C7.skate.big&&!(C7.skate.ol>0)&&!C7.skate.air) C7.skate.ol=.62; }; setTimeout(()=>{ const b=document.getElementById('jumpBtn'); if(b) b.addEventListener('pointerdown',mark,true); },500); addEventListener('keydown',e=>{ if(e.key===' ') mark(); },true); }
+function c7Obst(S,L,tot,J0,dt){ const sc=world.scene; if(!S.ob){ S.ob=[]; const kinds=[['can','#5a6a5a'],['cone','#f07a2a'],['sign','#e8c24a']]; let n=0; for(let d=22;d<J0-12;d+=Math.max(11,(J0-34)/9)){ const q=c7PathAt(L,d), nx=-q.dz, nz=q.dx; const k=kinds[n%3]; const wide=n%3===2; const g=new THREE.Group();
+      if(k[0]==='can'){ mesh(new THREE.CylinderGeometry(.45,.4,1,12),flat(k[1]),0,.5,0,g); mesh(new THREE.CylinderGeometry(.5,.5,.1,12),flat('#3a4a3a'),0,1.02,0,g); }
+      else if(k[0]==='cone'){ mesh(new THREE.ConeGeometry(.35,.9,10),flat(k[1]),0,.45,0,g); mesh(new THREE.CylinderGeometry(.3,.33,.12,10),flat('#f2f2f2'),0,.45,0,g); }
+      else { const b=mesh(new THREE.BoxGeometry(4.6,.5,.12),flat(k[1]),0,.55,0,g); b.rotation.z=.08; mesh(new THREE.BoxGeometry(.12,.6,.12),flat('#7a7a80'),-2,.3,0,g); mesh(new THREE.BoxGeometry(.12,.6,.12),flat('#7a7a80'),2,.3,0,g); }
+      const off=wide?0:(n%2?1.3:-1.3); const x=q.x+nx*off, z=q.z+nz*off; g.position.set(x,CH(x,z),z); g.rotation.y=Math.atan2(q.dx,q.dz)+(wide?0:Math.PI/2); sc.add(g); S.ob.push({g,d,off,w:wide?2.6:.7}); n++; }
+    if(!C7.said.ollie){ C7.said.ollie=1; setTimeout(()=>callout('Stuff in the street! Tap {s:Jump} to ollie over it.',3.2),900); } }
+  let lift=0; if(S.ol>0){ S.ol-=dt; lift=Math.sin((1-S.ol/.62)*Math.PI)*1.5; if(S.ol<=0) S.ol=0; }
+  for(const o of S.ob){ if(o.hit||o.done) continue; if(Math.abs(S.s-o.d)<.8){ if(Math.abs(S.off-o.off)<o.w+.3&&lift<.6){ o.hit=1; S.v=3; shake=Math.max(shake,.35); try{ SND.crash(); }catch(e){} hurtP(5,o.g.position.x,o.g.position.z); o.g.rotation.x=1.3; if(!C7.said.bonk){ C7.said.bonk=1; s1Say('OW. Jump next time, fox.',1.4); } } else if(lift>=.6){ o.done=1; if(!C7.said.olgood){ C7.said.olgood=1; s1Say('Ollie!',.9); } try{ SND.pop(); }catch(e){} } } }
+  if(S.s>=tot-.5&&!S.obClean){ S.obClean=1; setTimeout(()=>S.ob.forEach(o=>sc.remove(o.g)),4000); }
+  return lift; }
 
 /* =============== STORY 8: THE VOLCANO — v2, built from Brian's zigzag blueprint (Dec 18) ===============
    One road that zigzags across the whole mountain (13 stops), cliffs + lava between every leg, 15 packed side pockets, 3 locked gates.
