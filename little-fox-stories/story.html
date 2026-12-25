@@ -3557,12 +3557,12 @@ function d4BossStart(){ const p=world.props; D4.step='boss'; if(D4.stellaI) D4.s
   D4.boss={m,t:3.5,ring:null,ph:1,sweep:null,burrow:null};
   const mk=(geo,c)=>{ const r=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color:col(c),transparent:true,opacity:0,depthWrite:false,side:THREE.DoubleSide})); r.rotation.x=-Math.PI/2; world.scene.add(r); M.objs.push(r); return r; };
   D4.boss.rm=mk(new THREE.RingGeometry(1.7,2.3,32),'#e0485e'); D4.boss.sm=mk(new THREE.PlaneGeometry(1.8,1),'#e0485e');
-  SND.setMood('fight'); callout('{m:Stingshade}! A {m:red ring} = {s:roll} out. Calm it down without getting stung.',5); s1Say('Okay. Big glowing… scorpion. Totally fine. TOTALLY fine.',2.6); }
+  SND.setMood('fight'); callout('{m:Red ring} = {s:roll} out.',3); s1Say('Okay. Big glowing… scorpion. Totally fine. TOTALLY fine.',2.6); }
 function d4BossTick(dt,T){ const b=D4.boss, m=b.m; if(!m||b.done) return; const gy=CH(P.x,P.z);
   if(m.tail) m.tail.rotation.x=Math.sin(T*3)*.15;
   const f=m.hp/m.maxhp;
-  if(b.ph===1&&f<.66){ b.ph=2; shake=.4; SND.roar(); setSky(true,true); world.scene.fog.far=90; callout('Stingshade burrows! Watch for the {m:red ring} under you, it’s coming up from below!',4.5); s1Say('Where’d it go?! The stars are going dark…',2.6); }
-  if(b.ph===2&&f<.33){ b.ph=3; shake=.4; SND.warn(); world.scene.fog.far=140; callout('Its glow is flickering. It’s scared, not mad. Dodge the {m:tail sweep} (red stripe) and calm it!',5); s1Say('It’s scared. Like the little ones. Hang on, big guy!',2.6); }
+  if(b.ph===1&&f<.66){ b.ph=2; shake=.4; SND.roar(); setSky(true,true); world.scene.fog.far=90; callout('{m:Red ring} under you = it’s coming up. {s:Roll!}',3); s1Say('It dug under! Where’d it go?! The stars are going dark…',2.6); }
+  if(b.ph===2&&f<.33){ b.ph=3; shake=.4; SND.warn(); world.scene.fog.far=140; callout('{m:Red stripe} = tail sweep. Dodge it.',3); s1Say('Its glow is flickering… it’s scared, not mad. Like the little ones. Hang on, big guy!',3); }
   if(f<.06||m.state==='dead'){ b.done=1; b.rm.visible=false; b.sm.visible=false; m.state='gone'; m.o.g.visible=true; d4Calm(m); return; }
   d4StingExtra(dt,T,b,m,gy);
   // ring slam (all phases; faster later). In phase 2 it burrows and comes up under you.
