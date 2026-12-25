@@ -4223,7 +4223,7 @@ function o5Start(addI){ brute.root.visible=false; B.x=900; B.z=900; B.state='roa
   p.nets.forEach((n,i)=>add({kind:'m-o5net',id:'net'+i,x:n.x,z:n.z,r:2.2,act:'Haul up the fishing net',build:glow(TEX.warm,1.2)}));
   add({kind:'m-o5look',id:'coco',x:p.coco[0]+.6,z:p.coco[2]+.6,r:2,act:'Shake the palm tree',build:()=>new THREE.Group()});
   add({kind:'m-o5look',id:'boat',x:p.boat[0],z:p.boat[1],r:2.4,act:'Look inside the boat’s cabin',build:glow(TEX.warm,1.2)});
-  add({kind:'m-o5look',id:'otter',x:p.otter.x+1.2,z:p.otter.z+1.4,r:2.6,act:'Free the otter',build:()=>new THREE.Group()});
+  add({kind:'m-o5look',id:'otter',x:p.otter.x+1.2,z:p.otter.z+1.4,yy:-.3,r:3,act:'Free the otter',build:()=>new THREE.Group()});
   add({kind:'m-o5look',id:'buttons',x:-24,z:-195,yy:12.5,r:2,act:'Press the big buttons',build:()=>new THREE.Group()});
   add({kind:'m-o5look',id:'radio',x:p.radioAt[0],z:p.radioAt[1],yy:p.radioAt[2],r:2,act:'Look at the radio',build:glow(TEX.warm,1)});
   add({kind:'m-o5look',id:'mech',x:p.mechAt[0],z:p.mechAt[1]+1.2,yy:p.mechAt[2],r:2.4,act:'Talk to the rig mechanic',build:()=>new THREE.Group()});
