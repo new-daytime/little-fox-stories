@@ -2056,6 +2056,8 @@ window.__camp=()=>({fxCampNext,fxCampSt});
 const FXN=[];
 function fxDropNote(x,z,text,label){ const g=new THREE.Group(), y=CH(x,z); const pg=new THREE.Mesh(new THREE.BoxGeometry(.5,.05,.65),new THREE.MeshToonMaterial({color:col('#f4ead2')})); pg.position.y=.5; g.add(pg); const gl=glowSprite(TEX.warm,1.6,.8); gl.position.y=.6; g.add(gl); g.position.set(x,y,z); world.scene.add(g); try{ M.objs.push(g); }catch(e){} FXN.push({g,x,z,text,got:false,m:hunt.mission}); }
 setInterval(()=>{ try{ for(const n of FXN){ if(n.got||!n.g.parent) continue; if(hunt.mission!==n.m){ n.got=true; continue; } n.g.children[0].rotation.y+=.05; n.g.children[0].position.y=.5+Math.sin(performance.now()/300)*.08; if(Math.hypot(P.x-n.x,P.z-n.z)<1.4){ n.got=true; n.g.visible=false; try{ SND.chime(); }catch(e){} callout(n.text,8); } } }catch(e){} },100);
+// inside a building the room lives off in its own space, so hide the map instead of showing you off in a corner
+setInterval(()=>{ try{ const m=document.getElementById('mini'); if(!m) return; const ins=!!window.__inside&&mode==='hunt'; if(ins!==fxInteriorTick.__mh){ fxInteriorTick.__mh=ins; m.style.visibility=ins?'hidden':''; } }catch(e){} },250);
 
 /* =============== CAMPAIGN 1.0 · STORY 1: THE LONG NIGHT (v2: one-way route) =============== */
 // Hidden test build (story.html). Her live game (canyon.html) never loads this.
