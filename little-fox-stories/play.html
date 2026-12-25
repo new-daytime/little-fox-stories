@@ -1874,10 +1874,10 @@ function fxHushedTick(dt,T){ try{ const ui=fxHushedUI(); if(!world||mode!=='hunt
   const fdx=Math.sin(P.ang||0), fdz=Math.cos(P.ang||0);
   let touching=0;
   for(const m of act){ const S=m.userData.stalk, dx=P.x-m.position.x, dz=P.z-m.position.z, d=Math.hypot(dx,dz)||1;
-    if(S.stun>0){ S.stun-=dt; m.position.x-=dx/d*dt*3; m.position.z-=dz/d*dt*3; hushedFade(m,.35+.3*Math.sin(T*30)); continue; } else hushedFade(m,.85);
+    if(S.stun>0){ S.stun-=dt; if(S.gone){ m.visible=false; if(S.stun<=0){ S.gone=0; m.visible=true; const h=S.home; m.position.set(h[0],h[1],h[2]); } continue; } m.position.x-=dx/d*dt*3; m.position.z-=dz/d*dt*3; hushedFade(m,.35+.3*Math.sin(T*30)); continue; } else hushedFade(m,.85);
     const seen=d<28&&(((-dx/d)*cdx+(-dz/d)*cdz)>Math.cos(.85)||((-dx/d)*fdx+(-dz/d)*fdz)>Math.cos(1.0));
     const lit=FXH.on&&((-dx/d)*fdx+(-dz/d)*fdz)>Math.cos(.6)&&d<10.5;
-    if(lit){ S.stun=1.6; SND.pop&&SND.pop(); continue; }
+    if(lit){ S.lit=(S.lit||0)+dt; if(S.lit>.45){ S.lit=0; S.stun=3.2; S.gone=1; for(let i=0;i<10;i++) puff(m.position.x,m.position.y+1.4,m.position.z,TEX.white,.5,rand(-2,2),rand(0,2),rand(-2,2),.6,0); SND.pop&&SND.pop(); } else { S.stun=Math.max(S.stun,.25); } continue; } else S.lit=0;
     if(!seen) m.rotation.y=Math.atan2(dx,dz);
     if(!seen&&!FXH.caught){ const sp=S.speed*(1+Math.min(1.2,(S.age=(S.age||0)+dt)/40)); m.position.x+=dx/d*dt*sp; m.position.z+=dz/d*dt*sp;
       if(d>16&&Math.random()<dt*.25){ m.position.x=P.x-cdx*9+(Math.random()-.5)*4; m.position.z=P.z-cdz*9+(Math.random()-.5)*4; } }
@@ -2084,7 +2084,7 @@ function fxBossMood(){ try{ const m=hunt&&hunt.mission||''; if(mode!=='hunt'||!m
 setInterval(()=>{ try{ const b=fxBossMood(); if(b&&SND.want!==b&&SND.want!=='hush') SND.want=b; else if(!b&&(SND.want==='semi'||SND.want==='boss')) SND.want=(hunt&&hunt.mission)?'explore':'camp'; }catch(e){} },400);
 
 // build tag so we can tell which version is loaded
-setTimeout(()=>{ try{ const d=document.createElement('div'); d.id='fxVer'; d.textContent='build #65 · 12/24 11:15pm'; d.style.cssText='position:fixed;left:6px;bottom:4px;z-index:5;font:700 10px Nunito,sans-serif;color:rgba(255,255,255,.55);pointer-events:none;text-shadow:0 1px 2px #000'; document.body.appendChild(d); }catch(e){} },1500);
+setTimeout(()=>{ try{ const d=document.createElement('div'); d.id='fxVer'; d.textContent='build #66 · 12/24 11:15pm'; d.style.cssText='position:fixed;left:6px;bottom:4px;z-index:5;font:700 10px Nunito,sans-serif;color:rgba(255,255,255,.55);pointer-events:none;text-shadow:0 1px 2px #000'; document.body.appendChild(d); }catch(e){} },1500);
 
 /* ===== TEST ONLY: cutscene markers. Walk near a spot and a badge by the build tag says a cutscene goes here (built ✓ or planned ○). Hidden in play.html. ===== */
 const FXCUT={
@@ -2177,6 +2177,9 @@ setInterval(()=>{},1000);
 
 /* Rides that need a wide view (the crawler drive) use the high camera, then low view comes back */
 setInterval(()=>{ try{ const ride=(typeof L9!=='undefined'&&L9&&(L9.drive||(L9.door!=null&&!L9.crawled&&L9.stage!=='swarm'&&L9.gil&&L9.doorShot)))||false; if(ride&&window.lowCam){ window.__lowSaved=window.lowCam; window.lowCam=null; } else if(!ride&&window.__lowSaved&&!window.lowCam){ window.lowCam=window.__lowSaved; window.__lowSaved=null; window.lowCam.yaw=P.ang+Math.PI; } }catch(e){} },150);
+
+/* Inside rooms, low view switches to the high camera (rooms are too tight for over-the-shoulder); it comes back outside */
+setInterval(()=>{ try{ const inRoom=!!window.__inside&&typeof mode!=='undefined'&&mode==='hunt'; if(inRoom&&window.lowCam){ window.__lowRoom=window.lowCam; window.lowCam=null; } else if(!inRoom&&window.__lowRoom&&!window.lowCam&&!window.__lowSaved){ window.lowCam=window.__lowRoom; window.__lowRoom=null; window.lowCam.yaw=P.ang+Math.PI; } }catch(e){} },150);
 
 /* =============== CAMPAIGN 1.0 · STORY 1: THE LONG NIGHT (v2: one-way route) =============== */
 // Hidden test build (story.html). Her live game (canyon.html) never loads this.
