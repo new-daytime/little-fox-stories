@@ -1835,7 +1835,7 @@ setTimeout(()=>{ try{ const st=document.createElement('style'); st.textContent='
 const FXH={list:[],bat:1,on:false,hold:false,holdT:0,safe:null,caught:null,beatT:0,work:null,ui:null,ac:null};
 function fxStalk(m,o){ if(!m) return; m.userData.stalk=Object.assign({speed:2.6,home:[m.position.x,m.position.y,m.position.z],stun:0},o||{}); if(!FXH.list.includes(m)) FXH.list.push(m); }
 function fxUnstalk(m){ if(m&&m.userData) m.userData.stalk=null; FXH.list=FXH.list.filter(x=>x!==m); }
-function fxWork(x,z,secs,label,done){ FXH.work={x,z,t:0,secs,label,done}; }
+function fxWork(x,z,secs,label,done){ let fired=false; FXH.work={x,z,t:0,secs,label,done:(...a)=>{ if(fired) return; fired=true; return done&&done(...a); }}; }
 function fxHushedUI(){ if(FXH.ui) return FXH.ui; const st=document.createElement('style'); st.textContent=
   '#fxLamp{position:fixed;right:calc(max(14px,env(safe-area-inset-right)) + 112px);bottom:calc(env(safe-area-inset-bottom,0px) + 128px);display:none;align-items:center;gap:6px;background:rgba(32,28,64,.78);color:#ffe6a8;font:800 11px/1 sans-serif;padding:6px 9px;border-radius:999px;z-index:40;pointer-events:none}#fxLamp i{display:block;width:54px;height:6px;border-radius:9px;background:#5a4a3a;overflow:hidden}#fxLamp i b{display:block;height:100%;background:#ffd27a}'+
   '#fxDread{position:fixed;inset:0;pointer-events:none;z-index:30;opacity:0;background:radial-gradient(ellipse at center,rgba(0,0,0,0) 45%,rgba(10,8,20,.85) 100%);transition:opacity .3s}#fxNoise{position:fixed;inset:0;pointer-events:none;z-index:31;opacity:0;mix-blend-mode:screen}'+
@@ -4021,7 +4021,7 @@ function f3TopBuild(){ const p=world.props, sc=world.scene, E=F3ELDER, top=E.top
   g.visible=false; sc.add(g); const ring=new THREE.Mesh(new THREE.RingGeometry(2,2.6,28),new THREE.MeshBasicMaterial({color:col('#c9604d'),transparent:true,opacity:0,side:THREE.DoubleSide})); ring.rotation.x=-Math.PI/2; sc.add(ring);
   p.moth={g,wings,ring}; }
 function f3Lamp(it){ const p=world.props, L=p.f3lamps[+it.id.slice(4)]; if(!L||L.lit) return; if(!F3.moth){ s1Say('A little lantern… it’s gone dark.',1.8); return; }
-  fxWork(L.x,L.z,2.2,'Relighting the lantern',()=>{ L.lit=true; it.done=true; L.glass.material.emissiveIntensity=1.2; L.gl.material.opacity=.85; SND.collect&&SND.collect(); const M8=F3.moth; M8.lit++;
+  fxWork(L.x,L.z,2.2,'Relighting the lantern',()=>{ if(L.lit) return; L.lit=true; it.done=true; L.glass.material.emissiveIntensity=1.2; L.gl.material.opacity=.85; SND.collect&&SND.collect(); const M8=F3.moth; M8.lit++;
     s1Say(['One lit! She flinched… like the light hurt less than the dark.','Two! She’s slowing down.','Three! Look at her…'][M8.lit-1],2.4); if(M8.lit>=3) f3MothCalm(); }); }
 function f3TopTick(dt,T){ const p=world.props; if(!p.moth) return; const E=F3ELDER, top=E.top, y=(P.y!=null?P.y:CH(P.x,P.z)), dC=Math.hypot(P.x-E.x,P.z-E.z), onTop=y>top-.6&&dC<16.5;
   if(p.doorGlow) p.doorGlow.material.opacity=.25+.15*Math.sin(T*3);
