@@ -2079,7 +2079,7 @@ function fxBossMood(){ try{ const m=hunt&&hunt.mission||''; if(mode!=='hunt'||!m
 setInterval(()=>{ try{ const b=fxBossMood(); if(b&&SND.want!==b&&SND.want!=='hush') SND.want=b; else if(!b&&(SND.want==='semi'||SND.want==='boss')) SND.want=(hunt&&hunt.mission)?'explore':'camp'; }catch(e){} },400);
 
 // build tag so we can tell which version is loaded
-setTimeout(()=>{ try{ const d=document.createElement('div'); d.id='fxVer'; d.textContent='build #63 · 12/24 11:10pm'; d.style.cssText='position:fixed;left:6px;bottom:4px;z-index:5;font:700 10px Nunito,sans-serif;color:rgba(255,255,255,.55);pointer-events:none;text-shadow:0 1px 2px #000'; document.body.appendChild(d); }catch(e){} },1500);
+setTimeout(()=>{ try{ const d=document.createElement('div'); d.id='fxVer'; d.textContent='build #64 · 12/24 11:12pm'; d.style.cssText='position:fixed;left:6px;bottom:4px;z-index:5;font:700 10px Nunito,sans-serif;color:rgba(255,255,255,.55);pointer-events:none;text-shadow:0 1px 2px #000'; document.body.appendChild(d); }catch(e){} },1500);
 
 /* ===== TEST ONLY: cutscene markers. Walk near a spot and a badge by the build tag says a cutscene goes here (built ✓ or planned ○). Hidden in play.html. ===== */
 const FXCUT={
@@ -2157,9 +2157,9 @@ setInterval(()=>{},1000);
 
 /* Dialogue cards: a picture tile on the left (about 30%) that matches what's being said, text on the right, left-aligned. */
 (function(){ const css=document.createElement('style'); css.textContent=
- '#scene .sbar.bot.fxTh{display:grid;grid-template-columns:30% 1fr;grid-template-rows:1fr auto;column-gap:14px;align-items:center;text-align:left}'+
+ '#scene .sbar.bot.fxTh{display:grid;grid-template-columns:22% 1fr;grid-template-rows:1fr auto;column-gap:14px;align-items:center;text-align:left}'+
  '#scene .sbar.bot.fxTh #scL{grid-column:2;grid-row:1;text-align:left;margin:0}#scene .sbar.bot.fxTh .skip{grid-column:2;grid-row:2;text-align:left;justify-self:start}'+
- '#scThumb{grid-column:1;grid-row:1 / span 2;aspect-ratio:1/1;width:100%;max-width:120px;justify-self:center;border-radius:18px;background:radial-gradient(circle at 50% 40%,#3a3466,#1b1838);box-shadow:inset 0 0 0 2px rgba(242,193,78,.55);display:flex;align-items:center;justify-content:center;font-size:clamp(34px,11vw,64px);animation:fxThPop .35s ease}'+
+ '#scThumb{grid-column:1;grid-row:1 / span 2;aspect-ratio:1/1;width:100%;max-width:78px;justify-self:center;border-radius:18px;background:radial-gradient(circle at 50% 40%,#3a3466,#1b1838);box-shadow:inset 0 0 0 2px rgba(242,193,78,.55);display:flex;align-items:center;justify-content:center;font-size:clamp(26px,8vw,42px);animation:fxThPop .35s ease}'+
  '@keyframes fxThPop{0%{transform:scale(.7);opacity:0}100%{transform:scale(1);opacity:1}}';
  document.head.appendChild(css);
  const K=[[/walkie|radio/i,'📻'],[/seat|for two/i,'💺'],[/rocket|launch|liftoff/i,'🚀'],[/crawler|drive/i,'🚜'],[/climb|stairs|ladder/i,'🧗'],[/power|breaker|light|lamp|glow/i,'💡'],[/coffee|cold foam/i,'☕'],[/moon/i,'🌙'],[/star/i,'⭐'],[/kitty|kitties|cat\b|gordito/i,'🐱'],[/map/i,'🗺️'],[/key/i,'🔑'],[/vault/i,'🔐'],[/subway|train|tunnel|station/i,'🚇'],[/taco/i,'🌮'],[/snow|ice|frozen|cold/i,'❄️'],[/lava|fire|warm|volcano|magma/i,'🔥'],[/otter/i,'🦦'],[/turtle/i,'🐢'],[/pelican|bird|gull|owl|hoot/i,'🦉'],[/fish|ocean|sea|water|swim|flood/i,'🌊'],[/tree|forest|woods/i,'🌲'],[/flower|bloom/i,'🌸'],[/journal|book|note|letter|postcard|guest book/i,'📖'],[/tape|recording|voice/i,'📼'],[/lens|telescope/i,'🔭'],[/lantern/i,'🏮'],[/seed/i,'🌱'],[/hushed|shadow|dark|mask/i,'🌑'],[/door|gate/i,'🚪'],[/nest|egg/i,'🥚'],[/spider|web/i,'🕸️'],[/pup|dog|kiddo/i,'🐶'],[/home|camp/i,'🏕️'],[/help|thank/i,'🤝'],[/left|gone|nobody|empty/i,'🕰️']];
@@ -2169,6 +2169,9 @@ setInterval(()=>{},1000);
 
 /* Low view: when you walk into or out of a room, snap the camera behind the fox instead of swinging it around */
 (function(){ let was=null; setInterval(()=>{ try{ const now=window.__inside||null; if(now!==was){ was=now; setTimeout(()=>{ if(window.lowCam&&typeof P!=='undefined'){ window.lowCam.yaw=P.ang+Math.PI; window.lowCam.hold=performance.now()+600; } },80); } }catch(e){} },50); })();
+
+/* Rides that need a wide view (the crawler drive) use the high camera, then low view comes back */
+setInterval(()=>{ try{ const ride=(typeof L9!=='undefined'&&L9&&(L9.drive||(L9.door!=null&&!L9.crawled&&L9.stage!=='swarm'&&L9.gil&&L9.doorShot)))||false; if(ride&&window.lowCam){ window.__lowSaved=window.lowCam; window.lowCam=null; } else if(!ride&&window.__lowSaved&&!window.lowCam){ window.lowCam=window.__lowSaved; window.__lowSaved=null; window.lowCam.yaw=P.ang+Math.PI; } }catch(e){} },150);
 
 /* =============== CAMPAIGN 1.0 · STORY 1: THE LONG NIGHT (v2: one-way route) =============== */
 // Hidden test build (story.html). Her live game (canyon.html) never loads this.
@@ -5846,7 +5849,7 @@ function l9Interact(it){ const p=world.props;
   if(id==='car'){ s1Say('A little white race car on the desk…',1.8); if(!L9.said.car){ L9.said.car=1; setTimeout(()=>{ SND.keep&&SND.keep(); s1Say('There’s a note under it: “She really is a beauty.”',3); },2000); } return; }
   if(id==='lofi'){ L9.lofiOn=true; s1Say('Lo-fi beats… the record’s still spinning like nobody ever left.',2.8); return; }
   if(id==='cups'){ if(!L9.said.cups){ L9.said.cups=1; SND.keep&&SND.keep(); } s1Say('Two coffee cups, side by side. Someone was here working late.',3); return; }
-  if(id==='drive'){ if(L9.drive||L9.crawled) return; if(!L9.gil){ s1Say('I should talk to whoever’s in Mission Control first.',2.2); return; } SND.whoosh(); s1Say('Okay. Slow and steady. The big door’s rolling up…',2.4); L9.door=0; setTimeout(()=>{ const s=L9LEGS[1][0]; fxExitTo(s[0],s[1],0,Math.PI); setTimeout(()=>{ p.crawler.visible=true; p.crawlerIn.visible=false; L9.drive={t:0,stopped:false,ride:true,stop:0}; L9.stage='ride'; window.__ride=true; l9Radio('I see you on the cameras. Nice and slow… one mile an hour.'); },700); },3400); return; }
+  if(id==='drive'){ if(L9.drive||L9.crawled) return; if(!L9.gil){ s1Say('I should talk to whoever’s in Mission Control first.',2.2); return; } SND.whoosh(); s1Say('Okay. Slow and steady. The big door’s rolling up…',2.4); L9.door=0; L9.doorShot=1; setTimeout(()=>{ const s=L9LEGS[1][0]; fxExitTo(s[0],s[1],0,Math.PI); setTimeout(()=>{ p.crawler.visible=true; p.crawlerIn.visible=false; L9.drive={t:0,stopped:false,ride:true,stop:0}; L9.stage='ride'; window.__ride=true; l9Radio('I see you on the cameras. Nice and slow… one mile an hour.'); },700); },3400); return; }
   if(id==='stub'&&false){ s1Say('A movie ticket stub on his seat. Hidden Figures.',2.6); if(!L9.said.stub){ L9.said.stub=1; SND.keep&&SND.keep(); setTimeout(()=>s1Say('On the back: “Movie night again soon?”',2.6),2800); } return; }
   if(id==='go'&&false){ if(L9.lift) return; L9.lift=true; s1Say('Here we go… T-minus 10…',2); fade(()=>{ P.x=L9PAD[0]-16; P.z=L9PAD[1]+22; P.y=null; P.ang=Math.PI; camYawT=0; p.padRocket.visible=true; }); setTimeout(()=>{ L9.rise=0; SND.crash&&SND.crash(); s1Say('LIFTOFF!',2); },1600); setTimeout(()=>s1Say('Hold on, R. I’m coming.',2.6),6000); setTimeout(()=>{ L9.done=true; callout('Launch Facility done! Next stop: the Moon.',4); },9000); return; } }
 function l9Tick(dt,T){ if(!L9) return; const p=world.props; o5Walls(); const y=(P.y!=null?P.y:CH(P.x,P.z)); const I=window.__inside; if(I&&!L9.jet){ const I2=Array.isArray(inter)?inter:inter();
