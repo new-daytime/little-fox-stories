@@ -1874,7 +1874,7 @@ function fxHushedTick(dt,T){ try{ const ui=fxHushedUI(); if(!world||mode!=='hunt
   const fdx=Math.sin(P.ang||0), fdz=Math.cos(P.ang||0);
   let touching=0;
   for(const m of act){ const S=m.userData.stalk, dx=P.x-m.position.x, dz=P.z-m.position.z, d=Math.hypot(dx,dz)||1;
-    if(S.stun>0){ S.stun-=dt; if(S.gone){ m.visible=false; if(S.stun<=0){ S.gone=0; m.visible=true; const h=S.home; m.position.set(h[0],h[1],h[2]); } continue; } m.position.x-=dx/d*dt*3; m.position.z-=dz/d*dt*3; hushedFade(m,.35+.3*Math.sin(T*30)); continue; } else hushedFade(m,.85);
+    if(S.stun>0){ S.stun-=dt; if(S.gone){ m.visible=false; if(S.stun<=0){ S.gone=0; m.visible=true; const h=S.home; let ok=false; if(m.parent===world.scene){ for(let k=0;k<8&&!ok;k++){ const a=Math.atan2(-cdx,-cdz)+(Math.random()-.5)*2.4, r=12+Math.random()*4, x=P.x+Math.sin(a)*r, z=P.z+Math.cos(a)*r; if(!window.__inside){ m.position.set(x,CH(x,z),z); ok=true; } } } if(!ok) m.position.set(h[0],h[1],h[2]); for(let i=0;i<8;i++) puff(m.position.x,m.position.y+1.2,m.position.z,TEX.white,.4,rand(-1,1),rand(0,2),rand(-1,1),.5,0); } continue; } m.position.x-=dx/d*dt*3; m.position.z-=dz/d*dt*3; hushedFade(m,.35+.3*Math.sin(T*30)); continue; } else hushedFade(m,.85);
     const seen=d<28&&(((-dx/d)*cdx+(-dz/d)*cdz)>Math.cos(.85)||((-dx/d)*fdx+(-dz/d)*fdz)>Math.cos(1.0));
     const lit=FXH.on&&((-dx/d)*fdx+(-dz/d)*fdz)>Math.cos(.6)&&d<10.5;
     if(lit){ S.lit=(S.lit||0)+dt; if(S.lit>.45){ S.lit=0; S.stun=3.2; S.gone=1; for(let i=0;i<10;i++) puff(m.position.x,m.position.y+1.4,m.position.z,TEX.white,.5,rand(-2,2),rand(0,2),rand(-2,2),.6,0); SND.pop&&SND.pop(); } else { S.stun=Math.max(S.stun,.25); } continue; } else S.lit=0;
@@ -2084,7 +2084,7 @@ function fxBossMood(){ try{ const m=hunt&&hunt.mission||''; if(mode!=='hunt'||!m
 setInterval(()=>{ try{ const b=fxBossMood(); if(b&&SND.want!==b&&SND.want!=='hush') SND.want=b; else if(!b&&(SND.want==='semi'||SND.want==='boss')) SND.want=(hunt&&hunt.mission)?'explore':'camp'; }catch(e){} },400);
 
 // build tag so we can tell which version is loaded
-setTimeout(()=>{ try{ const d=document.createElement('div'); d.id='fxVer'; d.textContent='build #78 · 12/26 3:15am'; d.style.cssText='position:fixed;left:6px;bottom:4px;z-index:5;font:700 10px Nunito,sans-serif;color:rgba(255,255,255,.55);pointer-events:none;text-shadow:0 1px 2px #000'; document.body.appendChild(d); }catch(e){} },1500);
+setTimeout(()=>{ try{ const d=document.createElement('div'); d.id='fxVer'; d.textContent='build #79 · 12/26 3:22am'; d.style.cssText='position:fixed;left:6px;bottom:4px;z-index:5;font:700 10px Nunito,sans-serif;color:rgba(255,255,255,.55);pointer-events:none;text-shadow:0 1px 2px #000'; document.body.appendChild(d); }catch(e){} },1500);
 
 /* ===== TEST ONLY: cutscene markers. Walk near a spot and a badge by the build tag says a cutscene goes here (built ✓ or planned ○). Hidden in play.html. ===== */
 const FXCUT={
@@ -2259,6 +2259,17 @@ function fxBoom(k){ k=k||1; try{ shake=Math.max(shake,.6*k); }catch(e){} try{ if
   try{ let f=document.getElementById('fxFlash'); if(!f){ f=document.createElement('div'); f.id='fxFlash'; f.style.cssText='position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:45;transition:opacity .5s'; document.body.appendChild(f); } f.style.transition='none'; f.style.opacity=String(Math.min(.75,.45*k)); requestAnimationFrame(()=>{ f.style.transition='opacity .6s'; f.style.opacity='0'; }); }catch(e){} try{ SND.crash&&SND.crash(); }catch(e){} }
 // every boss / semi-boss calm lands with a boom
 { const _cf=fxCalmFight; fxCalmFight=function(o){ if(o&&o.onCalm&&!o.__boom){ const oc=o.onCalm; o.__boom=1; o.onCalm=function(){ fxBoom(o.mood==='boss'?1.3:1); return oc.apply(this,arguments); }; } return _cf(o); }; }
+
+/* Chase music (Dec 26): when Hushed are close and coming for you, the music drops into a low "dun dun dun dun" with a heartbeat. It goes back when they're gone. */
+MOODS.chased={beat:60/138,chords:[[33,40,45,48],[33,40,45,48],[32,39,44,47],[31,38,43,46]],pluck:.02,hat:.016,kick:.26,bass:.17,tick:.07,heart:.32,melG:.08,
+  mel:[45,0,45,0,45,0,46,0, 45,0,45,0,45,0,43,0, 45,0,45,0,45,0,46,0, 48,0,46,0,45,0,0,0, 45,0,45,0,45,0,46,0, 45,0,45,0,45,0,43,0, 44,0,44,0,44,0,45,0, 46,0,45,0,44,0,0,0]};
+setInterval(()=>{ try{ if(typeof mode==='undefined'||mode!=='hunt'||scene){ return; } const I=window.__inside, wpos=new THREE.Vector3(); let near=0;
+  for(const m of FXH.list){ if(!m||!m.visible||!m.userData.stalk) continue; m.getWorldPosition(wpos); const py=(P.y!=null?P.y:0); if(Math.hypot(wpos.x-P.x,wpos.z-P.z)<14&&Math.abs(wpos.y-py)<8) near++; }
+  if(window.__fxFight) near=0;
+  if(near>0){ if(SND.want!=='chased'){ fxChaseM.prev=SND.want; SND.setMood('chased'); } fxChaseM.t=3; }
+  else if(SND.want==='chased'){ fxChaseM.t-=.3; if(fxChaseM.t<=0) SND.setMood(fxChaseM.prev&&fxChaseM.prev!=='chased'?fxChaseM.prev:'explore'); } }catch(e){} },300);
+const fxChaseM={prev:null,t:0};
+window.__sndWant=()=>SND.want;
 
 /* =============== CAMPAIGN 1.0 · STORY 1: THE LONG NIGHT (v2: one-way route) =============== */
 // Hidden test build (story.html). Her live game (canyon.html) never loads this.
@@ -5757,9 +5768,9 @@ function v8Extras(Wd){ const prev=REGID; setRegion('volcano'); const scene=Wd.sc
   // ---- 3. the vault chase: Hushed come out of the steam on both sides
   p.vch=[]; for(let i=0;i<5;i++){ const h=makeHushed(); h.visible=false; scene.add(h); hushedFade(h,.85); p.vch.push(h); }
   // ---- 4. the crater climb: the road into the crater caved in behind a wall of rubble; climb the basalt ledges over it (a steam vent gives a boost)
-  { const b0=CH(0,-306.5); p.climb=[]; const rk=flat('#3a3034'), gm=new THREE.MeshBasicMaterial({color:col('#ff7a2a'),transparent:true,opacity:.35});
+  { const b0=CH(0,-306.5); p.climb=[]; const rk=flat('#3a3034'), gm=new THREE.MeshBasicMaterial({color:col('#ffb02a'),transparent:true,opacity:.75});
     const L=[[2.3,-306.2,1.3],[-2.3,-307.6,2.7],[2.2,-309,4.1],[0,-311,5.5]];
-    for(const [x,z,h] of L){ const top=b0+h, g0=CH(x,z)-1; const w=h===5.5?4.2:1.45; const c=mesh(h===5.5?new THREE.BoxGeometry(8,top-g0,2.6):new THREE.CylinderGeometry(1.45,1.8,top-g0,7),rk,x,(top+g0)/2,z,scene); const cr=new THREE.Mesh(h===5.5?new THREE.BoxGeometry(7.6,.06,2.2):new THREE.CylinderGeometry(1.3,1.3,.06,7),gm); cr.position.set(x,top+.03,z); scene.add(cr);
+    for(const [x,z,h] of L){ const top=b0+h, g0=CH(x,z)-1; const w=h===5.5?4.2:1.45; const c=mesh(h===5.5?new THREE.BoxGeometry(8,top-g0,2.6):new THREE.CylinderGeometry(1.45,1.8,top-g0,7),rk,x,(top+g0)/2,z,scene); const cr=new THREE.Mesh(h===5.5?new THREE.BoxGeometry(7.6,.06,2.2):new THREE.CylinderGeometry(1.3,1.3,.06,7),gm); cr.position.set(x,top+.03,z); scene.add(cr); const ar=glowSprite(TEX.warm,1.4,.9); ar.position.set(x,top+1.6,z); scene.add(ar); p.climbAr=p.climbAr||[]; p.climbAr.push({ar,x,z,top,cr});
       if(h===5.5){ for(const dx of [-3,-1,1,3]) plats.push({x:x+dx,z,r:1.3,top}); } else plats.push({x,z,r:1.4,top}); p.climb.push({x,z,top}); }
     p.climbTop=[0,-311,b0+5.5]; walls.push({x1:-4.5,z1:-309.8,x2:4.5,z2:-309.8,y0:b0-4,y1:b0+5.2}); for(let i=0;i<7;i++) mesh(new THREE.DodecahedronGeometry(.9+Math.random()*.8,0),rk,-3.6+i*1.2,b0+5.5+.4,-311.6,scene);
     p.vents=[[-2.4,-305.2]].map(([x,z])=>{ const yy=CH(x,z); mesh(new THREE.CylinderGeometry(.7,.9,.3,10),flat('#d8d0b8'),x,yy+.15,z,scene); const pf=[]; for(let i=0;i<5;i++){ const s=v8Smoke('#f6f6f6',.6); s.visible=false; scene.add(s); pf.push(s); } return {x,z,y:yy,pf,t:Math.random()*3}; }); }
@@ -5786,7 +5797,7 @@ function v8Extras(Wd){ const prev=REGID; setRegion('volcano'); const scene=Wd.sc
     if(it.id==='back'&&V8.map&&(V8.cards||0)<3){ s1Say('Locked. Three card slots: pink, blue, yellow. The cards must be around here somewhere… ('+(V8.cards||0)+' of 3)',2.8); return; }
     if(it.id==='map'&&!V8.map){ _in(it); setTimeout(()=>{ if((V8.cards||0)<3) s1Say('…and the back door needs three key cards. Barracks, cold storage, the workshop. Quiet, quiet.',3); },4200); V8.said.backO=1; return; }
     return _in(it); }; }
-{ const _tg=v8Target; v8Target=function(){ const I=window.__inside, p=world.props; if(I&&I.id==='hbase'&&V8.map&&(V8.cards||0)<3){ const c=p.cards.find(c=>!c.got); if(c) return {x:c.x,z:c.z}; } if(V8.chase&&!V8.chaseDone) return {x:0,z:-307}; return _tg(); };
+{ const _tg=v8Target; v8Target=function(){ const I=window.__inside, p=world.props; if(I&&I.id==='hbase'&&V8.map&&(V8.cards||0)<3){ const c=p.cards.find(c=>!c.got); if(c) return {x:c.x,z:c.z}; } if(V8.chase&&!V8.chaseDone) return {x:0,z:-307}; if(!window.__inside&&V8.stash&&!V8.said.climbTop&&p.climb&&P.z>-312&&P.z<-296&&Math.abs(P.x)<8){ const yy=(P.y!=null?P.y:CH(P.x,P.z)); const c=p.climb.find(c=>yy<c.top-.4); if(c) return {x:c.x,z:c.z}; } return _tg(); };
   const _ob=v8Objective; v8Objective=function(){ const I=window.__inside; if(I&&I.id==='hbase'&&V8.map&&(V8.cards||0)<3) return 'Find 3 {p:key cards} ('+(V8.cards||0)+' of 3). Stay out of the flashlights!'; if(V8.chase&&!V8.chaseDone) return '{m:RUN!} Up the ash switchbacks to the crater'; if(!V8.calm&&V8.doors&&V8.stash&&!window.__inside&&p8nearClimb()) return 'Climb the {p:basalt ledges} into the crater'; return _ob(); }; }
 function p8nearClimb(){ return P.z>-310&&P.z<-296&&Math.abs(P.x)<8; }
 { const _tk=v8Tick; v8Tick=function(dt,T){ _tk(dt,T); try{ v8More(dt,T); }catch(e){ console.error('v8More',e); } }; }
@@ -5807,6 +5818,8 @@ function v8More(dt,T){ const p=world.props, I=window.__inside, y=(P.y!=null?P.y:
     if(hot&&V8.lcd<=0){ V8.lcd=.8; try{ hurtP(7,hot[0],hot[1]); }catch(e){} const dx=P.x-hot[0], dz=P.z-hot[1], dl=Math.hypot(dx,dz)||1; P.x+=dx/dl*1.6; P.z+=dz/dl*1.6; P.vy=6; P.air=true; P.y=y+.1; for(let i=0;i<8;i++) puff(P.x,y+.4,P.z,TEX.warm,.4,rand(-2,2),rand(2,4),rand(-2,2),.5,0); try{ SND.hit(); }catch(e){} if(!V8.said.hot){ V8.said.hot=1; s1Say('OW! Hot hot HOT! Don’t touch the lava!',1.8); } } }
   // the crater climb: steam vents puff you up onto the first ledge
   if(p.vents) for(const v of p.vents){ v.t-=dt; if(v.t<=0){ v.t=2.6; v.on=1.1; } if(v.on>0){ v.on-=dt; v.pf.forEach((s,i)=>{ s.visible=true; const q=(1.1-v.on)/1.1; s.position.set(v.x+Math.sin(i*2)*.3,v.y+q*6+i*.4,v.z); s.scale.setScalar(1+q*2); s.material.opacity=.7*(1-q); }); if(!I&&Math.hypot(P.x-v.x,P.z-v.z)<1.1&&Math.abs(y-v.y)<1.2&&v.on>.6){ P.vy=9; P.air=true; P.y=y+.2; SND.whoosh&&SND.whoosh(); if(!V8.said.vent){ V8.said.vent=1; s1Say('WHOA! The steam vent shot me up!',1.6); } } } else v.pf.forEach(s=>s.visible=false); }
+  if(p.climbAr&&!I){ const yy=(P.y!=null?P.y:CH(P.x,P.z)); let next=p.climbAr.findIndex(c=>yy<c.top-.4); p.climbAr.forEach((c,i)=>{ const on=i===next&&!V8.said.climbTop; c.ar.visible=on; if(on){ c.ar.position.y=c.top+1.4+Math.abs(Math.sin(T*4))*.8; c.ar.scale.setScalar(1.2+.3*Math.sin(T*6)); } }); }
+  if(!I&&!V8.said.climbHint&&Math.hypot(P.x,P.z+305)<7&&V8.stash){ V8.said.climbHint=1; setTimeout(()=>callout('The road caved in! {s:Jump} up the glowing {p:basalt ledges} to get over the rubble. The {p:steam vent} gives you a boost.',5),600); }
   if(!I&&!V8.said.climb&&Math.hypot(P.x,P.z+304)<6){ V8.said.climb=1; s1Say('The road into the crater caved in! A wall of rubble… those basalt ledges go up and over. The steam vent gives a boost.',3.2); }
   if(!I&&!V8.said.climbTop&&p.climbTop&&y>p.climbTop[2]-.6&&Math.abs(P.z-p.climbTop[1])<2&&Math.abs(P.x)<4.5){ V8.said.climbTop=1; s1Say('Over the top! The crater’s right below… hop down.',2); V8.last=[P.x,P.z]; }
   // the vault chase
