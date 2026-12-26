@@ -1808,7 +1808,7 @@ function fxInteriorTick(dt){ try{ if(world!==fxInteriorTick.w){ fxInteriorTick.w
 (function loop(){ requestAnimationFrame(loop); fxInteriorTick(1/60); })();
 // a solid outside building (you can't walk through it, its roof isn't for standing), with a door you can see
 function fxShell(scene,walls,fade,x,z,w,d,h,c,y0){ y0=y0!=null?y0:CH(x,z); const m=mesh(new THREE.BoxGeometry(w,h,d),flat(c),x,y0+h/2,z,scene); fade.push(m); const x0=x-w/2,x1=x+w/2,z0=z-d/2,z1=z+d/2; for(const [a,b,c2,d2] of [[x0,z0,x1,z0],[x0,z1,x1,z1],[x0,z0,x0,z1],[x1,z0,x1,z1]]) walls.push({x1:a,z1:b,x2:c2,z2:d2,y0:y0-1,y1:y0+h}); return m; }
-function fxDoor(scene,x,y,z,rotY,c){ const g=new THREE.Group(); g.position.set(x,y,z); g.rotation.y=rotY||0; mesh(new THREE.BoxGeometry(1.5,2.3,.12),flat(c||'#6a4a32'),0,1.15,0,g); mesh(new THREE.SphereGeometry(.08,6,5),flat('#e8c440'),.5,1.15,.08,g); const s=glowSprite(TEX.warm,1.8,.45); s.position.set(0,1.2,.4); g.add(s); scene.add(g); return g; }
+function fxDoor(scene,x,y,z,rotY,c){ const g=new THREE.Group(); g.position.set(x,y,z); g.rotation.y=rotY||0; mesh(new THREE.BoxGeometry(1.5,2.3,.12),flat(c||'#6a4a32'),0,1.15,0,g); mesh(new THREE.SphereGeometry(.08,6,5),flat('#e8c440'),.5,1.15,.08,g); const s=glowSprite(TEX.warm,.9,.22); s.position.set(0,1.2,.4); g.add(s); scene.add(g); return g; }
 
 // the goal note: one short line in the top row; tap it to read all of it for a few seconds; it dims while you're moving
 { let lx=0,lz=0,still=0,tmr=null; setTimeout(()=>{ const o=document.getElementById('obj'); if(!o) return; o.addEventListener('pointerdown',e=>{ e.stopPropagation(); o.classList.add('full'); clearTimeout(tmr); tmr=setTimeout(()=>o.classList.remove('full'),5000); }); },500);
@@ -2084,7 +2084,7 @@ function fxBossMood(){ try{ const m=hunt&&hunt.mission||''; if(mode!=='hunt'||!m
 setInterval(()=>{ try{ const b=fxBossMood(); if(b&&SND.want!==b&&SND.want!=='hush') SND.want=b; else if(!b&&(SND.want==='semi'||SND.want==='boss')) SND.want=(hunt&&hunt.mission)?'explore':'camp'; }catch(e){} },400);
 
 // build tag so we can tell which version is loaded
-setTimeout(()=>{ try{ const d=document.createElement('div'); d.id='fxVer'; d.textContent='build #96 · 12/26 4:05am'; d.style.cssText='position:fixed;left:6px;bottom:4px;z-index:5;font:700 10px Nunito,sans-serif;color:rgba(255,255,255,.55);pointer-events:none;text-shadow:0 1px 2px #000'; document.body.appendChild(d); }catch(e){} },1500);
+setTimeout(()=>{ try{ const d=document.createElement('div'); d.id='fxVer'; d.textContent='build #97 · 12/26 4:05am'; d.style.cssText='position:fixed;left:6px;bottom:4px;z-index:5;font:700 10px Nunito,sans-serif;color:rgba(255,255,255,.55);pointer-events:none;text-shadow:0 1px 2px #000'; document.body.appendChild(d); }catch(e){} },1500);
 
 /* ===== TEST ONLY: cutscene markers. Walk near a spot and a badge by the build tag says a cutscene goes here (built ✓ or planned ○). Hidden in play.html. ===== */
 const FXCUT={
@@ -2133,7 +2133,7 @@ const FXCAM={1:{d:7.6,h:3.3,s:1,sw:2.1,a:10,l:2.5},2:{d:9.2,h:3.9,s:1.6,sw:2.6,a
   setInterval(()=>{ if(!fxIsTest()) return; let row=document.getElementById('fxAngles'); if(!row) row=mk(); if(!row) return; const vb=[...document.querySelectorAll('button')].find(b=>/^View:/.test(b.textContent)); const r=vb&&getComputedStyle(vb).display!=='none'?vb.getBoundingClientRect():null; if(r&&r.width>0){ row.style.display='flex'; row.style.top=(r.bottom+62)+'px'; } else row.style.display='none'; },250); }
 
 /* Low view: the dragonfly is bigger and brighter (with a sparkle trail) so you can find it from behind the fox */
-(function(){ let t=0; (function loop(){ requestAnimationFrame(loop); try{ if(typeof dfly==='undefined'||!dfly||!dfly.g) return; const low=!!(window.lowCam&&mode==='hunt'&&!scene); const s=low?1.9:1; dfly.g.scale.setScalar(s); if(dfly.glow){ if(low) dfly.glow.material.opacity=Math.min(1,dfly.glow.material.opacity+.35); } if(low&&(++t%14===0)) puff(dfly.g.position.x,dfly.g.position.y,dfly.g.position.z,TEX.teal,.35,rand(-.5,.5),rand(-.3,.6),rand(-.5,.5),.7,0); }catch(e){} })(); })();
+(function(){ let t=0; (function loop(){ requestAnimationFrame(loop); try{ if(typeof dfly==='undefined'||!dfly||!dfly.g) return; const low=!!(window.lowCam&&mode==='hunt'&&!scene); const s=low?1.15:1; dfly.g.scale.setScalar(s); if(dfly.glow){ dfly.glow.material.opacity=Math.min(dfly.glow.material.opacity,low?.35:.5); } if(low&&(++t%14===0)) puff(dfly.g.position.x,dfly.g.position.y,dfly.g.position.z,TEX.teal,.35,rand(-.5,.5),rand(-.3,.6),rand(-.5,.5),.7,0); }catch(e){} })(); })();
 
 /* Generic calm-fight for bosses/semi-bosses: red ring (jump), red stripe (roll), falling blobs (move), then the boss tires and glows:
    run in and press Attack to calm. o={mesh, pos:()=>[x,z,y], rounds, voice, mood, lines:{start,tired,again,calm1,calm2,slow}, scale, onCalm} */
