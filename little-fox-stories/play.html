@@ -2084,7 +2084,7 @@ function fxBossMood(){ try{ const m=hunt&&hunt.mission||''; if(mode!=='hunt'||!m
 setInterval(()=>{ try{ const b=fxBossMood(); if(b&&SND.want!==b&&SND.want!=='hush') SND.want=b; else if(!b&&(SND.want==='semi'||SND.want==='boss')) SND.want=(hunt&&hunt.mission)?'explore':'camp'; }catch(e){} },400);
 
 // build tag so we can tell which version is loaded
-setTimeout(()=>{ try{ const d=document.createElement('div'); d.id='fxVer'; d.textContent='build #101 · 12/26 4:20am'; d.style.cssText='position:fixed;left:6px;bottom:4px;z-index:5;font:700 10px Nunito,sans-serif;color:rgba(255,255,255,.55);pointer-events:none;text-shadow:0 1px 2px #000'; document.body.appendChild(d); }catch(e){} },1500);
+setTimeout(()=>{ try{ const d=document.createElement('div'); d.id='fxVer'; d.textContent='build #102 · 12/26 4:25am'; d.style.cssText='position:fixed;left:6px;bottom:4px;z-index:5;font:700 10px Nunito,sans-serif;color:rgba(255,255,255,.55);pointer-events:none;text-shadow:0 1px 2px #000'; document.body.appendChild(d); }catch(e){} },1500);
 
 /* ===== TEST ONLY: cutscene markers. Walk near a spot and a badge by the build tag says a cutscene goes here (built ✓ or planned ○). Hidden in play.html. ===== */
 const FXCUT={
@@ -2313,7 +2313,7 @@ setTimeout(()=>{ try{ const st=document.createElement('style'); st.textContent='
 // low cameras sit a bit further back and higher (vertical phone: see more around you)
 try{ for(const k in FXCAM){ FXCAM[k].d*=1.2; FXCAM[k].h*=1.12; } }catch(e){}
 // quieter fights: once a fight is going, the fox's chatter bubbles stop (the bar, glow and ring do the talking). Smaller bubbles everywhere.
-{ const _s=s1Say; let fs=0, fo=null; s1Say=function(t,d){ const F=window.__fxFight||window.__fxFightAlt; if(F!==fo){ fo=F; fs=performance.now(); } if(F&&performance.now()-fs>600) return; return _s(t,d); }; }
+{ const _s=s1Say; let fs=0, fo=null; s1Say=function(t,d){ const F=window.__fxFight||window.__fxFightAlt; if(F!==fo){ fo=F; fs=performance.now(); } if(F&&performance.now()-fs>600) return; if(fxChaseM.t>0&&String(t||'').length>14) return; return _s(t,d); }; }
 setTimeout(()=>{ try{ const st=document.createElement('style'); st.textContent='html body #bubble{font-size:13px!important;line-height:1.15!important;padding:4px 10px!important;max-width:min(250px,58vw)!important}'; document.head.appendChild(st); }catch(e){} },160);
 // the fox's bubbles are one-liners now: just the first little line of anything she says (the objective bar + Gil's radio carry the real directions)
 { const _s=s1Say; const short=t=>{ t=String(t||'').trim(); if(t.length<=32) return t; let m=t.match(/^.+?[.!?](?=\s|$)/); let a=m?m[0]:t; if(a.length>32){ const k=a.search(/…|,|—| – /); if(k>=6&&k<=32) a=a.slice(0,k)+(a[k]==='…'?'…':'…'); } if(a.length>48){ const w=a.split(' '); let o=''; for(const x of w){ if((o+' '+x).length>42) break; o=o?o+' '+x:x; } a=o+'…'; } return a; };
@@ -6074,8 +6074,8 @@ function buildLaunch(){ const scene=new THREE.Scene(); const prev=REGID; setRegi
       // a huge humming yard under one roof: breakers on the north wall (well away from the back door), rows of giant transformers, cable trays, a catwalk, warning lights
       [ox-15,ox-8,ox+9].forEach(bxx=>{ mesh(new THREE.BoxGeometry(2.2,3.4,.6),flat('#6a6e78'),bxx,oy+1.9,oz-bd/2+.6,g); const lv=mesh(new THREE.BoxGeometry(.25,1,.25),flat('#c8402c'),bxx,oy+1.6,oz-bd/2+1,g); lv.rotation.x=.6; const lt=glowSprite(TEX.warm,1.3,0); lt.position.set(bxx,oy+3.9,oz-bd/2+1); g.add(lt); const sg=l9Sign('BREAKER','#c8a020','#1a1a1e',1.8,.45); sg.position.set(bxx,oy+4.6,oz-bd/2+.95); g.add(sg); solid(bxx,oz-bd/2+.6,2.2,.8,oy); props.breakers.push({x:bxx,z:oz-bd/2+2.2,lv,lt,on:false}); });
       for(let r=0;r<2;r++) for(let i=0;i<4;i++){ const tx=ox-14+i*8, tz=oz+2+r*7; const t=mesh(new THREE.BoxGeometry(3.4,5,3),flat(r?'#4a4e58':'#525866'),tx,oy+2.5,tz,g); for(let k=0;k<5;k++) mesh(new THREE.BoxGeometry(3.6,.18,.25),flat('#3a3e48'),tx,oy+1+k*.9,tz+1.55,g); for(const sx of [-1,0,1]){ mesh(new THREE.CylinderGeometry(.18,.24,1.6,8),flat('#c8c0a8'),tx+sx*1.1,oy+5.8,tz,g); } const wl=glowSprite(TEX.warm,.6,0); wl.material.color&&wl.material.color.set('#ff5a3a'); wl.position.set(tx+1.75,oy+4.4,tz+1.6); g.add(wl); solid(tx,tz,3.4,3,oy); }
-      for(let i=0;i<6;i++) mesh(new THREE.BoxGeometry(bw-2,.2,.9),flat('#3a3c44'),ox,oy+9+((i%2)*.6),oz-bd/2+4+i*4.4,g);
-      mesh(new THREE.BoxGeometry(bw-4,.25,2),flat('#5a5e66'),ox,oy+6.5,oz-bd/2+6.5,g); for(let i=0;i<9;i++) mesh(new THREE.BoxGeometry(.12,1,.12),flat('#c8a020'),ox-bw/2+3+i*4.6,oy+7.1,oz-bd/2+7.5,g);
+      for(let i=0;i<6;i++) mesh(new THREE.BoxGeometry(bw-2,.2,.9),flat('#3a3c44'),ox,oy+11.4+((i%2)*.3),oz-bd/2+4+i*4.4,g);
+      
       for(let i=0;i<5;i++){ const pl=glowSprite(TEX.warm,2.4,0); pl.position.set(ox-16+i*8,oy+11,oz); g.add(pl); }
       { const sg=l9Sign('⚡ DANGER · HIGH VOLTAGE','#c8a020','#1a1a1e',6,1); sg.position.set(ox,oy+8,oz-bd/2+.4); g.add(sg); }
       props.subHush=[]; for(let i=0;i<3;i++){ const hs=makeHushed(); hs.visible=false; hs.position.set(ox+(i-1)*4,oy,oz+1); g.add(hs); hushedFade(hs,.85); props.subHush.push(hs); } } });
@@ -6281,7 +6281,7 @@ function l9Interact(it){ const p=world.props, I=window.__inside;
   if(id==='rseat'){ s1Say('The seat next to mine… a movie ticket stub. Hidden Figures.',2.6); if(!L9.said.stub){ L9.said.stub=1; SND.keep&&SND.keep(); setTimeout(()=>s1Say('On the back: “Movie night again soon?”',2.6),2800); } return; }
   if(id==='hatch'){ if(!L9.top){ s1Say('The capsule hatch.',1.2); return; } if(!L9.parked){ s1Say('The rocket’s not on the pad yet…',1.6); return; } l9HushClear(); fxEnterAt(p.cockpitI,p.cockpitI.ox,p.cockpitI.oz+2,200,Math.PI); setTimeout(()=>{ l9Radio('You’re in! Find your seat. I’ll start the countdown.'); },1000); return; } }
 function l9JetTo(to,dur){ L9.jet={t:0,dur:dur||1.5,from:[P.x,P.y!=null?P.y:200,P.z],to:[to[0],to[2]+.1,to[1]],arc:2.6}; SND.whoosh&&SND.whoosh(); }
-function l9Stop(n){ const p=world.props, C=L9.cr, cr=p.crawler; C.run=false; fxBoom(.8); C.ride=false; window.__ride=false; L9.drive=null; SND.creep&&SND.creep(); const x=cr.position.x, z=cr.position.z;
+function l9Stop(n){ const p=world.props, C=L9.cr, cr=p.crawler; C.run=false; fxBoom(.8); SND.setMood&&SND.setMood('tense'); C.ride=false; window.__ride=false; L9.drive=null; SND.creep&&SND.creep(); const x=cr.position.x, z=cr.position.z;
   if(P.y!=null&&Math.abs(P.y-cr.position.y-2.75)<1) fade(()=>{ P.x=x+6; P.z=z+3; P.y=null; P.air=false; });
   if(n===1){ L9.stage='subFix'; p.stopMk[0].material.opacity=0; p.breakers.forEach(b=>{ b.on=false; b.lv.rotation.x=.6; b.lt.material.opacity=0; }); p.subI.lt.intensity=.25; L9.brk=0; s1Say('What? It stopped moving…',1.8);
     setTimeout(()=>{ l9Radio('It stopped! Power’s dropping all over… I see those masked things at the substation on my cameras. Get down there and flip it back on!'); l9HushOut(3); },2000); }
@@ -6318,7 +6318,9 @@ function l9Tick(dt,T){ if(!L9) return; const p=world.props; o5Walls(); const y=(
   // the crawler: rolls on its own; you ride it or you run beside it
   if(L9.cr){ const C=L9.cr, cr=p.crawler, Pth=p.crPath; if(C.run&&C.seg<Pth.length-1){ const a=Pth[C.seg], b=Pth[C.seg+1], L=Math.hypot(b[0]-a[0],b[1]-a[1]); C.k=Math.min(1,C.k+C.spd*dt/L); const x=lerp(a[0],b[0],C.k), z=lerp(a[1],b[1],C.k); cr.position.set(x,CH(x,z),z); cr.rotation.y=Math.atan2(b[0]-a[0],b[1]-a[1])+Math.PI/2;
       if(C.k>=1){ C.seg++; C.k=0; const v=C.seg; if(v===1&&L9.stage==='ride1') l9Stop(1); else if(v===2){ if(C.ride) l9Stop(2); else { C.run=false; C.wait2=true; p.stopMk[1].material.opacity=.6; } } else if(v===3){ C.run=false; L9.parked=true; L9.crawled=true; p.crRocket.visible=false; p.padRocket.visible=true; SND.chime&&SND.chime(); if(Math.hypot(P.x-L9PAD[0],P.z-L9PAD[1])<60) s1Say('The crawler set the rocket on the pad!',2); } } }
-    if(C.ride){ window.__ride=true; const a=cr.rotation.y-Math.PI/2; P.x=cr.position.x+Math.cos(a)*2.6; P.z=cr.position.z-Math.sin(a)*2.6; P.y=cr.position.y+2.75; P.vy=0; P.air=true; }
+    if(C.ride){ window.__ride=true; const r=cr.rotation.y, cs=Math.cos(r), sn=Math.sin(r); if(!C.off){ const a=r-Math.PI/2, wx=Math.cos(a)*2.6, wz=-Math.sin(a)*2.6; C.off=[wx*cs-wz*sn, wx*sn+wz*cs]; } else if(C.px!=null){ const dx=P.x-C.px, dz=P.z-C.pz; if(Math.hypot(dx,dz)<1.5){ C.off[0]+=dx*cs-dz*sn; C.off[1]+=dx*sn+dz*cs; } }
+      C.off[0]=Math.max(-4.5,Math.min(4.5,C.off[0])); C.off[1]=Math.max(-3.6,Math.min(3.6,C.off[1])); { const d=Math.hypot(C.off[0],C.off[1]); if(d<2) { const k=2/(d||1); C.off[0]*=k; C.off[1]*=k; } }
+      P.x=cr.position.x+C.off[0]*cs+C.off[1]*sn; P.z=cr.position.z-C.off[0]*sn+C.off[1]*cs; P.y=cr.position.y+2.75; P.vy=0; P.air=true; C.px=P.x; C.pz=P.z; } else C.px=null;
     L9.drive=C.ride?C:null;
     if(L9.stage==='catch'&&!I){ const d=Math.hypot(P.x-cr.position.x,P.z-cr.position.z); if(C.wait2&&d<11){ C.wait2=false; l9Stop(2); } else if(!C.wait2&&d<6.5){ C.ride=true; C.spd=2.4; L9.stage='ride2'; p.stopMk[1].material.opacity=.6; s1Say('Got it! Back on.',1.4); l9HushClear(); } }
     if(p.crBlink&&Math.random()<.15){ const b=p.crBlink[(Math.random()*p.crBlink.length)|0]; b.visible=!b.visible; } }
