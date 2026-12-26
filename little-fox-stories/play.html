@@ -2084,7 +2084,7 @@ function fxBossMood(){ try{ const m=hunt&&hunt.mission||''; if(mode!=='hunt'||!m
 setInterval(()=>{ try{ const b=fxBossMood(); if(b&&SND.want!==b&&SND.want!=='hush') SND.want=b; else if(!b&&(SND.want==='semi'||SND.want==='boss')) SND.want=(hunt&&hunt.mission)?'explore':'camp'; }catch(e){} },400);
 
 // build tag so we can tell which version is loaded
-setTimeout(()=>{ try{ const d=document.createElement('div'); d.id='fxVer'; d.textContent='build #103 · 12/26 4:25am'; d.style.cssText='position:fixed;left:6px;bottom:4px;z-index:5;font:700 10px Nunito,sans-serif;color:rgba(255,255,255,.55);pointer-events:none;text-shadow:0 1px 2px #000'; document.body.appendChild(d); }catch(e){} },1500);
+setTimeout(()=>{ try{ const d=document.createElement('div'); d.id='fxVer'; d.textContent='build #104 · 12/26 4:30am'; d.style.cssText='position:fixed;left:6px;bottom:4px;z-index:5;font:700 10px Nunito,sans-serif;color:rgba(255,255,255,.55);pointer-events:none;text-shadow:0 1px 2px #000'; document.body.appendChild(d); }catch(e){} },1500);
 
 /* ===== TEST ONLY: cutscene markers. Walk near a spot and a badge by the build tag says a cutscene goes here (built ✓ or planned ○). Hidden in play.html. ===== */
 const FXCUT={
@@ -5953,13 +5953,13 @@ function v8Surge(S,dt){ const p=world.props, sc=world.scene; if(!p.surge){ const
    GREEN: catch the crawler (Gil keeps it rolling) -> stop 2: the light towers are dark -> tower 1 -> tower 2 -> Gil parks the crawler -> up the launch tower, chased -> big jetpack jump -> capsule. */
 const S9=(sx,sy)=>[(sx-450)/3.9,(sy-1150)/3.9];
 const L9PAD=S9(161,392), L9START=[95,-14];
-const L9B={vc:[-23.3,-67.4,26,16,6],mc:[-1.5,-132.3,30,20,7],sub:[22.8,-190.5,14,10,6],hg:[81.3,-250,66,44,58]};
+const L9B={vc:[-23.3,-67.4,36,22,9],mc:[-1.5,-132.3,44,28,10],sub:[22.8,-190.5,34,24,9],hg:[81.3,-250,66,44,58]};
 const L9CR=[[42,-262.3],[14.1,-243.6],[-37.2,-215.4],[-56,-189]];
 const L9T=[[-94.1,-231.3],[-91.8,-163.8]];
 const L9GATES=[[-82,-22],[-64,-33],[-46,-22]], L9GAP=-61, L9FZ=-50, L9ARENA=[-61,-41];
 const L9POCK={dish:[27.4,-36],garden:[86.7,-90],manatee:[-88,-34],nest:[-91.8,-163.8]};
-const L9ROADS=[[[95,-16],[40,-22],[-30,-22],[-82,-22]],[[-82,-22],[-64,-33],[-46,-22]],[[-64,-33],[-61,-41],[-61,-57],[-23.3,-58]],[[40,-22],[27.4,-34]],
-  [[-23.3,-76.5],[30,-82],[80,-88]],[[80,-88],[40,-112],[-1.5,-121]],[[-1.5,-143],[22.8,-184]],[[22.8,-197],[81.3,-226]],[[-17.5,-132.3],[-30,-170],[-37.2,-215.4]],
+const L9ROADS=[[[95,-16],[40,-22],[-30,-22],[-82,-22]],[[-82,-22],[-64,-33],[-46,-22]],[[-64,-33],[-61,-41],[-61,-57],[-23.3,-55]],[[40,-22],[27.4,-34]],
+  [[-23.3,-79.5],[30,-82],[80,-88]],[[80,-88],[40,-112],[-1.5,-117.5]],[[-1.5,-147.5],[22.8,-177.5]],[[22.8,-203.5],[81.3,-226]],[[-24.5,-132.3],[-30,-170],[-37.2,-215.4]],
   [[-37.2,-215.4],[-94.1,-229]],[[-94.1,-231.3],[-91.8,-166]],[[-91.8,-163.8],[-74.1,-192]]];
 function l9Seg(L,w){ const S=[]; for(let i=0;i<L.length-1;i++){ const a=L[i], b=L[i+1]; S.push(['r',a[0],a[1],b[0],b[1],w||2.8,0,0,1.4,1]); } return S; }
 const L9RD=[].concat(...L9ROADS.map(L=>l9Seg(L))), L9CW=l9Seg(L9CR,4.2);
@@ -6034,7 +6034,7 @@ function buildLaunch(){ const scene=new THREE.Scene(); const prev=REGID; setRegi
     props.bayOut=mesh(new THREE.BoxGeometry(.5,16,18),flat('#c8a85a'),x0-.3,8,-262.3,scene); for(let k=0;k<10;k++) mesh(new THREE.BoxGeometry(.55,.15,18.1),flat('#a8884a'),x0-.32,1+k*1.6,-262.3,scene);
     const ms=l9Sign('MACHINE SHOP','#5a5e66','#f2c14e',8,1.2); ms.position.set(x+18,4,z1+.3); scene.add(ms); }
   // ---------- VISITOR CENTER (inside): the security office, the camera wall, a little gift shop ----------
-  { const [bx,bz,bw,bd]=L9B.vc; props.vcI=fxInterior(scene,walls,plats,fade,interiors,{id:'vc',ox:900,oy:200,oz:0,w:bw,d:bd,h:5,wall:'#d8d0c0',floor:'#8a8a8e',fog:'#1a1e26',light:'#ffe8c8',door:[bx,bz+bd/2+.7,0],out:[bx,bz+bd/2+1.9,0],outAng:0,locked:()=>!L9||!L9.snap,
+  { const [bx,bz,OW,OD]=L9B.vc, bw=26, bd=16; props.vcI=fxInterior(scene,walls,plats,fade,interiors,{id:'vc',ox:900,oy:200,oz:0,w:bw,d:bd,h:5,wall:'#d8d0c0',floor:'#8a8a8e',fog:'#1a1e26',light:'#ffe8c8',door:[bx,bz+OD/2+.7,0],out:[bx,bz+OD/2+1.9,0],outAng:0,locked:()=>!L9||!L9.snap,
     onEnter:()=>{ if(!L9.said.vin){ L9.said.vin=1; s1Say('A visitor center! Posters, a little gift shop… and a security office with a wall of camera screens.',3); setTimeout(()=>s1Say('Nobody’s here. The lights are on, though…',2.4),3400); } },
     build:(g,ox,oy,oz)=>{ const X=v=>ox-bw/2+v, Z=v=>oz-bd/2+v; props.cams=[]; for(let r=0;r<2;r++) for(let i=0;i<3;i++){ const s=new THREE.Mesh(new THREE.PlaneGeometry(1.6,1),new THREE.MeshBasicMaterial({color:col('#2a4a5a')})); s.position.set(X(1.2+i*1.8),oy+1.6+r*1.15,Z(.2)); g.add(s); props.cams.push(s); mesh(new THREE.BoxGeometry(1.75,1.12,.1),dk,X(1.2+i*1.8),oy+1.6+r*1.15,Z(.12),g); }
       mesh(new THREE.BoxGeometry(5.4,.9,1.2),flat('#3a3e48'),X(3),oy+.45,Z(1.6),g); solid(X(3),Z(1.6),5.4,1.2,oy); props.camAt=[X(3),Z(2.6)];
@@ -6047,9 +6047,9 @@ function buildLaunch(){ const scene=new THREE.Scene(); const prev=REGID; setRegi
       const wel=l9Sign('WELCOME TO THE LAUNCH FACILITY','#2a4a8a','#fff',8,.7,26); wel.position.set(X(13),oy+3.8,Z(.2)); g.add(wel);
       for(let i=0;i<4;i++){ const pst=new THREE.Mesh(new THREE.PlaneGeometry(1.4,2),new THREE.MeshBasicMaterial({color:col(['#f2a878','#6a8ac8','#c87aa8','#4ae0a8'][i])})); pst.position.set(X(10.5+i*1.7),oy+2,Z(.15)); g.add(pst); }
       const md=l9Rocket(.4,3); md.position.set(X(13),oy,Z(7)); g.add(md); mesh(new THREE.CylinderGeometry(1,1.1,.4,16),flat('#3a3e48'),X(13),oy+.2,Z(7),g); solid(X(13),Z(7),1.8,1.8,oy); props.modelAt=[X(13),Z(8.8)]; } });
-    l9Door2(scene,props.vcI,'n',[bx,bz-bd/2-.7],[bx,bz-bd/2-2.2],Math.PI,()=>false); }
+    l9Door2(scene,props.vcI,'n',[bx,bz-OD/2-.7],[bx,bz-OD/2-2.2],Math.PI,()=>false); }
   // ---------- MISSION CONTROL (inside): desks, the big screen with a view of the pad, Gil, the break room, 3 computers ----------
-  { const [bx,bz,bw,bd]=L9B.mc; props.mcI=fxInterior(scene,walls,plats,fade,interiors,{id:'mc',ox:960,oy:200,oz:0,w:bw,d:bd,h:5,wall:'#5a6070',floor:'#3e424c',fog:'#0e1218',light:'#a8c0e8',door:[bx,bz+bd/2+.7,0],out:[bx,bz+bd/2+1.9,0],outAng:0,locked:()=>!L9||!L9.snap,
+  { const [bx,bz,OW,OD]=L9B.mc, bw=30, bd=20; props.mcI=fxInterior(scene,walls,plats,fade,interiors,{id:'mc',ox:960,oy:200,oz:0,w:bw,d:bd,h:5,wall:'#5a6070',floor:'#3e424c',fog:'#0e1218',light:'#a8c0e8',door:[bx,bz+OD/2+.7,0],out:[bx,bz+OD/2+1.9,0],outAng:0,locked:()=>!L9||!L9.snap,
     onEnter:()=>{ if(!L9.said.mcin){ L9.said.mcin=1; s1Say('Mission Control! Screens still blinking… and somebody’s here.',2.6); } if(L9.stage==='mcReset') l9HushIn('mc'); },
     build:(g,ox,oy,oz)=>{ const X=v=>ox-bw/2+v, Z=v=>oz-bd/2+v;
       for(let r=0;r<3;r++){ mesh(new THREE.BoxGeometry(14,.9,1.2),flat('#3a3e48'),X(10),oy+.45,Z(6+r*3.6),g); solid(X(10),Z(6+r*3.6),14,1.2,oy); for(let i=0;i<5;i++) mesh(new THREE.BoxGeometry(.9,.6,.1),new THREE.MeshBasicMaterial({color:col(['#4ae0a8','#5aa8ff','#f2c14e'][(r+i)%3])}),X(4.5)+i*2.8,oy+1.3,Z(5.5+r*3.6),g); }
@@ -6058,7 +6058,7 @@ function buildLaunch(){ const scene=new THREE.Scene(); const prev=REGID; setRegi
       const gil=v8Upright({fur:'#b8b4a8',coat:'#2a4a7a',snout:'#e8e4dc',ear:'#8a867a',pants:'#3a3a44'}); gil.position.set(X(17),oy,Z(3.4)); gil.rotation.y=Math.PI*.15; g.add(gil); mesh(new THREE.BoxGeometry(.5,.12,.06),flat('#1a1a1e'),0,1.85,.45,gil); props.gilAt=[X(17),Z(3.4),oy];
       const car=new THREE.Group(); mesh(new THREE.BoxGeometry(.5,.14,1),flat('#e8e8f0'),0,.07,0,car); mesh(new THREE.BoxGeometry(.4,.12,.4),flat('#2a2a30'),0,.18,-.1,car); car.position.set(X(6),oy+.95,Z(13.2)); g.add(car); props.carAt=[X(6),Z(14.4),oy];
       // the 3 computers, spread out across the room (one press each)
-      props.comps=[]; for(const [cx,cz] of [[X(2.4),Z(10)],[X(13),Z(17.6)],[X(22.6),Z(8)]]){ const t=mesh(new THREE.BoxGeometry(1.8,1.2,.8),flat('#2a2e38'),cx,oy+.6,cz,g); solid(cx,cz,1.8,.8,oy); const sc=new THREE.Mesh(new THREE.PlaneGeometry(1.4,.8),new THREE.MeshBasicMaterial({color:col('#4ae0a8')})); sc.position.set(cx,oy+1.5,cz+.42); g.add(sc); props.comps.push({x:cx,z:cz+1.3,sc,ok:true}); }
+      props.comps=[]; for(const [cx,cz] of [[X(2.4),Z(10)],[X(13),Z(17.6)],[X(22.6),Z(8)]]){ const t=mesh(new THREE.BoxGeometry(1.8,1.2,.8),flat('#2a2e38'),cx,oy+.6,cz,g); solid(cx,cz,1.8,.8,oy); const sc=new THREE.Mesh(new THREE.PlaneGeometry(1.4,.8),new THREE.MeshBasicMaterial({color:col('#4ae0a8')})); sc.position.set(cx,oy+1.5,cz+.42); g.add(sc); { const bk=l9Sign('⚠ RESET ME','#c83a3a','#fff',2,.5); bk.position.set(cx,oy+2.6,cz+.4); bk.visible=false; g.add(bk); const bg=glowSprite(TEX.warm,2.2,0); bg.position.set(cx,oy+1.5,cz+.6); g.add(bg); props.comps.push({x:cx,z:cz+1.3,sc,ok:true,bk,bg}); }; }
       // the break room: the east end (couch, record player, two cups, the lo-fi screen, a warm lamp)
       { const bxx=X(26.5); mesh(new THREE.BoxGeometry(.2,3,8),flat('#6a5060'),X(24.4),oy+1.5,Z(15),g); mesh(new THREE.BoxGeometry(1.6,.9,5),flat('#a85a6a'),X(28.6),oy+.45,Z(15),g); solid(X(28.6),Z(15),1.6,5,oy); mesh(new THREE.BoxGeometry(1.4,.8,1),flat('#7a5a3a'),bxx,oy+.4,Z(11.6),g); mesh(new THREE.BoxGeometry(1.3,.14,1),flat('#c8a878'),bxx,oy+.86,Z(11.6),g); const rec=mesh(new THREE.CylinderGeometry(.42,.42,.04,24),flat('#1a1a1e'),bxx,oy+.95,Z(11.6),g); props.rec=rec;
         for(const sx of [-.25,.25]) mesh(new THREE.CylinderGeometry(.12,.1,.24,10),flat('#efeae0'),bxx+sx,oy+.62,Z(17.8),g); mesh(new THREE.BoxGeometry(1.4,.5,1),flat('#7a5a3a'),bxx,oy+.25,Z(17.8),g);
@@ -6066,9 +6066,9 @@ function buildLaunch(){ const scene=new THREE.Scene(); const prev=REGID; setRegi
         const scr=new THREE.Mesh(new THREE.PlaneGeometry(4.6,2.6),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(cv)})); scr.position.set(X(29.8),oy+2.6,Z(15)); scr.rotation.y=-Math.PI/2; g.add(scr);
         const lamp=new THREE.PointLight(0xffb070,1.2,10); lamp.position.set(X(28),oy+2.4,Z(12)); g.add(lamp); const sg=l9Sign('BREAK ROOM','#c87aa8','#fff',3,.6); sg.position.set(X(24.3),oy+3.4,Z(15)); sg.rotation.y=Math.PI/2; g.add(sg); props.lofiAt=[bxx,Z(12.8),oy]; props.cupsAt=[bxx,Z(16.6),oy]; }
       props.mcHush=[]; for(let i=0;i<3;i++){ const hs=makeHushed(); hs.visible=false; hs.position.set(X(4+i*9),oy,Z(16)); g.add(hs); hushedFade(hs,.85); props.mcHush.push(hs); } } });
-    l9Door2(scene,props.mcI,'n',[bx,bz-bd/2-.7],[bx,bz-bd/2-2.4],Math.PI,()=>false); l9Door2(scene,props.mcI,'w',[bx-bw/2-.7,bz],[bx-bw/2-2.4,bz],-Math.PI/2,()=>!L9||L9.stage!=='mcReset'&&L9.stage!=='catch'); }
+    l9Door2(scene,props.mcI,'n',[bx,bz-OD/2-.7],[bx,bz-OD/2-2.4],Math.PI,()=>false); l9Door2(scene,props.mcI,'w',[bx-OW/2-.7,bz],[bx-OW/2-2.4,bz],-Math.PI/2,()=>!L9||L9.stage!=='mcReset'&&L9.stage!=='catch'); }
   // ---------- THE SUBSTATION (inside): 3 big breakers, dark and cold ----------
-  { const [bx,bz,bw,bd]=L9B.sub; const SW=44, SD=30; props.subI=fxInterior(scene,walls,plats,fade,interiors,{id:'sub',ox:1020,oy:200,oz:0,w:SW,d:SD,h:12,wall:'#5a5e66',floor:'#3a3c42',fog:'#08090c',light:'#5a6a8a',door:[bx,bz+bd/2+.7,0],out:[bx,bz+bd/2+1.9,0],outAng:0,locked:()=>!L9||!L9.gil,
+  { const [bx,bz,OW,OD]=L9B.sub, bw=14, bd=10; const SW=44, SD=30; props.subI=fxInterior(scene,walls,plats,fade,interiors,{id:'sub',ox:1020,oy:200,oz:0,w:SW,d:SD,h:12,wall:'#5a5e66',floor:'#3a3c42',fog:'#08090c',light:'#5a6a8a',door:[bx,bz+OD/2+.7,0],out:[bx,bz+OD/2+1.9,0],outAng:0,locked:()=>!L9||!L9.gil,
     onEnter:()=>{ if(L9.stage==='subFix') l9HushIn('sub'); if(!L9.said.sin){ L9.said.sin=1; s1Say('The substation. Pitch dark… and humming.',2.4); } },
     build:(g,ox,oy,oz)=>{ const bw=SW, bd=SD; props.breakers=[];
       // a huge humming yard under one roof: breakers on the north wall (well away from the back door), rows of giant transformers, cable trays, a catwalk, warning lights
@@ -6079,7 +6079,7 @@ function buildLaunch(){ const scene=new THREE.Scene(); const prev=REGID; setRegi
       for(let i=0;i<5;i++){ const pl=glowSprite(TEX.warm,2.4,0); pl.position.set(ox-16+i*8,oy+11,oz); g.add(pl); }
       { const sg=l9Sign('⚡ DANGER · HIGH VOLTAGE','#c8a020','#1a1a1e',6,1); sg.position.set(ox,oy+8,oz-bd/2+.4); g.add(sg); }
       props.subHush=[]; for(let i=0;i<3;i++){ const hs=makeHushed(); hs.visible=false; hs.position.set(ox+(i-1)*4,oy,oz+1); g.add(hs); hushedFade(hs,.85); props.subHush.push(hs); } } });
-    l9Door2(scene,props.subI,'n',[bx,bz-bd/2-.7],[bx,bz-bd/2-3.6],Math.PI,()=>!L9||!L9.gil); }
+    l9Door2(scene,props.subI,'n',[bx,bz-OD/2-.7],[bx,bz-OD/2-3.6],Math.PI,()=>!L9||!L9.gil); }
   // ---------- THE ASSEMBLY HANGAR (inside): huge and dark. Machine shop, main breakers at the bottom, R's rocket, 3 catwalk levels + the top deck, the crawler bay ----------
   { const [bx,bz]=L9B.hg; const W=64, D=44, H=58; props.hgI=fxInterior(scene,walls,plats,fade,interiors,{id:'hg',safe:()=>L9&&L9.safe&&L9.stage!=='liftDown'&&L9.stage!=='dim'&&L9.stage!=='bay'?L9.safe:null,ox:1120,oy:200,oz:0,w:W,d:D,h:H,wall:'#4a4e58',floor:'#4a4c52',fog:'#07080c',light:'#8aa0c8',door:[bx,bz+D/2+.7,0],out:[bx,bz+D/2+1.9,0],outAng:0,locked:()=>!L9||!L9.subOn,
     onEnter:()=>{ if(!L9.said.hin){ L9.said.hin=1; s1Say('It’s so big it has its own echo… and so dark. Something HUGE is standing in the middle.',3); setTimeout(()=>l9Radio('The main breakers are at the bottom of the hangar, on the left wall. Nobody’s been in there in a long time.'),3200); } },
@@ -6299,6 +6299,7 @@ function l9Tick(dt,T){ if(!L9) return; const p=world.props; o5Walls(); const y=(
     else if(L9.hasJet){ for(const j of p.jets){ if(Math.hypot(P.x-j.x,P.z-j.z)<1.3&&Math.abs(y-j.y)<1.4&&!P.air){ l9JetTo(j.to,1.6); break; } } } }
   if(L9.jet){ const J=L9.jet; J.t+=dt/J.dur; const t=Math.min(1,J.t); window.__ride=true; P.x=lerp(J.from[0],J.to[0],t); P.z=lerp(J.from[2],J.to[2],t); P.y=lerp(J.from[1],J.to[1],fxSS(t))+Math.sin(t*Math.PI)*J.arc+.1; P.vy=0; P.air=true; if(Math.random()<.5){ const s=glowSprite(TEX.warm,.8,.8); s.position.set(P.x,P.y+.2,P.z); world.scene.add(s); setTimeout(()=>world.scene.remove(s),300); }
     if(t>=1){ L9.jet=null; window.__ride=false; P.y=J.to[1]+.3; L9.safe=[J.to[0],J.to[2],J.to[1]]; if(J.big){ L9.top=true; s1Say('…and it’s out of fuel. Right at the top. Perfect.',2.6); } else s1Say('Made it!',1.2); } }
+  if(p.comps) for(const c of p.comps){ const warn=!c.ok&&L9.stage==='mcReset'; if(c.bk) c.bk.visible=warn; if(c.bg){ c.bg.material.opacity=warn?.55+Math.sin(performance.now()/180)*.3:0; c.bg.material.color&&c.bg.material.color.set(warn?'#ff3a3a':'#ffffff'); } }
   // the substation, round two: the masked ones flip breakers back OFF if they get to one
   if(I&&I.id==='sub'&&L9.stage==='subFix'&&p.subHush){ L9.sabCd=(L9.sabCd||0)-dt; if(L9.sabCd<=0) for(const h of p.subHush){ if(!h.visible) continue; const b=p.breakers.find(b=>b.on&&Math.hypot(h.position.x-b.x,h.position.z-b.z)<2.2); if(b){ b.on=false; b.lv.rotation.x=.6; b.lt.material.opacity=0; L9.brk=Math.max(0,L9.brk-1); L9.sabCd=4; SND.creep&&SND.creep(); try{ fxBoom(.4); }catch(e){} s1Say('No! It flipped one back!',1.4); break; } } }
   // the hangar: spiders drop on every level, then the top deck and Webmother
