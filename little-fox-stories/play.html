@@ -2084,7 +2084,7 @@ function fxBossMood(){ try{ const m=hunt&&hunt.mission||''; if(mode!=='hunt'||!m
 setInterval(()=>{ try{ const b=fxBossMood(); if(b&&SND.want!==b&&SND.want!=='hush') SND.want=b; else if(!b&&(SND.want==='semi'||SND.want==='boss')) SND.want=(hunt&&hunt.mission)?'explore':'camp'; }catch(e){} },400);
 
 // build tag so we can tell which version is loaded
-setTimeout(()=>{ try{ const d=document.createElement('div'); d.id='fxVer'; d.textContent='build #85 · 12/26 3:35am'; d.style.cssText='position:fixed;left:6px;bottom:4px;z-index:5;font:700 10px Nunito,sans-serif;color:rgba(255,255,255,.55);pointer-events:none;text-shadow:0 1px 2px #000'; document.body.appendChild(d); }catch(e){} },1500);
+setTimeout(()=>{ try{ const d=document.createElement('div'); d.id='fxVer'; d.textContent='build #86 · 12/26 3:40am'; d.style.cssText='position:fixed;left:6px;bottom:4px;z-index:5;font:700 10px Nunito,sans-serif;color:rgba(255,255,255,.55);pointer-events:none;text-shadow:0 1px 2px #000'; document.body.appendChild(d); }catch(e){} },1500);
 
 /* ===== TEST ONLY: cutscene markers. Walk near a spot and a badge by the build tag says a cutscene goes here (built ✓ or planned ○). Hidden in play.html. ===== */
 const FXCUT={
@@ -6257,7 +6257,7 @@ function l9Tick(dt,T){ if(!L9) return; const p=world.props; o5Walls(); const y=(
   // Old Snap rises out of the mud when you get close
   if(p.snap&&!L9.snapUp&&!I&&Math.hypot(P.x-p.snap.position.x,P.z-p.snap.position.z)<16){ L9.snapUp=1; SND.splash&&SND.splash(); s1Say('Bubbles… something’s coming up out of the water!',2.2); let k=0; const y0=p.snap.userData.y0, ys=p.snap.position.y; const iv=setInterval(()=>{ k+=.025; p.snap.position.y=lerp(ys,y0,fxSS(Math.min(1,k))); if(k>=1){ clearInterval(iv); s1Say('An ALLIGATOR. A huge one, in a round mud pit. Right at the gap in the fence…',2.6); } },30); }
   // the jetpack hop (pads + the big one at the pad)
-  if(I&&I.id==='hg'&&!L9.jet){ if(!L9.hasJet&&Math.hypot(P.x-p.jetAt[0],P.z-p.jetAt[1])<2.6&&Math.abs(y-p.jetAt[2])<3){ const it=L9I().find(i=>i.id==='j0'); if(it) l9Interact(it); }
+  if(I&&I.id==='hg'&&!L9.jet){ if(false){ /* jetpack: grabbed with the button now */ }
     else if(L9.hasJet){ for(const j of p.jets){ if(Math.hypot(P.x-j.x,P.z-j.z)<1.3&&Math.abs(y-j.y)<1.4&&!P.air){ l9JetTo(j.to,1.6); break; } } } }
   if(L9.jet){ const J=L9.jet; J.t+=dt/J.dur; const t=Math.min(1,J.t); window.__ride=true; P.x=lerp(J.from[0],J.to[0],t); P.z=lerp(J.from[2],J.to[2],t); P.y=lerp(J.from[1],J.to[1],fxSS(t))+Math.sin(t*Math.PI)*J.arc+.1; P.vy=0; P.air=true; if(Math.random()<.5){ const s=glowSprite(TEX.warm,.8,.8); s.position.set(P.x,P.y+.2,P.z); world.scene.add(s); setTimeout(()=>world.scene.remove(s),300); }
     if(t>=1){ L9.jet=null; window.__ride=false; P.y=J.to[1]+.3; if(J.big){ L9.top=true; s1Say('…and it’s out of fuel. Right at the top. Perfect.',2.6); } else s1Say('Made it!',1.2); } }
