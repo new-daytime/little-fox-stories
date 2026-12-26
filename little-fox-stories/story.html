@@ -2093,7 +2093,7 @@ function fxBossMood(){ try{ const m=hunt&&hunt.mission||''; if(mode!=='hunt'||!m
 setInterval(()=>{ try{ const b=fxBossMood(); if(b&&SND.want!==b&&SND.want!=='hush') SND.want=b; else if(!b&&(SND.want==='semi'||SND.want==='boss')) SND.want=(hunt&&hunt.mission)?'explore':'camp'; }catch(e){} },400);
 
 // build tag so we can tell which version is loaded
-setTimeout(()=>{ try{ const d=document.createElement('div'); d.id='fxVer'; d.textContent='build #116 · 12/26 5:20am'; d.style.cssText='position:fixed;left:6px;bottom:4px;z-index:5;font:700 10px Nunito,sans-serif;color:rgba(255,255,255,.55);pointer-events:none;text-shadow:0 1px 2px #000'; document.body.appendChild(d); }catch(e){} },1500);
+setTimeout(()=>{ try{ const d=document.createElement('div'); d.id='fxVer'; d.textContent='build #117 · 12/26 5:25am'; d.style.cssText='position:fixed;left:6px;bottom:4px;z-index:5;font:700 10px Nunito,sans-serif;color:rgba(255,255,255,.55);pointer-events:none;text-shadow:0 1px 2px #000'; document.body.appendChild(d); }catch(e){} },1500);
 
 /* ===== TEST ONLY: cutscene markers. Walk near a spot and a badge by the build tag says a cutscene goes here (built ✓ or planned ○). Hidden in play.html. ===== */
 const FXCUT={
@@ -2363,6 +2363,8 @@ setTimeout(()=>{ try{ const st=document.createElement('style'); st.textContent='
   setInterval(()=>{ const row=document.getElementById('fxAngles'); if(!row||document.getElementById('fxSwipeT')) return; const bt=document.createElement('button'); bt.id='fxSwipeT'; bt.style.cssText='width:100%;border:0;border-radius:10px;padding:7px 9px;font:800 12px Nunito,sans-serif;background:'+(on?'#ff7a1a':'#7ad0ff')+';color:#123'; const lab=()=>bt.textContent='✋ Swipe controls: '+(on?'ON (tap = attack, flick up = jump, flick side = roll, hold = lantern)':'off (buttons)'); lab(); bt.addEventListener('click',ev=>{ ev.stopPropagation(); on=!on; try{ localStorage.setItem(KEY,on?'1':'0'); }catch(err){} lab(); bt.style.background=on?'#ff7a1a':'#7ad0ff'; paint(); },true); row.insertBefore(bt,row.children[1]); },500);
   // first time: a tiny how-to
   setTimeout(()=>{ try{ if(on&&!localStorage.getItem('foxSwipeTip')){ localStorage.setItem('foxSwipeTip','1'); callout('New controls! Right side: {s:tap} = attack · {s:flick up} = jump · {s:flick sideways} = roll · {s:hold} = lantern.',6); } }catch(e){} },4000); }
+// low view, round 2: further back + a touch higher, and it aims further ahead and higher, so the fox sits lower and smaller on screen and you see where you're going
+try{ for(const k in FXCAM){ const c=FXCAM[k]; c.d*=1.3; c.h=c.h*1.15+1.8; c.l=(c.l||3)+1.5; c.a=(c.a||11)+2; } }catch(e){}
 
 /* =============== CAMPAIGN 1.0 · STORY 1: THE LONG NIGHT (v2: one-way route) =============== */
 // Hidden test build (story.html). Her live game (canyon.html) never loads this.
