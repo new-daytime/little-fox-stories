@@ -2084,7 +2084,7 @@ function fxBossMood(){ try{ const m=hunt&&hunt.mission||''; if(mode!=='hunt'||!m
 setInterval(()=>{ try{ const b=fxBossMood(); if(b&&SND.want!==b&&SND.want!=='hush') SND.want=b; else if(!b&&(SND.want==='semi'||SND.want==='boss')) SND.want=(hunt&&hunt.mission)?'explore':'camp'; }catch(e){} },400);
 
 // build tag so we can tell which version is loaded
-setTimeout(()=>{ try{ const d=document.createElement('div'); d.id='fxVer'; d.textContent='build #97 · 12/26 4:05am'; d.style.cssText='position:fixed;left:6px;bottom:4px;z-index:5;font:700 10px Nunito,sans-serif;color:rgba(255,255,255,.55);pointer-events:none;text-shadow:0 1px 2px #000'; document.body.appendChild(d); }catch(e){} },1500);
+setTimeout(()=>{ try{ const d=document.createElement('div'); d.id='fxVer'; d.textContent='build #98 · 12/26 4:10am'; d.style.cssText='position:fixed;left:6px;bottom:4px;z-index:5;font:700 10px Nunito,sans-serif;color:rgba(255,255,255,.55);pointer-events:none;text-shadow:0 1px 2px #000'; document.body.appendChild(d); }catch(e){} },1500);
 
 /* ===== TEST ONLY: cutscene markers. Walk near a spot and a badge by the build tag says a cutscene goes here (built ✓ or planned ○). Hidden in play.html. ===== */
 const FXCUT={
@@ -6100,7 +6100,7 @@ function buildLaunch(){ const scene=new THREE.Scene(); const prev=REGID; setRegi
       props.hLights=[]; for(const [x,z,y] of [[X(30),Z(20),oy+30],[X(14),Z(36),oy+8],[X(48),Z(10),oy+20]]){ const pl=new THREE.PointLight(0xfff4e0,0,90); pl.position.set(x,y,z); g.add(pl); props.hLights.push(pl); }
       // CATWALKS: from the floor, stairs up the left side to level 1. Rings around the rocket at 10 / 20 / 30, the top deck at 42.
       const LV=[10,20,30], R0=[14,46,4,36], R1=[17,43,7,33]; props.LV=LV; props.topY=42;
-      l9Walk(g,plats,walls,fade,oy,[X(11),Z(42),0],[X(11),Z(24),LV[0]]); l9Walk(g,plats,walls,fade,oy,[X(11),Z(24),LV[0]],[X(14.6),Z(24),LV[0]],{posts:false});
+      l9Walk(g,plats,walls,fade,oy,[X(11),Z(42),0],[X(11),Z(24),LV[0]]); l9Walk(g,plats,walls,fade,oy,[X(11),Z(24),LV[0]],[X(14.6),Z(24),LV[0]],{posts:false}); { const lm=mesh(new THREE.BoxGeometry(5.6,.24,5.2),flat('#7a7e86'),X(12.4),oy+LV[0],Z(24),g); fade.push(lm); for(let i=0;i<4;i++) for(let j=0;j<4;j++) plats.push({x:X(10.1+i*1.5),z:Z(21.9+j*1.4),r:1.25,top:oy+LV[0]+.12}); mesh(new THREE.BoxGeometry(5.6,.08,.08),flat('#e8c440'),X(12.4),oy+LV[0]+1.05,Z(26.6),g); mesh(new THREE.BoxGeometry(5.6,.08,.08),flat('#e8c440'),X(12.4),oy+LV[0]+1.05,Z(21.4),g); }
       const ring=(y,gapW)=>{ const x0=X(R0[0]), x1=X(R0[1]), z0=Z(R0[2]), z1=Z(R0[3]), ix0=X(R1[0]), ix1=X(R1[1]), iz0=Z(R1[2]), iz1=Z(R1[3]); const deckM=flat('#7a7e86');
         for(const [cx,cz,w,d] of [[(x0+x1)/2,(z0+iz0)/2,x1-x0,iz0-z0],[(x0+x1)/2,(iz1+z1)/2,x1-x0,z1-iz1],[(x0+ix0)/2,(iz0+iz1)/2,ix0-x0,iz1-iz0],[(ix1+x1)/2,(iz0+iz1)/2,x1-ix1,iz1-iz0]]){ fade.push(mesh(new THREE.BoxGeometry(w,.2,d),deckM,cx,oy+y,cz,g)); const nx=Math.max(1,Math.round(w/1.5)), nz=Math.max(1,Math.round(d/1.5)); for(let i=0;i<nx;i++) for(let j=0;j<nz;j++) plats.push({x:cx-w/2+(i+.5)*w/nx,z:cz-d/2+(j+.5)*d/nz,r:Math.max(w/nx,d/nz)*.78,top:oy+y+.12}); }
         const rail=(a,b,c2,d2)=>{ walls.push({x1:a,z1:b,x2:c2,z2:d2,y0:oy+y-.4,y1:oy+y+1.4}); const L=Math.hypot(c2-a,d2-b); mesh(new THREE.BoxGeometry(Math.abs(c2-a)+.08,.08,Math.abs(d2-b)+.08),yel,(a+c2)/2,oy+y+1.05,(b+d2)/2,g); for(let k=0;k<=L;k+=4) mesh(new THREE.BoxGeometry(.08,1.05,.08),steel,lerp(a,c2,k/L),oy+y+.52,lerp(b,d2,k/L),g); };
