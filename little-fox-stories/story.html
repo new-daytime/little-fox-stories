@@ -2084,7 +2084,7 @@ function fxBossMood(){ try{ const m=hunt&&hunt.mission||''; if(mode!=='hunt'||!m
 setInterval(()=>{ try{ const b=fxBossMood(); if(b&&SND.want!==b&&SND.want!=='hush') SND.want=b; else if(!b&&(SND.want==='semi'||SND.want==='boss')) SND.want=(hunt&&hunt.mission)?'explore':'camp'; }catch(e){} },400);
 
 // build tag so we can tell which version is loaded
-setTimeout(()=>{ try{ const d=document.createElement('div'); d.id='fxVer'; d.textContent='build #84 · 12/26 3:30am'; d.style.cssText='position:fixed;left:6px;bottom:4px;z-index:5;font:700 10px Nunito,sans-serif;color:rgba(255,255,255,.55);pointer-events:none;text-shadow:0 1px 2px #000'; document.body.appendChild(d); }catch(e){} },1500);
+setTimeout(()=>{ try{ const d=document.createElement('div'); d.id='fxVer'; d.textContent='build #85 · 12/26 3:35am'; d.style.cssText='position:fixed;left:6px;bottom:4px;z-index:5;font:700 10px Nunito,sans-serif;color:rgba(255,255,255,.55);pointer-events:none;text-shadow:0 1px 2px #000'; document.body.appendChild(d); }catch(e){} },1500);
 
 /* ===== TEST ONLY: cutscene markers. Walk near a spot and a badge by the build tag says a cutscene goes here (built ✓ or planned ○). Hidden in play.html. ===== */
 const FXCUT={
@@ -5954,7 +5954,7 @@ function l9Door2(scene,I,side,outIn,outSpawn,outAng,lock){ const g=I.g, {ox,oy,o
   const fr=flat('#e8dcc4'), dg=new THREE.Group(); dg.position.set(ix,oy,iz); dg.rotation.y=ry; g.add(dg); for(const sd of [-1,1]) mesh(new THREE.BoxGeometry(.25,2.6,.2),fr,sd*1.25,1.3,0,dg); mesh(new THREE.BoxGeometry(2.75,.25,.2),fr,0,2.6,0,dg);
   const dr=new THREE.Mesh(new THREE.PlaneGeometry(2.2,2.45),new THREE.MeshBasicMaterial({color:col('#fff2c8'),transparent:true,opacity:.55})); dr.position.set(0,1.25,.03); dg.add(dr); const sg=l9Sign('EXIT','#1f9a4a','#fff',1.1,.42); sg.position.set(0,3.05,.06); dg.add(sg);
   const mat=new THREE.Mesh(new THREE.CircleGeometry(1.1,24),new THREE.MeshBasicMaterial({color:col('#7fe0a0'),transparent:true,opacity:.35,depthWrite:false})); mat.rotation.x=-Math.PI/2; mat.position.set(0,.03,1); dg.add(mat);
-  const inX=ix+(side==='w'?1.6:side==='e'?-1.6:0), inZ=iz+(side==='n'?1.6:0), inAng=side==='n'?0:side==='w'?Math.PI/2:-Math.PI/2;
+  const inX=ix+(side==='w'?3.2:side==='e'?-3.2:0), inZ=iz+(side==='n'?3.2:0), inAng=side==='n'?0:side==='w'?Math.PI/2:-Math.PI/2;
   fxDoor(scene,outIn[0]+(side==='w'?.64:side==='e'?-.64:0),0,outIn[1]+(side==='n'?.64:0),side==='n'?Math.PI:side==='w'?-Math.PI/2:Math.PI/2,'#3a3e48');
   L9D2.push({I,side,trig:[ix+(side==='w'?.7:side==='e'?-.7:0),iz+(side==='n'?.7:0)],inAt:[inX,inZ],inAng,outIn,outSpawn,outAng,lock}); }
 const L9D2=[];
@@ -6039,12 +6039,18 @@ function buildLaunch(){ const scene=new THREE.Scene(); const prev=REGID; setRegi
       props.mcHush=[]; for(let i=0;i<3;i++){ const hs=makeHushed(); hs.visible=false; hs.position.set(X(4+i*9),oy,Z(16)); g.add(hs); hushedFade(hs,.85); props.mcHush.push(hs); } } });
     l9Door2(scene,props.mcI,'n',[bx,bz-bd/2-.7],[bx,bz-bd/2-2.4],Math.PI,()=>false); l9Door2(scene,props.mcI,'w',[bx-bw/2-.7,bz],[bx-bw/2-2.4,bz],-Math.PI/2,()=>!L9||L9.stage!=='mcReset'&&L9.stage!=='catch'); }
   // ---------- THE SUBSTATION (inside): 3 big breakers, dark and cold ----------
-  { const [bx,bz,bw,bd]=L9B.sub; props.subI=fxInterior(scene,walls,plats,fade,interiors,{id:'sub',ox:1020,oy:200,oz:0,w:bw,d:bd,h:4,wall:'#5a5e66',floor:'#3a3c42',fog:'#08090c',light:'#5a6a8a',door:[bx,bz+bd/2+.7,0],out:[bx,bz+bd/2+1.9,0],outAng:0,locked:()=>!L9||!L9.gil,
+  { const [bx,bz,bw,bd]=L9B.sub; const SW=44, SD=30; props.subI=fxInterior(scene,walls,plats,fade,interiors,{id:'sub',ox:1020,oy:200,oz:0,w:SW,d:SD,h:12,wall:'#5a5e66',floor:'#3a3c42',fog:'#08090c',light:'#5a6a8a',door:[bx,bz+bd/2+.7,0],out:[bx,bz+bd/2+1.9,0],outAng:0,locked:()=>!L9||!L9.gil,
     onEnter:()=>{ if(L9.stage==='subFix') l9HushIn('sub'); if(!L9.said.sin){ L9.said.sin=1; s1Say('The substation. Pitch dark… and humming.',2.4); } },
-    build:(g,ox,oy,oz)=>{ props.breakers=[]; for(let i=0;i<3;i++){ const bxx=ox-4.5+i*4.5; mesh(new THREE.BoxGeometry(1.6,2.4,.5),flat('#6a6e78'),bxx,oy+1.4,oz-bd/2+.6,g); const lv=mesh(new THREE.BoxGeometry(.2,.8,.2),flat('#c8402c'),bxx,oy+1.2,oz-bd/2+.95,g); lv.rotation.x=.6; const lt=glowSprite(TEX.warm,1,0); lt.position.set(bxx,oy+2.8,oz-bd/2+.9); g.add(lt); props.breakers.push({x:bxx,z:oz-bd/2+2,lv,lt,on:false}); }
-      for(let i=0;i<4;i++) mesh(new THREE.BoxGeometry(1.2,3,1.2),flat('#4a4e58'),ox+bw/2-1.2,oy+1.5,oz-3+i*2,g);
+    build:(g,ox,oy,oz)=>{ const bw=SW, bd=SD; props.breakers=[];
+      // a huge humming yard under one roof: breakers on the north wall (well away from the back door), rows of giant transformers, cable trays, a catwalk, warning lights
+      [ox-15,ox-8,ox+9].forEach(bxx=>{ mesh(new THREE.BoxGeometry(2.2,3.4,.6),flat('#6a6e78'),bxx,oy+1.9,oz-bd/2+.6,g); const lv=mesh(new THREE.BoxGeometry(.25,1,.25),flat('#c8402c'),bxx,oy+1.6,oz-bd/2+1,g); lv.rotation.x=.6; const lt=glowSprite(TEX.warm,1.3,0); lt.position.set(bxx,oy+3.9,oz-bd/2+1); g.add(lt); const sg=l9Sign('BREAKER','#c8a020','#1a1a1e',1.8,.45); sg.position.set(bxx,oy+4.6,oz-bd/2+.95); g.add(sg); solid(bxx,oz-bd/2+.6,2.2,.8,oy); props.breakers.push({x:bxx,z:oz-bd/2+2.2,lv,lt,on:false}); });
+      for(let r=0;r<2;r++) for(let i=0;i<4;i++){ const tx=ox-14+i*8, tz=oz+2+r*7; const t=mesh(new THREE.BoxGeometry(3.4,5,3),flat(r?'#4a4e58':'#525866'),tx,oy+2.5,tz,g); for(let k=0;k<5;k++) mesh(new THREE.BoxGeometry(3.6,.18,.25),flat('#3a3e48'),tx,oy+1+k*.9,tz+1.55,g); for(const sx of [-1,0,1]){ mesh(new THREE.CylinderGeometry(.18,.24,1.6,8),flat('#c8c0a8'),tx+sx*1.1,oy+5.8,tz,g); } const wl=glowSprite(TEX.warm,.6,0); wl.material.color&&wl.material.color.set('#ff5a3a'); wl.position.set(tx+1.75,oy+4.4,tz+1.6); g.add(wl); solid(tx,tz,3.4,3,oy); }
+      for(let i=0;i<6;i++) mesh(new THREE.BoxGeometry(bw-2,.2,.9),flat('#3a3c44'),ox,oy+9+((i%2)*.6),oz-bd/2+4+i*4.4,g);
+      mesh(new THREE.BoxGeometry(bw-4,.25,2),flat('#5a5e66'),ox,oy+6.5,oz-bd/2+6.5,g); for(let i=0;i<9;i++) mesh(new THREE.BoxGeometry(.12,1,.12),flat('#c8a020'),ox-bw/2+3+i*4.6,oy+7.1,oz-bd/2+7.5,g);
+      for(let i=0;i<5;i++){ const pl=glowSprite(TEX.warm,2.4,0); pl.position.set(ox-16+i*8,oy+11,oz); g.add(pl); }
+      { const sg=l9Sign('⚡ DANGER · HIGH VOLTAGE','#c8a020','#1a1a1e',6,1); sg.position.set(ox,oy+8,oz-bd/2+.4); g.add(sg); }
       props.subHush=[]; for(let i=0;i<3;i++){ const hs=makeHushed(); hs.visible=false; hs.position.set(ox+(i-1)*4,oy,oz+1); g.add(hs); hushedFade(hs,.85); props.subHush.push(hs); } } });
-    l9Door2(scene,props.subI,'n',[bx,bz-bd/2-.7],[bx,bz-bd/2-2.4],Math.PI,()=>!L9||!L9.gil); }
+    l9Door2(scene,props.subI,'n',[bx,bz-bd/2-.7],[bx,bz-bd/2-3.6],Math.PI,()=>!L9||!L9.gil); }
   // ---------- THE ASSEMBLY HANGAR (inside): huge and dark. Machine shop, main breakers at the bottom, R's rocket, 3 catwalk levels + the top deck, the crawler bay ----------
   { const [bx,bz]=L9B.hg; const W=64, D=44, H=58; props.hgI=fxInterior(scene,walls,plats,fade,interiors,{id:'hg',ox:1120,oy:200,oz:0,w:W,d:D,h:H,wall:'#4a4e58',floor:'#4a4c52',fog:'#07080c',light:'#8aa0c8',door:[bx,bz+D/2+.7,0],out:[bx,bz+D/2+1.9,0],outAng:0,locked:()=>!L9||!L9.subOn,
     onEnter:()=>{ if(!L9.said.hin){ L9.said.hin=1; s1Say('It’s so big it has its own echo… and so dark. Something HUGE is standing in the middle.',3); setTimeout(()=>l9Radio('The main breakers are at the bottom of the hangar, on the left wall. Nobody’s been in there in a long time.'),3200); } },
@@ -6173,7 +6179,7 @@ function l9Start(addI){ brute.root.visible=false; B.x=900; B.z=900; B.state='roa
 // the Hushed: outside they come from every side; inside they wait in the room
 function l9HushOut(n,cx,cz){ const p=world.props; let k=0; for(const h of p.hush){ if(k>=n) break; if(h.visible) continue; const a=Math.random()*Math.PI*2, r=14+Math.random()*6; const x=(cx!=null?cx:P.x)+Math.cos(a)*r, z=(cz!=null?cz:P.z)+Math.sin(a)*r; h.position.set(x,CH(x,z),z); h.visible=true; fxStalk(h,{speed:2.3}); k++; } }
 function l9HushClear(list){ (list||world.props.hush).forEach(h=>{ h.visible=false; try{ fxUnstalk(h); }catch(e){} }); }
-function l9HushIn(k){ const L=world.props[k+'Hush'], I=world.props[k+'I']; if(!L||!I) return; const sp=k==='sub'?[[-5,3.4],[5,3.4]]:[[-12,7],[12,-7]]; L.forEach((h,i)=>{ if(i>=1){ h.visible=false; return; } h.position.set(I.ox+sp[i][0],I.oy,I.oz+sp[i][1]); h.visible=true; fxStalk(h,{speed:1.25}); }); }
+function l9HushIn(k){ const L=world.props[k+'Hush'], I=world.props[k+'I']; if(!L||!I) return; const sp=k==='sub'?[[-18,12],[18,12]]:[[-12,7],[12,-7]]; L.forEach((h,i)=>{ if(i>=1){ h.visible=false; return; } h.position.set(I.ox+sp[i][0],I.oy,I.oz+sp[i][1]); h.visible=true; fxStalk(h,{speed:1.25}); }); }
 function l9Drop(s){ s.on=true; s.drop=8; s.b.visible=true; s.x=s.x0; s.z=s.z0; }
 function l9Lights(on,soft){ const p=world.props; p.banks.forEach((b,i)=>setTimeout(()=>{ if(!L9) return; const lit=on&&!(soft&&(b.r+b.c)%2); b.pn.material.color.set(lit?(soft?'#ffe0a8':'#fffbe8'):'#3a3a40'); b.gl.material.opacity=lit?(soft?.35:.85):0; if(!soft&&on&&b.c===0){ SND.crash&&SND.crash(); shake=Math.max(shake,.25); } },soft?i*60:b.r*650+b.c*70)); }
 function l9Interact(it){ const p=world.props, I=window.__inside;
@@ -6245,8 +6251,8 @@ function l9Stop(n){ const p=world.props, C=L9.cr, cr=p.crawler; C.run=false; fxB
     setTimeout(()=>{ l9Radio('Hold up. I can’t push it in the dark, the path’s not lit. They shut off light tower 1! It’s west of you.'); l9HushOut(3); },1900); } }
 function l9Tick(dt,T){ if(!L9) return; const p=world.props; o5Walls(); const y=(P.y!=null?P.y:CH(P.x,P.z)); const I=window.__inside;
   // extra doors (front + back doors, so the chases never send you back the way you came)
-  L9.dcd-=dt; if(L9.dcd<=0&&!L9.jet&&!L9.cr?.ride){ for(const d of p.pdoors){ if(d.lock&&d.lock()) continue; if(I===d.I){ if(Math.hypot(P.x-d.trig[0],P.z-d.trig[1])<1.3){ L9.dcd=1.6; fxExitTo(d.outSpawn[0],d.outSpawn[1],null,d.outAng); break; } }
-      else if(!I&&Math.hypot(P.x-d.outIn[0],P.z-d.outIn[1])<1.25&&!(d.I.locked&&d.I.locked())){ L9.dcd=1.6; fxEnterAt(d.I,d.inAt[0],d.inAt[1],200,d.inAng); break; } } }
+  L9.dcd-=dt; { let near=false; for(const d of p.pdoors){ const q=I===d.I?d.trig:(!I?d.outIn:null); if(q&&Math.hypot(P.x-q[0],P.z-q[1])<2.6) near=true; } if(!near) L9.darm=true; } if(L9.dcd<=0&&L9.darm!==false&&!L9.jet&&!L9.cr?.ride){ for(const d of p.pdoors){ if(d.lock&&d.lock()) continue; if(I===d.I){ if(Math.hypot(P.x-d.trig[0],P.z-d.trig[1])<1.3){ L9.dcd=1.6; L9.darm=false; fxExitTo(d.outSpawn[0],d.outSpawn[1],null,d.outAng); break; } }
+      else if(!I&&Math.hypot(P.x-d.outIn[0],P.z-d.outIn[1])<1.25&&!(d.I.locked&&d.I.locked())){ L9.dcd=1.6; L9.darm=false; fxEnterAt(d.I,d.inAt[0],d.inAt[1],200,d.inAng); break; } } }
   if(p.snapTail){ const F=window.__fxFight, act=F&&F.o&&F.o.mesh===p.snap; const mv=act&&F.rm&&F.st!=='tired'; const lunge=mv&&F.rm.lunge>0; p.snapTail.forEach((s,i)=>s.rotation.y=Math.sin(T*(mv?5:1.4)-i*.6)*(mv?.28:.12)); p.snapLegs.forEach((l,i)=>l.rotation.x=mv?Math.sin(T*(lunge?18:9)+(i===0||i===3?0:Math.PI))*.5:0); if(p.snapJaw) p.snapJaw.rotation.x=lunge?.55:act?Math.max(0,Math.sin(T*2))*.18:.04; }
   // Old Snap rises out of the mud when you get close
   if(p.snap&&!L9.snapUp&&!I&&Math.hypot(P.x-p.snap.position.x,P.z-p.snap.position.z)<16){ L9.snapUp=1; SND.splash&&SND.splash(); s1Say('Bubbles… something’s coming up out of the water!',2.2); let k=0; const y0=p.snap.userData.y0, ys=p.snap.position.y; const iv=setInterval(()=>{ k+=.025; p.snap.position.y=lerp(ys,y0,fxSS(Math.min(1,k))); if(k>=1){ clearInterval(iv); s1Say('An ALLIGATOR. A huge one, in a round mud pit. Right at the gap in the fence…',2.6); } },30); }
