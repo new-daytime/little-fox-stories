@@ -2084,7 +2084,7 @@ function fxBossMood(){ try{ const m=hunt&&hunt.mission||''; if(mode!=='hunt'||!m
 setInterval(()=>{ try{ const b=fxBossMood(); if(b&&SND.want!==b&&SND.want!=='hush') SND.want=b; else if(!b&&(SND.want==='semi'||SND.want==='boss')) SND.want=(hunt&&hunt.mission)?'explore':'camp'; }catch(e){} },400);
 
 // build tag so we can tell which version is loaded
-setTimeout(()=>{ try{ const d=document.createElement('div'); d.id='fxVer'; d.textContent='build #99 · 12/26 4:10am'; d.style.cssText='position:fixed;left:6px;bottom:4px;z-index:5;font:700 10px Nunito,sans-serif;color:rgba(255,255,255,.55);pointer-events:none;text-shadow:0 1px 2px #000'; document.body.appendChild(d); }catch(e){} },1500);
+setTimeout(()=>{ try{ const d=document.createElement('div'); d.id='fxVer'; d.textContent='build #100 · 12/26 4:15am'; d.style.cssText='position:fixed;left:6px;bottom:4px;z-index:5;font:700 10px Nunito,sans-serif;color:rgba(255,255,255,.55);pointer-events:none;text-shadow:0 1px 2px #000'; document.body.appendChild(d); }catch(e){} },1500);
 
 /* ===== TEST ONLY: cutscene markers. Walk near a spot and a badge by the build tag says a cutscene goes here (built ✓ or planned ○). Hidden in play.html. ===== */
 const FXCUT={
@@ -2137,7 +2137,7 @@ const FXCAM={1:{d:7.6,h:3.3,s:1,sw:2.1,a:10,l:2.5},2:{d:9.2,h:3.9,s:1.6,sw:2.6,a
 
 /* Generic calm-fight for bosses/semi-bosses: red ring (jump), red stripe (roll), falling blobs (move), then the boss tires and glows:
    run in and press Attack to calm. o={mesh, pos:()=>[x,z,y], rounds, voice, mood, lines:{start,tired,again,calm1,calm2,slow}, scale, onCalm} */
-function fxCalmFight(o){ const F={o,calm:0,st:'atk',t:0,cd:1.4,n:0,items:[],rounds:o.rounds||3}; window.__fxFight=F; try{ fxVoice(o.voice||'bogmaw'); }catch(e){} if(o.lines&&o.lines.start) s1Say(o.lines.start,2.6); setTimeout(()=>callout('{s:Jump} the red ring. {s:Roll} out of the red stripe. Dodge the red circles. When it glows, run in and press {s:Attack}.',5),1400); return F; }
+function fxCalmFight(o){ const F={o,calm:0,st:'atk',t:0,cd:1.4,n:0,items:[],rounds:o.rounds||3}; window.__fxFight=F; try{ fxVoice(o.voice||'bogmaw'); }catch(e){} if(o.lines&&o.lines.start) s1Say(o.lines.start,2.6); setTimeout(()=>0,1400); return F; }
 setInterval(()=>{},1000);
 (function(){ let last=performance.now(); (function loop(){ requestAnimationFrame(loop); const now=performance.now(), dt=Math.min(.05,(now-last)/1000); last=now; const F=window.__fxFight; if(!F||typeof mode==='undefined'||mode!=='hunt'||scene) return; try{
   const o=F.o, sc=world.scene, [fx,fz,fy]=o.pos(), GY=(x,z)=>o.floorY!=null?o.floorY:CH(x,z), gy=GY(P.x,P.z), d=Math.hypot(P.x-fx,P.z-fz), K=o.scale||1; F.t+=dt; const L=o.lines||{};
@@ -2313,11 +2313,16 @@ setTimeout(()=>{ try{ const st=document.createElement('style'); st.textContent='
 // low cameras sit a bit further back and higher (vertical phone: see more around you)
 try{ for(const k in FXCAM){ FXCAM[k].d*=1.2; FXCAM[k].h*=1.12; } }catch(e){}
 // quieter fights: once a fight is going, the fox's chatter bubbles stop (the bar, glow and ring do the talking). Smaller bubbles everywhere.
-{ const _s=s1Say; let fs=0, fo=null; s1Say=function(t,d){ const F=window.__fxFight||window.__fxFightAlt; if(F!==fo){ fo=F; fs=performance.now(); } if(F&&performance.now()-fs>2500) return; return _s(t,d); }; }
+{ const _s=s1Say; let fs=0, fo=null; s1Say=function(t,d){ const F=window.__fxFight||window.__fxFightAlt; if(F!==fo){ fo=F; fs=performance.now(); } if(F&&performance.now()-fs>600) return; return _s(t,d); }; }
 setTimeout(()=>{ try{ const st=document.createElement('style'); st.textContent='html body #bubble{font-size:13px!important;line-height:1.15!important;padding:4px 10px!important;max-width:min(250px,58vw)!important}'; document.head.appendChild(st); }catch(e){} },160);
 // the fox's bubbles are one-liners now: just the first little line of anything she says (the objective bar + Gil's radio carry the real directions)
 { const _s=s1Say; const short=t=>{ t=String(t||'').trim(); if(t.length<=32) return t; let m=t.match(/^.+?[.!?](?=\s|$)/); let a=m?m[0]:t; if(a.length>32){ const k=a.search(/…|,|—| – /); if(k>=6&&k<=32) a=a.slice(0,k)+(a[k]==='…'?'…':'…'); } if(a.length>48){ const w=a.split(' '); let o=''; for(const x of w){ if((o+' '+x).length>42) break; o=o?o+' '+x:x; } a=o+'…'; } return a; };
   s1Say=function(t,d){ const s=short(t); return _s(s,Math.min(d||2,2.2)); }; window.__short=short; }
+
+// fights speak through the fight, not text: no pop-up cards mid-fight, just a tiny fading key under the boss bar for the first few seconds
+{ const _c=callout; callout=function(t,d){ if(window.__fxFight||window.__fxFightAlt) return; return _c.apply(this,arguments); }; }
+{ let el=null, fo=null, t0=0; (function loop(){ requestAnimationFrame(loop); try{ const F=window.__fxFight||window.__fxFightAlt; if(!el){ el=document.createElement('div'); el.style.cssText='position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 104px);transform:translateX(-50%);z-index:40;pointer-events:none;font:700 11px system-ui,sans-serif;color:#fff;opacity:0;transition:opacity .5s;white-space:nowrap;text-shadow:0 1px 3px #000'; el.innerHTML='⭕ jump · ▬ roll · <span style="color:#5ef0e0">glow</span> = hit'; document.body.appendChild(el); }
+  if(F!==fo){ fo=F; t0=performance.now(); } const on=F&&mode==='hunt'&&!scene&&performance.now()-t0<6000; el.style.opacity=on?'.85':'0'; }catch(e){} })(); }
 
 /* =============== CAMPAIGN 1.0 · STORY 1: THE LONG NIGHT (v2: one-way route) =============== */
 // Hidden test build (story.html). Her live game (canyon.html) never loads this.
