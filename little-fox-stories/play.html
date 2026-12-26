@@ -2084,7 +2084,7 @@ function fxBossMood(){ try{ const m=hunt&&hunt.mission||''; if(mode!=='hunt'||!m
 setInterval(()=>{ try{ const b=fxBossMood(); if(b&&SND.want!==b&&SND.want!=='hush') SND.want=b; else if(!b&&(SND.want==='semi'||SND.want==='boss')) SND.want=(hunt&&hunt.mission)?'explore':'camp'; }catch(e){} },400);
 
 // build tag so we can tell which version is loaded
-setTimeout(()=>{ try{ const d=document.createElement('div'); d.id='fxVer'; d.textContent='build #91 · 12/26 3:50am'; d.style.cssText='position:fixed;left:6px;bottom:4px;z-index:5;font:700 10px Nunito,sans-serif;color:rgba(255,255,255,.55);pointer-events:none;text-shadow:0 1px 2px #000'; document.body.appendChild(d); }catch(e){} },1500);
+setTimeout(()=>{ try{ const d=document.createElement('div'); d.id='fxVer'; d.textContent='build #92 · 12/26 3:55am'; d.style.cssText='position:fixed;left:6px;bottom:4px;z-index:5;font:700 10px Nunito,sans-serif;color:rgba(255,255,255,.55);pointer-events:none;text-shadow:0 1px 2px #000'; document.body.appendChild(d); }catch(e){} },1500);
 
 /* ===== TEST ONLY: cutscene markers. Walk near a spot and a badge by the build tag says a cutscene goes here (built ✓ or planned ○). Hidden in play.html. ===== */
 const FXCUT={
@@ -2300,6 +2300,14 @@ setTimeout(()=>{ try{ const st=document.createElement('style'); st.textContent='
 setTimeout(()=>{ try{ const st=document.createElement('style'); st.textContent='html body #pad{right:calc(max(10px,env(safe-area-inset-right,0px)) + 34px)!important;bottom:calc(env(safe-area-inset-bottom,0px) + 74px)!important}'; document.head.appendChild(st); }catch(e){} },120);
 // LOCK-ON: in a boss fight on the low camera, the camera stays behind you facing the boss, so you never have to swipe around to find it. A swipe still turns it for a moment.
 { const v=new THREE.Vector3(); let my=0; const tick=()=>{ requestAnimationFrame(tick); try{ const lc=window.lowCam, F=window.__fxFight||window.__fxFightAlt; if(!lc||!F||!F.o||mode!=='hunt'||scene) return; const o=F.o; let bx,bz; if(o.mesh&&o.mesh.getWorldPosition){ o.mesh.getWorldPosition(v); bx=v.x; bz=v.z; } else if(o.pos){ bx=o.pos[0]; bz=o.pos[1]; } else return; const d=Math.hypot(bx-P.x,bz-P.z); if(d<1.2||d>60) return; const now=performance.now(); if(lc.hold>now&&lc.hold>my+60) return; const t=Math.atan2(bx-P.x,bz-P.z)+Math.PI; if(lc.yaw==null) lc.yaw=t; const df=((t-lc.yaw+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI; lc.yaw+=df*Math.min(1,.06); my=now+120; lc.hold=my; }catch(e){} }; requestAnimationFrame(tick); }
+// comfier buttons: bigger, spaced in an arc around Attack (Jump to its left, Roll right above it, Coffee tucked up-left), each with a wider invisible touch area so near-misses still count
+setTimeout(()=>{ try{ const st=document.createElement('style'); st.textContent='html body #pad{width:252px!important;height:236px!important}'+
+ 'html body #pad>button{touch-action:none;-webkit-tap-highlight-color:transparent}html body #pad>button::before{content:"";position:absolute;inset:-12px;border-radius:50%}'+
+ 'html body #actBtn{right:0!important;bottom:0!important;width:106px!important;height:106px!important;font-size:15px!important}'+
+ 'html body #jumpBtn{right:122px!important;bottom:2px!important;width:82px!important;height:82px!important;font-size:15px!important}'+
+ 'html body #rollBtn{right:14px!important;bottom:124px!important;width:78px!important;height:78px!important;font-size:14px!important}'+
+ 'html body #coffeeBtn{right:124px!important;bottom:112px!important;width:54px!important;height:54px!important;font-size:10.5px!important}'+
+ 'html body #pad>button:active{transform:scale(.93)}'; document.head.appendChild(st); }catch(e){} },150);
 
 /* =============== CAMPAIGN 1.0 · STORY 1: THE LONG NIGHT (v2: one-way route) =============== */
 // Hidden test build (story.html). Her live game (canyon.html) never loads this.
