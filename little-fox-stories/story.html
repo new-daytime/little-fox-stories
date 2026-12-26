@@ -2084,7 +2084,7 @@ function fxBossMood(){ try{ const m=hunt&&hunt.mission||''; if(mode!=='hunt'||!m
 setInterval(()=>{ try{ const b=fxBossMood(); if(b&&SND.want!==b&&SND.want!=='hush') SND.want=b; else if(!b&&(SND.want==='semi'||SND.want==='boss')) SND.want=(hunt&&hunt.mission)?'explore':'camp'; }catch(e){} },400);
 
 // build tag so we can tell which version is loaded
-setTimeout(()=>{ try{ const d=document.createElement('div'); d.id='fxVer'; d.textContent='build #98 · 12/26 4:10am'; d.style.cssText='position:fixed;left:6px;bottom:4px;z-index:5;font:700 10px Nunito,sans-serif;color:rgba(255,255,255,.55);pointer-events:none;text-shadow:0 1px 2px #000'; document.body.appendChild(d); }catch(e){} },1500);
+setTimeout(()=>{ try{ const d=document.createElement('div'); d.id='fxVer'; d.textContent='build #99 · 12/26 4:10am'; d.style.cssText='position:fixed;left:6px;bottom:4px;z-index:5;font:700 10px Nunito,sans-serif;color:rgba(255,255,255,.55);pointer-events:none;text-shadow:0 1px 2px #000'; document.body.appendChild(d); }catch(e){} },1500);
 
 /* ===== TEST ONLY: cutscene markers. Walk near a spot and a badge by the build tag says a cutscene goes here (built ✓ or planned ○). Hidden in play.html. ===== */
 const FXCUT={
@@ -2315,6 +2315,9 @@ try{ for(const k in FXCAM){ FXCAM[k].d*=1.2; FXCAM[k].h*=1.12; } }catch(e){}
 // quieter fights: once a fight is going, the fox's chatter bubbles stop (the bar, glow and ring do the talking). Smaller bubbles everywhere.
 { const _s=s1Say; let fs=0, fo=null; s1Say=function(t,d){ const F=window.__fxFight||window.__fxFightAlt; if(F!==fo){ fo=F; fs=performance.now(); } if(F&&performance.now()-fs>2500) return; return _s(t,d); }; }
 setTimeout(()=>{ try{ const st=document.createElement('style'); st.textContent='html body #bubble{font-size:13px!important;line-height:1.15!important;padding:4px 10px!important;max-width:min(250px,58vw)!important}'; document.head.appendChild(st); }catch(e){} },160);
+// the fox's bubbles are one-liners now: just the first little line of anything she says (the objective bar + Gil's radio carry the real directions)
+{ const _s=s1Say; const short=t=>{ t=String(t||'').trim(); if(t.length<=32) return t; let m=t.match(/^.+?[.!?](?=\s|$)/); let a=m?m[0]:t; if(a.length>32){ const k=a.search(/…|,|—| – /); if(k>=6&&k<=32) a=a.slice(0,k)+(a[k]==='…'?'…':'…'); } if(a.length>48){ const w=a.split(' '); let o=''; for(const x of w){ if((o+' '+x).length>42) break; o=o?o+' '+x:x; } a=o+'…'; } return a; };
+  s1Say=function(t,d){ const s=short(t); return _s(s,Math.min(d||2,2.2)); }; window.__short=short; }
 
 /* =============== CAMPAIGN 1.0 · STORY 1: THE LONG NIGHT (v2: one-way route) =============== */
 // Hidden test build (story.html). Her live game (canyon.html) never loads this.
