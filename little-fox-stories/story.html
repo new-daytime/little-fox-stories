@@ -2084,7 +2084,7 @@ function fxBossMood(){ try{ const m=hunt&&hunt.mission||''; if(mode!=='hunt'||!m
 setInterval(()=>{ try{ const b=fxBossMood(); if(b&&SND.want!==b&&SND.want!=='hush') SND.want=b; else if(!b&&(SND.want==='semi'||SND.want==='boss')) SND.want=(hunt&&hunt.mission)?'explore':'camp'; }catch(e){} },400);
 
 // build tag so we can tell which version is loaded
-setTimeout(()=>{ try{ const d=document.createElement('div'); d.id='fxVer'; d.textContent='build #93 · 12/26 3:55am'; d.style.cssText='position:fixed;left:6px;bottom:4px;z-index:5;font:700 10px Nunito,sans-serif;color:rgba(255,255,255,.55);pointer-events:none;text-shadow:0 1px 2px #000'; document.body.appendChild(d); }catch(e){} },1500);
+setTimeout(()=>{ try{ const d=document.createElement('div'); d.id='fxVer'; d.textContent='build #94 · 12/26 4:00am'; d.style.cssText='position:fixed;left:6px;bottom:4px;z-index:5;font:700 10px Nunito,sans-serif;color:rgba(255,255,255,.55);pointer-events:none;text-shadow:0 1px 2px #000'; document.body.appendChild(d); }catch(e){} },1500);
 
 /* ===== TEST ONLY: cutscene markers. Walk near a spot and a badge by the build tag says a cutscene goes here (built ✓ or planned ○). Hidden in play.html. ===== */
 const FXCUT={
@@ -2310,6 +2310,11 @@ setTimeout(()=>{ try{ const st=document.createElement('style'); st.textContent='
  'html body #pad>button:active{transform:scale(.93)}'; document.head.appendChild(st); }catch(e){} },150);
 // GUIDE CAM: outside fights on the low camera, when you stop for a moment the camera eases around to face where you're headed next (the dragonfly's target). While you run it follows you as before, so the controls never spin under your thumb.
 { let still=0, lx=null, lz=null, my=0; const tick=()=>{ requestAnimationFrame(tick); try{ const lc=window.lowCam; if(!lc||mode!=='hunt'||scene||!hunt||!hunt.mission||window.__fxFight||window.__fxFightAlt||P.climb||window.__ride){ still=0; return; } const now=performance.now(); const mv=lx==null?0:Math.hypot(P.x-lx,P.z-lz); lx=P.x; lz=P.z; still=mv<.02?still+1:0; if(still<40) return; if(lc.hold>now&&lc.hold>my+60) return; const t0=missionTarget(); if(!t0||t0.x==null) return; const d=Math.hypot(t0.x-P.x,t0.z-P.z); if(d<5) return; const t=Math.atan2(t0.x-P.x,t0.z-P.z)+Math.PI; if(lc.yaw==null) lc.yaw=t; const df=((t-lc.yaw+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI; if(Math.abs(df)<.03) return; lc.yaw+=df*.035; my=now+120; lc.hold=my; }catch(e){} }; requestAnimationFrame(tick); }
+// low cameras sit a bit further back and higher (vertical phone: see more around you)
+try{ for(const k in FXCAM){ FXCAM[k].d*=1.2; FXCAM[k].h*=1.12; } }catch(e){}
+// quieter fights: once a fight is going, the fox's chatter bubbles stop (the bar, glow and ring do the talking). Smaller bubbles everywhere.
+{ const _s=s1Say; let fs=0, fo=null; s1Say=function(t,d){ const F=window.__fxFight||window.__fxFightAlt; if(F!==fo){ fo=F; fs=performance.now(); } if(F&&performance.now()-fs>2500) return; return _s(t,d); }; }
+setTimeout(()=>{ try{ const st=document.createElement('style'); st.textContent='html body #bubble{font-size:13px!important;line-height:1.15!important;padding:4px 10px!important;max-width:min(250px,58vw)!important}'; document.head.appendChild(st); }catch(e){} },160);
 
 /* =============== CAMPAIGN 1.0 · STORY 1: THE LONG NIGHT (v2: one-way route) =============== */
 // Hidden test build (story.html). Her live game (canyon.html) never loads this.
