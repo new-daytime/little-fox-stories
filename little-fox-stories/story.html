@@ -2084,7 +2084,7 @@ function fxBossMood(){ try{ const m=hunt&&hunt.mission||''; if(mode!=='hunt'||!m
 setInterval(()=>{ try{ const b=fxBossMood(); if(b&&SND.want!==b&&SND.want!=='hush') SND.want=b; else if(!b&&(SND.want==='semi'||SND.want==='boss')) SND.want=(hunt&&hunt.mission)?'explore':'camp'; }catch(e){} },400);
 
 // build tag so we can tell which version is loaded
-setTimeout(()=>{ try{ const d=document.createElement('div'); d.id='fxVer'; d.textContent='build #94 · 12/26 4:00am'; d.style.cssText='position:fixed;left:6px;bottom:4px;z-index:5;font:700 10px Nunito,sans-serif;color:rgba(255,255,255,.55);pointer-events:none;text-shadow:0 1px 2px #000'; document.body.appendChild(d); }catch(e){} },1500);
+setTimeout(()=>{ try{ const d=document.createElement('div'); d.id='fxVer'; d.textContent='build #95 · 12/26 4:00am'; d.style.cssText='position:fixed;left:6px;bottom:4px;z-index:5;font:700 10px Nunito,sans-serif;color:rgba(255,255,255,.55);pointer-events:none;text-shadow:0 1px 2px #000'; document.body.appendChild(d); }catch(e){} },1500);
 
 /* ===== TEST ONLY: cutscene markers. Walk near a spot and a badge by the build tag says a cutscene goes here (built ✓ or planned ○). Hidden in play.html. ===== */
 const FXCUT={
@@ -6242,8 +6242,8 @@ function l9Interact(it){ const p=world.props, I=window.__inside;
   if(id==='gil'){ if(L9.gil){ l9Radio(L9.subOn?'The hangar. The main breakers are at the bottom.':'Out the back door, then the substation. I’ll be right here.'); return; } L9.gil=true; L9.walkie=true; L9.stage='sub';
     d4Talk([p.gilAt[0],p.gilAt[1],p.gilAt[2]],[['Gil','Well, I’ll be. A visitor. Nobody’s made it through that marsh in years.'],['Gil','From here I can see the whole launch pad, and I can drive the crawler right from this desk. But nothing works till the power’s on.'],['Gil','Go out the back door to the electrical substation and turn it on. Then the assembly hangar. Nobody’s been in there in a long time.'],['Gil','Take this walkie-talkie. I’ll be in your ear the whole way.'],['Gil','He built that rocket for two, you know. Guess he was saving the other seat.']],()=>{ SND.collect&&SND.collect(); { const px=P.x, pz=P.z, py=(P.y!=null?P.y:CH(P.x,P.z)), fa=P.ang, fx=Math.sin(fa), fz=Math.cos(fa);
       playScene(null,()=>{ callout('Got the {s:walkie-talkie}! Gil talks to you on it from Mission Control.',4); },{title:'',shots:[
-        {cut:1,cam:{at:()=>[px+fx*2.2,pz+fz*2.2,py+1.3]},look:{at:()=>[px,pz,py+1.1]},move:0,hold:3.4,who:'You',text:'…A rocket for two.'},
-        {cut:1,cam:{at:()=>[px-fx*2.6+fz*1.2,pz-fz*2.6-fx*1.2,py+1.8]},look:{at:()=>[px+fx*6,pz+fz*6,py+2.4]},move:0,hold:3.6,who:'You',text:'He was saving the other seat. For who?'}]}); } }); return; }
+        {cut:1,cam:{at:()=>[px+fx*4.6+fz*1.6,pz+fz*4.6-fx*1.6,py+2.6]},look:{at:()=>[px,pz,py+1]},move:0,hold:3.4,who:'You',text:'…A rocket for two.'},
+        {cut:1,cam:{at:()=>[px-fx*4.2+fz*1.8,pz-fz*4.2-fx*1.8,py+2.6]},look:{at:()=>[px+fx*6,pz+fz*6,py+1.8]},move:0,hold:3.6,who:'You',text:'He was saving the other seat. For who?'}]}); } }); return; }
   if(id==='car'){ s1Say('A little white race car on the desk…',1.8); if(!L9.said.car){ L9.said.car=1; setTimeout(()=>{ SND.keep&&SND.keep(); s1Say('There’s a note under it: “She really is a beauty.”',3); },2000); } return; }
   if(id==='lofi'){ L9.lofiOn=true; s1Say('Lo-fi beats… the record’s still spinning like nobody ever left.',2.8); return; }
   if(id==='cups'){ if(!L9.said.cups){ L9.said.cups=1; SND.keep&&SND.keep(); } s1Say('Two coffee cups, side by side. Someone was here working late.',3); return; }
