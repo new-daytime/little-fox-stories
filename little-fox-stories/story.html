@@ -2103,7 +2103,7 @@ setInterval(()=>{ try{ let b=document.getElementById('fxCut'); const v=document.
   if(!b){ b=document.createElement('div'); b.id='fxCut'; b.style.cssText='position:fixed;left:6px;bottom:18px;z-index:6;max-width:70vw;font:800 11px Nunito,sans-serif;padding:4px 8px;border-radius:8px;pointer-events:none;display:none;box-shadow:0 2px 6px rgba(0,0,0,.35)'; document.body.appendChild(b); }
   const L=mode==='hunt'&&hunt&&FXCUT[hunt.mission]; if(!L||window.__inside&&false){ b.style.display='none'; return; } const I=Array.isArray(inter)?inter:inter(); let best=null,bd=14;
   for(const [k,label,has] of L){ let pts=[]; if(Array.isArray(k)) pts=[{x:k[0],z:k[1]}]; else pts=I.filter(i=>i.id===k||(i.id||'').startsWith(k)&&k.length>2&&/\d$/.test(i.id)); for(const q of pts){ const d=Math.hypot(P.x-q.x,P.z-q.z); if(d<bd){ bd=d; best={label,has}; } } }
-  if(!best){ b.style.display='none'; return; } b.style.display='block'; b.style.background=best.has?'#2f7a4a':'#c9604d'; b.style.color='#fff'; b.textContent='🎬 CUTSCENE GOES HERE · '+best.label+(best.has?' · ✓ built':' · ○ planned'); }catch(e){} },300);
+  if(!best){ b.style.display='none'; return; } b.style.display='block'; b.style.background=best.has?'#2f7a4a':'#c9604d'; b.style.color='#fff'; b.textContent=best.has?'🎬 Cutscene ✓ · '+best.label:'🎬 CUTSCENE GOES HERE (not built) · '+best.label; }catch(e){} },300);
 
 /* Jump button: the Ocean's "Swim" label must not stick on other maps */
 setInterval(()=>{ try{ if(typeof mode==='undefined'||mode!=='hunt') return; const m=hunt&&hunt.mission||''; if(m==='sketch5') return; const jb=document.getElementById('jumpBtn'); if(jb&&/swim/i.test(jb.textContent)){ jb.textContent='Jump'; if(typeof O5!=='undefined'&&O5) O5.swimLbl=false; } }catch(e){} },500);
