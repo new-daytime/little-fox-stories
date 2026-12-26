@@ -2084,7 +2084,7 @@ function fxBossMood(){ try{ const m=hunt&&hunt.mission||''; if(mode!=='hunt'||!m
 setInterval(()=>{ try{ const b=fxBossMood(); if(b&&SND.want!==b&&SND.want!=='hush') SND.want=b; else if(!b&&(SND.want==='semi'||SND.want==='boss')) SND.want=(hunt&&hunt.mission)?'explore':'camp'; }catch(e){} },400);
 
 // build tag so we can tell which version is loaded
-setTimeout(()=>{ try{ const d=document.createElement('div'); d.id='fxVer'; d.textContent='build #74 · 12/25 10:50pm'; d.style.cssText='position:fixed;left:6px;bottom:4px;z-index:5;font:700 10px Nunito,sans-serif;color:rgba(255,255,255,.55);pointer-events:none;text-shadow:0 1px 2px #000'; document.body.appendChild(d); }catch(e){} },1500);
+setTimeout(()=>{ try{ const d=document.createElement('div'); d.id='fxVer'; d.textContent='build #75 · 12/26 3:10am'; d.style.cssText='position:fixed;left:6px;bottom:4px;z-index:5;font:700 10px Nunito,sans-serif;color:rgba(255,255,255,.55);pointer-events:none;text-shadow:0 1px 2px #000'; document.body.appendChild(d); }catch(e){} },1500);
 
 /* ===== TEST ONLY: cutscene markers. Walk near a spot and a badge by the build tag says a cutscene goes here (built ✓ or planned ○). Hidden in play.html. ===== */
 const FXCUT={
@@ -2236,6 +2236,23 @@ setInterval(()=>{ try{ if(typeof mode==='undefined'||mode!=='hunt'||scene||!hunt
   }catch(e){} },400);
 setTimeout(()=>{ try{ for(const [m,id] of [['sketch5','feed'],['sketch6','lift'],['sketch6','floe']]){ const e=(FXCUT[m]||[]).find(q=>q[0]===id); if(e) e[2]=1; } }catch(e){} },50);
 setInterval(()=>{ try{ const k=(typeof hunt!=='undefined'&&hunt&&mode==='hunt')?hunt.mission+':'+(world&&world.scene&&world.scene.uuid):null; if(k!==fxCalmFight.k){ fxCalmFight.k=k; if(window.__fxFight){ try{ window.__fxFight.items.forEach(i=>{ i.m.parent&&i.m.parent.remove(i.m); if(i.b) i.b.parent&&i.b.parent.remove(i.b); }); }catch(e){} window.__fxFight=null; } } }catch(e){} },250);
+
+/* Boss fight HUD (Dec 26): a bar at the top with the boss's name and calm pips, a big DODGE / NOW-ATTACK label,
+   a bright pulsing ring on the ground when it's tired (so it can't be mixed up with other glows), and sparks when you hit too early. */
+(function(){ let el=null, ring=null, bang=null, lastAct=0, lastF=null, missSay=0;
+  function mk(){ el=document.createElement('div'); el.id='fxBossBar'; el.style.cssText='position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 54px);transform:translateX(-50%);z-index:40;pointer-events:none;font:800 13px system-ui,sans-serif;color:#fff;text-align:center;display:none;text-shadow:0 1px 3px #000';
+    el.innerHTML='<div id="fxBBn" style="letter-spacing:.08em"></div><div id="fxBBp" style="margin:3px 0;font-size:16px"></div><div id="fxBBs" style="display:inline-block;padding:3px 10px;border-radius:10px;font-size:14px"></div>'; document.body.appendChild(el); }
+  (function loop(){ requestAnimationFrame(loop); try{ const F=window.__fxFight; if(!el) mk();
+    if(!F||typeof mode==='undefined'||mode!=='hunt'){ el.style.display='none'; if(ring){ ring.parent&&ring.parent.remove(ring); ring=null; } if(bang){ bang.parent&&bang.parent.remove(bang); bang=null; } lastF=null; return; }
+    const o=F.o; if(F!==lastF){ lastF=F; if(ring){ ring.parent&&ring.parent.remove(ring); ring=null; } let nm=o.name; if(!nm){ const m=((o.lines&&o.lines.start)||'').match(/([A-Z][A-Z’' ]{2,})[!.]/); nm=m?m[1].trim():'BOSS'; } F.nm=nm; }
+    el.style.display=scene?'none':'block'; document.getElementById('fxBBn').textContent=(o.mood==='boss'?'👑 ':'⭐ ')+F.nm; let pp=''; for(let i=0;i<F.rounds;i++) pp+=i<F.calm?'💚':'🤍'; document.getElementById('fxBBp').textContent=pp;
+    const s=document.getElementById('fxBBs'), tired=F.st==='tired'; s.textContent=tired?'NOW! RUN IN AND ATTACK':'DODGE! (jump rings · roll stripes)'; s.style.background=tired?(Math.floor(performance.now()/250)%2?'#1fae8a':'#26d0a6'):'#c8384e';
+    const [fx,fz,fy]=o.pos(), sc=world.scene, K=o.scale||1;
+    if(tired){ if(!ring){ ring=new THREE.Mesh(new THREE.RingGeometry(2.6*K,3.3*K,40),new THREE.MeshBasicMaterial({color:col('#3affc8'),transparent:true,opacity:.8,depthWrite:false,side:THREE.DoubleSide})); ring.rotation.x=-Math.PI/2; sc.add(ring); bang=glowSprite(TEX.teal,2.2,1); sc.add(bang); }
+      ring.position.set(fx,(o.floorY!=null?o.floorY:fy)+.25,fz); const q=1+.12*Math.sin(performance.now()/120); ring.scale.setScalar(q); bang.position.set(fx,fy+4.5*K+Math.sin(performance.now()/150)*.3,fz); }
+    else if(ring){ ring.parent&&ring.parent.remove(ring); ring=null; bang.parent&&bang.parent.remove(bang); bang=null; }
+    const at=window.__actT||0; if(at!==lastAct){ lastAct=at; const d=Math.hypot(P.x-fx,P.z-fz); if(d<5+2*K){ const py=(P.y!=null?P.y:CH(P.x,P.z)); for(let i=0;i<7;i++) puff(lerp(P.x,fx,.6),py+1,lerp(P.z,fz,.6),tired?TEX.teal:TEX.warm,.35,rand(-3,3),rand(1,3),rand(-3,3),.4,0); if(!tired&&performance.now()-missSay>5000){ missSay=performance.now(); s1Say('It bounced off! Too fired up… dodge until it glows teal.',1.8); } } }
+  }catch(e){} })(); })();
 
 /* =============== CAMPAIGN 1.0 · STORY 1: THE LONG NIGHT (v2: one-way route) =============== */
 // Hidden test build (story.html). Her live game (canyon.html) never loads this.
@@ -5613,9 +5630,9 @@ function v8Interact(it){ const p=world.props;
   if(id==='look'){ s1Say('The whole mountain… I came all the way up that zigzag. Whoa.',2.4); return; }
   if(id==='cinder'){ if(V8.calm||V8.cinderIntro) return; if(!V8.stash){ s1Say('Cinderback… curled up and shaking. He’s so cold.',2); return; } v8CinderIntro(); return; } }
 function v8EmberIntro(){ const p=world.props, em=p.ember; SND.creep&&SND.creep(); s1Say('The tubes are warming up… and something’s waking up.',2.4);
-  let t=0; const sy=em.position.y; const iv=setInterval(()=>{ t+=.04; em.position.y=sy+Math.sin(Math.min(1,t)*Math.PI)*3; em.rotation.y+=.12; em.scale.setScalar(1.5+Math.sin(t*8)*.08); if(Math.random()<.4){ const s=glowSprite(TEX.warm,1.6,.9); s.position.set(em.position.x+rand(-2,2),em.position.y+1,em.position.z+rand(-2,2)); world.scene.add(s); setTimeout(()=>world.scene.remove(s),600); } if(t>=2.4){ clearInterval(iv); em.position.y=sy; V8.shake=.5; p.emberSkin.color.set('#c8502a'); em.scale.setScalar(1.1); const base=[em.position.x,em.position.z,em.position.y]; fxCalmFight({mesh:em,pos:()=>base,voice:'hiss',mood:'semi',scale:.8,
+  let t=0; const sy=em.position.y; const iv=setInterval(()=>{ t+=.04; em.position.y=sy+Math.sin(Math.min(1,t)*Math.PI)*3; em.rotation.y+=.12; em.scale.setScalar(1.5+Math.sin(t*8)*.08); if(Math.random()<.4){ const s=glowSprite(TEX.warm,1.6,.9); s.position.set(em.position.x+rand(-2,2),em.position.y+1,em.position.z+rand(-2,2)); world.scene.add(s); setTimeout(()=>world.scene.remove(s),600); } if(t>=2.4){ clearInterval(iv); em.position.y=sy; V8.shake=.5; p.emberSkin.color.set('#c8502a'); em.scale.setScalar(1.1); const base=[em.position.x,em.position.z,em.position.y]; p.emberBase=base; fxCalmFight({mesh:em,ember:1,pos:()=>[em.position.x,em.position.z,em.position.y],voice:'hiss',mood:'semi',scale:.8,
       lines:{start:'EMBER! A giant salamander… she’s scared of the cold tubes!',tired:'She’s flickering… out of breath. Now, calm her!',again:'Again! She’s tired!',calm1:'There… a little warmer.',calm2:'Almost. Her glow’s coming back.'},
-      onCalm:()=>{ s1Say('She’s warm again… and calm. She’s letting me pass.',2.6); V8.ember=true; }}); } },40); }
+      onCalm:()=>{ s1Say('She’s warm again… and calm. She’s letting me pass.',2.6); V8.ember=true; const b=p.emberBase; em.position.set(b[0],b[2],b[1]); em.rotation.set(0,em.rotation.y,0); }}); } },40); }
 function v8CinderIntro(){ const p=world.props, cb=p.cinder; V8.cinderIntro=true; SND.creep&&SND.creep(); s1Say('The ground is shaking… the magma’s RISING.',2.2);
   let t=0; const iv=setInterval(()=>{ t+=.03; cb.position.y=lerp(p.cinderY-3,p.cinderY+(t<1.4?Math.sin(t/1.4*Math.PI)*6:0),Math.min(1,t)); V8.shake=Math.max(V8.shake,.4); if(Math.random()<.5){ const s=glowSprite(TEX.warm,3,.9); s.position.set(cb.position.x+rand(-5,5),cb.position.y+2,cb.position.z+rand(-5,5)); world.scene.add(s); setTimeout(()=>world.scene.remove(s),700); } if(t>=2){ clearInterval(iv); cb.position.y=p.cinderY; V8.shake=1; SND.crash&&SND.crash(); s1Say('CINDERBACK! He’s freezing… the Hushed took all the heat from his crater!',3); setTimeout(v8CinderFight,2600); } },40); }
 function v8Tick(dt,T){ if(!V8) return; const p=world.props; o5Walls(); const y=(P.y!=null?P.y:CH(P.x,P.z)); v8CinderTick(dt,T);
@@ -5753,6 +5770,13 @@ function v8Extras(Wd){ const prev=REGID; setRegion('volcano'); const scene=Wd.sc
 function p8nearClimb(){ return P.z>-310&&P.z<-296&&Math.abs(P.x)<8; }
 { const _tk=v8Tick; v8Tick=function(dt,T){ _tk(dt,T); try{ v8More(dt,T); }catch(e){ console.error('v8More',e); } }; }
 function v8More(dt,T){ const p=world.props, I=window.__inside, y=(P.y!=null?P.y:CH(P.x,P.z));
+  // Ember crawls: she scuttles around the tube and up its walls between attacks, legs stepping; when she's tired she drops back to the floor
+  { const F=window.__fxFight, em=p.ember; if(F&&F.o&&F.o.ember&&em&&p.emberBase){ if(!p.emLegs){ p.emLegs=[]; em.children.forEach(c=>{ if(c.geometry&&c.geometry.parameters&&Math.abs((c.geometry.parameters.radiusTop||0)-.14)<.001) p.emLegs.push(c); }); }
+    const b=p.emberBase, tired=F.st==='tired'; p.emA=(p.emA||0)+dt*(tired?0:.55); const R=tired?0:7.5; const tx=b[0]+Math.cos(p.emA)*R, tz=b[1]+Math.sin(p.emA)*R; const k=Math.min(1,dt*(tired?3:2.2));
+    em.position.x=lerp(em.position.x,tx,k); em.position.z=lerp(em.position.z,tz,k); const gy=Math.max(CH(em.position.x,em.position.z),b[2]-.2); em.position.y=lerp(em.position.y,gy+.2,k*1.5);
+    if(!tired){ const fx=-Math.sin(p.emA), fz=Math.cos(p.emA); em.rotation.y=Math.atan2(fx,fz); const gx=(CH(em.position.x+.8,em.position.z)-CH(em.position.x-.8,em.position.z))/1.6, gz=(CH(em.position.x,em.position.z+.8)-CH(em.position.x,em.position.z-.8))/1.6; em.rotation.z=lerp(em.rotation.z,Math.max(-1.1,Math.min(1.1,-(gx*Math.cos(em.rotation.y)-gz*Math.sin(em.rotation.y))*.35)),k); }
+    else em.rotation.z=lerp(em.rotation.z,0,k);
+    p.emLegs.forEach((l,i)=>{ l.rotation.x=tired?0:Math.sin(T*12+(i%2?Math.PI:0)+(i>1?Math.PI:0))*.7; }); } }
   if(p.fallT){ p.fallT.offset.y=(p.fallT.offset.y-dt*.45)%1; for(const f of p.falls){ if(Math.random()<dt*1.5){ const e=f.e; puff(e[0]+rand(-1,1),e[1]+.4,e[2]+rand(-1,1),TEX.warm,.35,rand(-1,1),rand(2,4),rand(-1,1),.7,0); } f.bot.material.opacity=.5+.15*Math.sin(T*3+f.e[0]); } }
   // the crater climb: steam vents puff you up onto the first ledge
   if(p.vents) for(const v of p.vents){ v.t-=dt; if(v.t<=0){ v.t=2.6; v.on=1.1; } if(v.on>0){ v.on-=dt; v.pf.forEach((s,i)=>{ s.visible=true; const q=(1.1-v.on)/1.1; s.position.set(v.x+Math.sin(i*2)*.3,v.y+q*6+i*.4,v.z); s.scale.setScalar(1+q*2); s.material.opacity=.7*(1-q); }); if(!I&&Math.hypot(P.x-v.x,P.z-v.z)<1.1&&Math.abs(y-v.y)<1.2&&v.on>.6){ P.vy=9; P.air=true; P.y=y+.2; SND.whoosh&&SND.whoosh(); if(!V8.said.vent){ V8.said.vent=1; s1Say('WHOA! The steam vent shot me up!',1.6); } } } else v.pf.forEach(s=>s.visible=false); }
