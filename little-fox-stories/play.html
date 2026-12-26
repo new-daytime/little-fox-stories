@@ -2084,7 +2084,7 @@ function fxBossMood(){ try{ const m=hunt&&hunt.mission||''; if(mode!=='hunt'||!m
 setInterval(()=>{ try{ const b=fxBossMood(); if(b&&SND.want!==b&&SND.want!=='hush') SND.want=b; else if(!b&&(SND.want==='semi'||SND.want==='boss')) SND.want=(hunt&&hunt.mission)?'explore':'camp'; }catch(e){} },400);
 
 // build tag so we can tell which version is loaded
-setTimeout(()=>{ try{ const d=document.createElement('div'); d.id='fxVer'; d.textContent='build #76 · 12/26 3:12am'; d.style.cssText='position:fixed;left:6px;bottom:4px;z-index:5;font:700 10px Nunito,sans-serif;color:rgba(255,255,255,.55);pointer-events:none;text-shadow:0 1px 2px #000'; document.body.appendChild(d); }catch(e){} },1500);
+setTimeout(()=>{ try{ const d=document.createElement('div'); d.id='fxVer'; d.textContent='build #77 · 12/26 3:10am'; d.style.cssText='position:fixed;left:6px;bottom:4px;z-index:5;font:700 10px Nunito,sans-serif;color:rgba(255,255,255,.55);pointer-events:none;text-shadow:0 1px 2px #000'; document.body.appendChild(d); }catch(e){} },1500);
 
 /* ===== TEST ONLY: cutscene markers. Walk near a spot and a badge by the build tag says a cutscene goes here (built ✓ or planned ○). Hidden in play.html. ===== */
 const FXCUT={
@@ -5622,7 +5622,8 @@ function v8Interact(it){ const p=world.props;
       {cut:1,cam:{at:()=>[tx+1.2,tz+3,oy+1.2]},look:{at:()=>[tx,tz-3.3,oy+4.4]},move:0,hold:3.4,who:'You',text:'That ring… it’s glowing like the moon.'},
       {cut:1,cam:{at:()=>[tx,tz+9,oy+5]},look:{at:()=>[tx,tz-2,oy+1]},move:0,hold:3.4,who:'You',text:'They’re not guarding it. They’re waiting. For someone to come home.'}]}); return; }
   if(id==='back'){ if(!V8.map){ s1Say('Locked. There’s a pipe symbol on it… the control room?',2.2); return; } V8.backOut=true; const [x,z]=V8ROAD[16]; fxExitTo(x,z-1,v8E(z),Math.PI); setTimeout(()=>s1Say('Steam vents everywhere. Find the valves: I, II, III.',2.4),900); return; }
-  if(id==='capy'){ V8.capy=(V8.capy||0)+1; if(V8.capy<3){ s1Say(['He’s… asleep. In a mud bath. Living the dream.','Poke. …Still asleep.'][V8.capy-1],2); return; } if(V8.said.capy) return; V8.said.capy=1; SND.pop(); s1Say('ACHOO! He sneezed out a little stone shaped like a heart. …and went back to sleep.',3); return; }
+  if(id==='capy'){ if(!V8.said.capyCut){ V8.said.capyCut=1; const c=p.capy.position; playScene(null,()=>{},{title:'',shots:[{cut:1,cam:{at:()=>[c.x-5.5,c.z+4,c.y+2.6]},look:{at:()=>[c.x,c.z,c.y+.8]},move:0,hold:3.2,who:'You',text:'A capybara. Soaking in the warm mud… with a little orange on his head.'},{cut:1,cam:{at:()=>[c.x+3.6,c.z+2.6,c.y+1.8]},look:{at:()=>[c.x,c.z,c.y+1]},move:0,hold:3,who:'You',text:'He doesn’t even open his eyes. Total chill.'}]}); }
+    V8.capy=(V8.capy||0)+1; if(V8.capy<3){ s1Say(['He’s… asleep. In a mud bath. Living the dream.','Poke. …Still asleep.'][V8.capy-1],2); return; } if(V8.said.capy) return; V8.said.capy=1; SND.pop(); s1Say('ACHOO! He sneezed out a little stone shaped like a heart. …and went back to sleep.',3); return; }
   if(id==='spring'){ s1Say('A hot spring in rainbow rings. Like a giant candy.',2.4); setTimeout(()=>callout('Field note: the colors come from tiny living things. Each kind likes a different temperature, so they grow in rings.',5),2400); return; }
   if(id==='stash'){ if(V8.stash) return; V8.stash=true; SND.collect&&SND.collect(); { const [sx,sz,sy]=p.stashAt; playScene(null,()=>{},{title:'',shots:[
       {cut:1,cam:{at:()=>[sx+4,sz+3,sy+2.4]},look:{at:()=>[sx,sz-1.6,sy+1.3]},move:0,hold:3.6,who:'You',text:'Juniper’s radio. The journal. The Elder lantern. The light core. The tape. The lens…'},
@@ -5731,6 +5732,16 @@ function v8Extras(Wd){ const prev=REGID; setRegion('volcano'); const scene=Wd.sc
       if(pts.length<4) continue; const n=pts.length, pos=new Float32Array(n*2*3), uv=new Float32Array(n*2*2), idx=[]; for(let i=0;i<n;i++){ const a=pts[Math.max(0,i-1)], b=pts[Math.min(n-1,i+1)]; let dx=b[0]-a[0], dz=b[2]-a[2]; const L=Math.hypot(dx,dz)||1; const nx=-dz/L, nz=dx/L, w=1.5+.5*Math.sin(i*.9)+(i/n)*.6; for(const [k,sd] of [[0,-1],[1,1]]){ const o=(i*2+k); pos[o*3]=pts[i][0]+nx*w*sd; pos[o*3+1]=CH(pts[i][0]+nx*w*sd,pts[i][2]+nz*w*sd)+.2; pos[o*3+2]=pts[i][2]+nz*w*sd; uv[o*2]=k; uv[o*2+1]=i/(n-1); } if(i<n-1) idx.push(i*2,i*2+1,i*2+2,i*2+1,i*2+3,i*2+2); }
       const geo=new THREE.BufferGeometry(); geo.setAttribute('position',new THREE.BufferAttribute(pos,3)); geo.setAttribute('uv',new THREE.BufferAttribute(uv,2)); geo.setIndex(idx); const m=new THREE.Mesh(geo,fm); scene.add(m);
       const top=glowSprite(TEX.warm,4,.75); top.position.set(pts[0][0],pts[0][1]+1,pts[0][2]); scene.add(top); const bot=glowSprite(TEX.warm,6,.6); const e=pts[n-1]; bot.position.set(e[0],e[1]+.6,e[2]); scene.add(bot); const pool=new THREE.Mesh(new THREE.CircleGeometry(2.4,18),fm); pool.rotation.x=-Math.PI/2; pool.position.set(e[0],CH(e[0],e[2])+.12,e[2]); scene.add(pool); const crust=new THREE.Mesh(new THREE.RingGeometry(2.3,2.8,18),new THREE.MeshBasicMaterial({color:col('#2a1a18'),transparent:true,opacity:.8,depthWrite:false})); crust.rotation.x=-Math.PI/2; crust.position.set(e[0],CH(e[0],e[2])+.1,e[2]); scene.add(crust); p.falls.push({pts,bot,e,pool:[e[0],e[2],2.4]}); } }
+  // ---- capybara: a real capybara (barrel body, big boxy head, flat nose, tiny ears), soaking in the mud with a little orange on his head
+  if(p.capy){ const old=p.capy, pos=old.position.clone(); scene.remove(old); const cp=new THREE.Group(), fur=toon('#8a6444'), dk2=toon('#5a3e2a');
+    const body=mesh(new THREE.SphereGeometry(.9,14,12),fur,0,.6,0,cp); body.scale.set(1.55,.85,.95);
+    const head=new THREE.Group(); head.position.set(1.25,.95,0); cp.add(head); mesh(new THREE.BoxGeometry(1,.72,.72),fur,0,0,0,head); mesh(new THREE.BoxGeometry(.5,.56,.62),fur,.62,-.06,0,head); mesh(new THREE.BoxGeometry(.1,.2,.42),dk2,.9,0,0,head);
+    for(const s of [-.18,.18]) mesh(new THREE.SphereGeometry(.035,5,4),flat('#1a1a1e'),.93,.04,s*.6,head);
+    for(const s of [-.24,.24]){ mesh(new THREE.SphereGeometry(.07,6,5),flat('#1a1a1e'),.22,.2,s*1.32,head); const e=mesh(new THREE.SphereGeometry(.12,8,6),dk2,-.32,.4,s*1.25,head); e.scale.set(1,.7,.5); }
+    for(const [x,z] of [[.8,.42],[.8,-.42],[-.7,.42],[-.7,-.42]]) mesh(new THREE.CylinderGeometry(.13,.13,.45,8),dk2,x,.05,z,cp);
+    const yz=mesh(new THREE.SphereGeometry(.2,10,8),toon('#f0a020'),1.1,1.42,0,cp); mesh(new THREE.BoxGeometry(.08,.05,.14),toon('#4a8a3a'),1.1,1.62,0,cp);
+    cp.position.copy(pos); cp.position.y=CH(pos.x,pos.z)-.25; cp.rotation.y=-Math.PI/2; scene.add(cp); p.capy=cp; p.capyHead=head;
+    const bub=[]; for(let i=0;i<4;i++){ const b=mesh(new THREE.SphereGeometry(.12,6,5),flat('#9a8068'),pos.x+rand(-1.6,1.6),CH(pos.x,pos.z)+.1,pos.z+rand(-1.6,1.6),scene); bub.push(b); } p.capyBub=bub; }
   // ---- 2. a return trigger for the first cart (ride it back down)
   p.ride1End=p.ride1[p.ride1.length-1];
   // ---- 3. the vault chase: Hushed come out of the steam on both sides
@@ -5778,6 +5789,7 @@ function v8More(dt,T){ const p=world.props, I=window.__inside, y=(P.y!=null?P.y:
     else em.rotation.z=lerp(em.rotation.z,0,k);
     p.emLegs.forEach((l,i)=>{ l.rotation.x=tired?0:Math.sin(T*12+(i%2?Math.PI:0)+(i>1?Math.PI:0))*.7; }); } }
   if(p.fallT){ p.fallT.offset.y=(p.fallT.offset.y-dt*.45)%1; for(const f of p.falls){ if(Math.random()<dt*1.5){ const e=f.e; puff(e[0]+rand(-1,1),e[1]+.4,e[2]+rand(-1,1),TEX.warm,.35,rand(-1,1),rand(2,4),rand(-1,1),.7,0); } f.bot.material.opacity=.5+.15*Math.sin(T*3+f.e[0]); } }
+  if(p.capy){ p.capy.scale.y=1+Math.sin(T*1.6)*.03; if(p.capyBub) p.capyBub.forEach((b,i)=>{ const q=(T*.5+i*.25)%1; b.position.y=CH(b.position.x,b.position.z)+.05+q*.4; b.scale.setScalar(1-q); }); }
   // lava hurts: the pools under the falls, the falls themselves, and the lava rivers. A hop back, a little damage.
   if(!I&&!V8.ride){ V8.lcd=(V8.lcd||0)-dt; const gy=CH(P.x,P.z), onG=P.y==null||Math.abs(y-gy)<.7; let hot=null;
     if(onG&&p.falls) for(const f of p.falls){ if(Math.hypot(P.x-f.pool[0],P.z-f.pool[1])<f.pool[2]-.2){ hot=[f.pool[0],f.pool[1]]; break; } for(let i=0;i<f.pts.length;i+=2){ const q=f.pts[i]; if(Math.hypot(P.x-q[0],P.z-q[2])<1.3&&Math.abs(y-q[1])<1.4){ hot=[q[0],q[2]]; break; } } if(hot) break; }
