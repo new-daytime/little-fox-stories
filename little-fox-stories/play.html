@@ -2084,7 +2084,7 @@ function fxBossMood(){ try{ const m=hunt&&hunt.mission||''; if(mode!=='hunt'||!m
 setInterval(()=>{ try{ const b=fxBossMood(); if(b&&SND.want!==b&&SND.want!=='hush') SND.want=b; else if(!b&&(SND.want==='semi'||SND.want==='boss')) SND.want=(hunt&&hunt.mission)?'explore':'camp'; }catch(e){} },400);
 
 // build tag so we can tell which version is loaded
-setTimeout(()=>{ try{ const d=document.createElement('div'); d.id='fxVer'; d.textContent='build #87 · 12/26 3:45am'; d.style.cssText='position:fixed;left:6px;bottom:4px;z-index:5;font:700 10px Nunito,sans-serif;color:rgba(255,255,255,.55);pointer-events:none;text-shadow:0 1px 2px #000'; document.body.appendChild(d); }catch(e){} },1500);
+setTimeout(()=>{ try{ const d=document.createElement('div'); d.id='fxVer'; d.textContent='build #88 · 12/26 3:35am'; d.style.cssText='position:fixed;left:6px;bottom:4px;z-index:5;font:700 10px Nunito,sans-serif;color:rgba(255,255,255,.55);pointer-events:none;text-shadow:0 1px 2px #000'; document.body.appendChild(d); }catch(e){} },1500);
 
 /* ===== TEST ONLY: cutscene markers. Walk near a spot and a badge by the build tag says a cutscene goes here (built ✓ or planned ○). Hidden in play.html. ===== */
 const FXCUT={
@@ -2153,7 +2153,7 @@ setInterval(()=>{},1000);
     else if(it.k==='line'){ it.t+=dt; it.m.material.opacity=it.t<1?.3+.3*Math.sin(it.t*18):.85; if(it.t>1){ const ux=Math.sin(it.a), uz=Math.cos(it.a), px=P.x-fx, pz=P.z-fz, along=px*ux+pz*uz, side=Math.abs(px*uz-pz*ux); if(!it.hit&&along>1&&along<18*K+1&&side<1.8){ it.hit=1; hurt(14,P.x,P.z); } if(o.mesh&&it.t<1.3){ o.mesh.position.x=fx+ux*Math.sin((it.t-1)/.3*Math.PI)*2; o.mesh.position.z=fz+uz*Math.sin((it.t-1)/.3*Math.PI)*2; } } if(it.t>1.7){ sc.remove(it.m); it.dead=1; if(o.mesh){ const q=o.pos(); } } }
     else { it.t+=dt; it.b.position.y=lerp(GY(it.x,it.z)+14,GY(it.x,it.z),Math.min(1,it.t/1.3)); it.m.material.opacity=.3+.3*Math.sin(it.t*14); if(it.t>=1.3&&!it.land){ it.land=1; for(let i=0;i<8;i++) puff(it.x,GY(it.x,it.z)+.3,it.z,TEX.white,.5,rand(-2,2),rand(1,3),rand(-2,2),.5,0); if(Math.hypot(P.x-it.x,P.z-it.z)<1.6) hurt(9,it.x,it.z); } if(it.t>1.6){ sc.remove(it.m); sc.remove(it.b); it.dead=1; } } }
   F.items=F.items.filter(i=>!i.dead);
-  if(F.st==='tired'){ if(!F.glow){ F.glow=glowSprite(TEX.teal,6*K,.8); sc.add(F.glow); s1Say(F.calm===0?(L.tired||'It’s out of breath… now! Go calm it!'):(L.again||'Tired again. Go!'),1.8); } F.glow.position.set(fx,fy+2.5*K,fz); F.glow.material.opacity=.5+.3*Math.sin(F.t*6);
+  if(F.st==='tired'){ if(!F.glow){ F.glow=glowSprite(TEX.teal,6*K,.8); sc.add(F.glow); /* no 'now! attack' banner: the teal glow + ring say it */ } F.glow.position.set(fx,fy+2.5*K,fz); F.glow.material.opacity=.5+.3*Math.sin(F.t*6);
     if(d<5+2*K&&(P.state==='attack'||performance.now()-(window.__actT||0)<400)&&!F.pat){ F.pat=1; F.calm++; sc.remove(F.glow); F.glow=null; try{ SND.collect&&SND.collect(); fxCalmFx(fx,fy+3*K,fz,1.5); }catch(e){}
       if(F.calm>=F.rounds){ window.__fxFight=null; F.items.forEach(i=>{ sc.remove(i.m); if(i.b) sc.remove(i.b); }); try{ fxCalmFx(fx,fy+3*K,fz,4); SND.view&&SND.view(); }catch(e){} if(o.onCalm) o.onCalm(); return; }
       s1Say(F.calm===1?(L.calm1||'Easy… easy. It flinched, but it didn’t run.'):(L.calm2||'Almost. It’s listening.'),1.8); F.st='atk'; F.t=0; F.cd=1.4; F.pat=0; }
@@ -2252,7 +2252,7 @@ setInterval(()=>{ try{ const k=(typeof hunt!=='undefined'&&hunt&&mode==='hunt')?
       ring.position.set(fx,(o.floorY!=null?o.floorY:fy)+.25,fz); const q=1+.12*Math.sin(performance.now()/120); ring.scale.setScalar(q); bang.position.set(fx,fy+4.5*K+Math.sin(performance.now()/150)*.3,fz); }
     else if(ring){ ring.parent&&ring.parent.remove(ring); ring=null; bang.parent&&bang.parent.remove(bang); bang=null; }
     if(F.__lc==null) F.__lc=F.calm; if(F.calm>F.__lc){ F.__lc=F.calm; try{ fxBoom(.7); }catch(e){} const m=o.mesh; if(m){ const s0=m.scale.x; let q=0; const iv=setInterval(()=>{ q+=.08; const k=1+Math.sin(q*Math.PI)*.18; m.scale.set(s0*k,s0*(2-k),s0*k); if(q>=1){ clearInterval(iv); m.scale.setScalar(s0); } },30); } const hs=fxEmojiSprite('💥',3.2); hs.position.set(fx,fy+3.5*K,fz); sc.add(hs); let t2=0; const iv2=setInterval(()=>{ t2+=.05; hs.position.y+=.06; hs.material.opacity=1-t2; if(t2>=1){ clearInterval(iv2); sc.remove(hs); } },30); }
-    const at=window.__actT||0; if(at!==lastAct){ lastAct=at; const d=Math.hypot(P.x-fx,P.z-fz); if(d<5+2*K){ const py=(P.y!=null?P.y:CH(P.x,P.z)); for(let i=0;i<7;i++) puff(lerp(P.x,fx,.6),py+1,lerp(P.z,fz,.6),tired?TEX.teal:TEX.warm,.35,rand(-3,3),rand(1,3),rand(-3,3),.4,0); if(!tired&&performance.now()-missSay>5000){ missSay=performance.now(); s1Say('It bounced off! Too fired up… dodge until it glows teal.',1.8); } } }
+    const at=window.__actT||0; if(at!==lastAct){ lastAct=at; const d=Math.hypot(P.x-fx,P.z-fz); if(d<5+2*K){ const py=(P.y!=null?P.y:CH(P.x,P.z)); for(let i=0;i<7;i++) puff(lerp(P.x,fx,.6),py+1,lerp(P.z,fz,.6),tired?TEX.teal:TEX.warm,.35,rand(-3,3),rand(1,3),rand(-3,3),.4,0); if(!tired&&performance.now()-missSay>5000){ missSay=performance.now(); /* no banner: sparks show it bounced */ } } }
   }catch(e){} })(); })();
 
 /* Juice (Dec 26): a big moment gets a screen shake, a white flash and a phone buzz. */
