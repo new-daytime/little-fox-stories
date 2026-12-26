@@ -2084,7 +2084,7 @@ function fxBossMood(){ try{ const m=hunt&&hunt.mission||''; if(mode!=='hunt'||!m
 setInterval(()=>{ try{ const b=fxBossMood(); if(b&&SND.want!==b&&SND.want!=='hush') SND.want=b; else if(!b&&(SND.want==='semi'||SND.want==='boss')) SND.want=(hunt&&hunt.mission)?'explore':'camp'; }catch(e){} },400);
 
 // build tag so we can tell which version is loaded
-setTimeout(()=>{ try{ const d=document.createElement('div'); d.id='fxVer'; d.textContent='build #79 · 12/26 3:22am'; d.style.cssText='position:fixed;left:6px;bottom:4px;z-index:5;font:700 10px Nunito,sans-serif;color:rgba(255,255,255,.55);pointer-events:none;text-shadow:0 1px 2px #000'; document.body.appendChild(d); }catch(e){} },1500);
+setTimeout(()=>{ try{ const d=document.createElement('div'); d.id='fxVer'; d.textContent='build #80 · 12/26 3:28am'; d.style.cssText='position:fixed;left:6px;bottom:4px;z-index:5;font:700 10px Nunito,sans-serif;color:rgba(255,255,255,.55);pointer-events:none;text-shadow:0 1px 2px #000'; document.body.appendChild(d); }catch(e){} },1500);
 
 /* ===== TEST ONLY: cutscene markers. Walk near a spot and a badge by the build tag says a cutscene goes here (built ✓ or planned ○). Hidden in play.html. ===== */
 const FXCUT={
@@ -2242,7 +2242,7 @@ setInterval(()=>{ try{ const k=(typeof hunt!=='undefined'&&hunt&&mode==='hunt')?
 (function(){ let el=null, ring=null, bang=null, lastAct=0, lastF=null, missSay=0;
   function mk(){ el=document.createElement('div'); el.id='fxBossBar'; el.style.cssText='position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 54px);transform:translateX(-50%);z-index:40;pointer-events:none;font:800 13px system-ui,sans-serif;color:#fff;text-align:center;display:none;text-shadow:0 1px 3px #000';
     el.innerHTML='<div id="fxBBn" style="letter-spacing:.08em"></div><div id="fxBBp" style="margin:3px 0;font-size:16px"></div><div id="fxBBs" style="display:inline-block;padding:3px 10px;border-radius:10px;font-size:14px"></div>'; document.body.appendChild(el); }
-  (function loop(){ requestAnimationFrame(loop); try{ const F=window.__fxFight; if(!el) mk();
+  (function loop(){ requestAnimationFrame(loop); try{ const F=window.__fxFight||window.__fxFightAlt; if(!el) mk();
     if(!F||typeof mode==='undefined'||mode!=='hunt'){ el.style.display='none'; if(ring){ ring.parent&&ring.parent.remove(ring); ring=null; } if(bang){ bang.parent&&bang.parent.remove(bang); bang=null; } lastF=null; return; }
     const o=F.o; if(F!==lastF){ lastF=F; if(ring){ ring.parent&&ring.parent.remove(ring); ring=null; } let nm=o.name; if(!nm){ const m=((o.lines&&o.lines.start)||'').match(/([A-Z][A-Z’' ]{2,})[!.]/); nm=m?m[1].trim():'BOSS'; } F.nm=nm; }
     el.style.display=scene?'none':'block'; document.getElementById('fxBBn').textContent=(o.mood==='boss'?'👑 ':'⭐ ')+F.nm; let pp=''; for(let i=0;i<F.rounds;i++) pp+=i<F.calm?'💚':'🤍'; document.getElementById('fxBBp').textContent=pp;
@@ -5763,6 +5763,19 @@ function v8Extras(Wd){ const prev=REGID; setRegion('volcano'); const scene=Wd.sc
     const yz=mesh(new THREE.SphereGeometry(.2,10,8),toon('#f0a020'),1.1,1.42,0,cp); mesh(new THREE.BoxGeometry(.08,.05,.14),toon('#4a8a3a'),1.1,1.62,0,cp);
     cp.position.copy(pos); cp.position.y=CH(pos.x,pos.z)-.25; cp.rotation.y=-Math.PI/2; scene.add(cp); p.capy=cp; p.capyHead=head;
     const bub=[]; for(let i=0;i<4;i++){ const b=mesh(new THREE.SphereGeometry(.12,6,5),flat('#9a8068'),pos.x+rand(-1.6,1.6),CH(pos.x,pos.z)+.1,pos.z+rand(-1.6,1.6),scene); bub.push(b); } p.capyBub=bub; }
+  // ---- CINDERBACK, rebuilt: a huge basalt tortoise-dragon. Hex-plated shell with cold blue cracks (they warm to orange as you calm him), a spiked ridge,
+  //      a big horned head on a thick neck, glowing eyes, 4 heavy clawed legs that really step, and a spiked tail club.
+  if(p.cinder){ const old=p.cinder, pos=old.position.clone(), ry=old.rotation.y; scene.remove(old); const cb=new THREE.Group(); const rock=toon('#3a3034'), rock2=toon('#4e403c'), belly=toon('#6a5448'), cr=p.cinderCrack||new THREE.MeshBasicMaterial({color:col('#5a8ab8')}); p.cinderCrack=cr;
+    const shell=new THREE.Group(); shell.position.y=2.2; cb.add(shell); mesh(new THREE.SphereGeometry(3.6,18,12,0,6.3,0,1.45),rock,0,0,0,shell).scale.set(1,.78,1.3);
+    for(let ring=0;ring<3;ring++) for(let i=0;i<(ring===0?1:ring*6);i++){ const a=i/(ring*6||1)*6.28+ring*.3, r=ring*1.45; const x=Math.cos(a)*r, z=Math.sin(a)*r*1.25, yy=2.75-ring*ring*.38; const pl=mesh(new THREE.CylinderGeometry(.75,.85,.28,6),rock2,x,yy,z,shell); pl.rotation.x=-z*.17; pl.rotation.z=x*.2; const c=mesh(new THREE.TorusGeometry(.8,.06,4,6),cr,x,yy+.15,z,shell); c.rotation.x=Math.PI/2-z*.17; c.rotation.y=0; }
+    for(let i=0;i<7;i++){ const sp=mesh(new THREE.ConeGeometry(.35,1.4,6),toon('#2a2226'),0,2.95-Math.abs(i-3)*.12,-3.2+i*1.05,shell); sp.rotation.x=(i-3)*.14; }
+    mesh(new THREE.SphereGeometry(3.2,14,8,0,6.3,1.5,.6),belly,0,-.15,0,shell).scale.set(1.05,.6,1.3);
+    const neck=new THREE.Group(); neck.position.set(0,2.4,4.3); cb.add(neck); mesh(new THREE.CylinderGeometry(.95,1.2,2.2,10),rock2,0,.3,.6,neck).rotation.x=1.1;
+    const head=new THREE.Group(); head.position.set(0,1.1,1.9); neck.add(head); mesh(new THREE.BoxGeometry(2,1.3,2.2),rock2,0,0,0,head); mesh(new THREE.BoxGeometry(1.7,.5,1.4),rock,0,-.55,1.1,head); const jaw=mesh(new THREE.BoxGeometry(1.6,.35,1.5),belly,0,-.85,.9,head); p.cinderJaw=jaw;
+    for(const s2 of [-1,1]){ const h=mesh(new THREE.ConeGeometry(.28,1.6,6),toon('#c8b898'),s2*.75,.95,-.6,head); h.rotation.x=-.9; h.rotation.z=-s2*.4; const e=mesh(new THREE.SphereGeometry(.2,8,6),new THREE.MeshBasicMaterial({color:col('#9ad8ff')}),s2*.6,.25,1.05,head); p.cinderEyes=(p.cinderEyes||[]).concat([e]); const eg=glowSprite(TEX.teal,.9,.8); eg.position.set(s2*.6,.25,1.15); head.add(eg); }
+    p.cinderHead=head; p.cinderLegs=[]; for(const [lx,lz] of [[-2.6,2.2],[2.6,2.2],[-2.6,-2.2],[2.6,-2.2]]){ const lg=new THREE.Group(); lg.position.set(lx,2,lz); cb.add(lg); mesh(new THREE.CylinderGeometry(.75,.85,2.2,10),rock2,0,-1,0,lg); mesh(new THREE.CylinderGeometry(.95,.95,.35,10),rock,0,-2.05,.1,lg); for(const c of [-.4,0,.4]) mesh(new THREE.ConeGeometry(.14,.45,5),toon('#c8b898'),c,-2.05,.95,lg).rotation.x=Math.PI/2; p.cinderLegs.push(lg); }
+    const tail=new THREE.Group(); tail.position.set(0,1.6,-4.4); cb.add(tail); mesh(new THREE.ConeGeometry(.8,3.4,8),rock2,0,0,-1.5,tail).rotation.x=-Math.PI/2; const club=mesh(new THREE.DodecahedronGeometry(.85,0),rock,0,0,-3.3,tail); for(let i=0;i<5;i++){ const sp=mesh(new THREE.ConeGeometry(.16,.6,5),toon('#2a2226'),0,0,0,club); sp.position.set(Math.cos(i*1.25)*.8,Math.sin(i*1.25)*.8,0); sp.lookAt(sp.position.clone().multiplyScalar(3)); sp.rotateX(Math.PI/2); } p.cinderTail=tail;
+    cb.scale.setScalar(.95); cb.position.copy(pos); cb.rotation.y=ry; scene.add(cb); p.cinder=cb; }
   // ---- 2. a return trigger for the first cart (ride it back down)
   p.ride1End=p.ride1[p.ride1.length-1];
   // ---- 3. the vault chase: Hushed come out of the steam on both sides
@@ -5811,6 +5824,15 @@ function v8More(dt,T){ const p=world.props, I=window.__inside, y=(P.y!=null?P.y:
     p.emLegs.forEach((l,i)=>{ l.rotation.x=tired?0:Math.sin(T*12+(i%2?Math.PI:0)+(i>1?Math.PI:0))*.7; }); } }
   if(p.fallT){ p.fallT.offset.y=(p.fallT.offset.y-dt*.45)%1; for(const f of p.falls){ if(Math.random()<dt*1.5){ const e=f.e; puff(e[0]+rand(-1,1),e[1]+.4,e[2]+rand(-1,1),TEX.warm,.35,rand(-1,1),rand(2,4),rand(-1,1),.7,0); } f.bot.material.opacity=.5+.15*Math.sin(T*3+f.e[0]); } }
   if(p.capy){ p.capy.scale.y=1+Math.sin(T*1.6)*.03; if(p.capyBub) p.capyBub.forEach((b,i)=>{ const q=(T*.5+i*.25)%1; b.position.y=CH(b.position.x,b.position.z)+.05+q*.4; b.scale.setScalar(1-q); }); }
+  // Cinderback moves: he stomps after you around the crater (legs stepping, tail swinging), sometimes charges; when he's tired he sinks down and stops
+  { const F=V8.cf, cb=p.cinder; if(F&&!V8.calm&&cb){ const [cx,cz,cr0]=V8CR; F.mv=F.mv||{chg:0,cd:5}; const M=F.mv, tired=F.st==='tired';
+      if(!tired){ M.cd-=dt; const dx=P.x-F.x, dz=P.z-F.z, d=Math.hypot(dx,dz)||1; let sp=d>8?2.4:0; if(M.chg>0){ M.chg-=dt; sp=9; } else if(M.cd<=0&&d<20&&d>6){ M.cd=6+Math.random()*3; M.chg=.9; V8.shake=Math.max(V8.shake,.5); try{ SND.warn(); fxVoice('bogmaw'); }catch(e){} if(!V8.said.chg){ V8.said.chg=1; s1Say('He’s CHARGING! Roll!',1.2); } }
+        let nx=F.x+dx/d*sp*dt, nz=F.z+dz/d*sp*dt; const k=Math.hypot(nx-cx,nz-cz); if(k>cr0-6){ nx=cx+(nx-cx)/k*(cr0-6); nz=cz+(nz-cz)/k*(cr0-6); } F.x=nx; F.z=nz; if(M.chg>0&&d<3.2&&!M.hit){ M.hit=1; if(P.state!=='roll') try{ hurtP(14,F.x,F.z); }catch(e){} } if(M.chg<=0) M.hit=0;
+        const walk=sp>0?1:0; F.ph=(F.ph||0)+dt*(sp>5?14:6)*walk; p.cinderLegs&&p.cinderLegs.forEach((l,i)=>{ l.rotation.x=Math.sin(F.ph+(i===0||i===3?0:Math.PI))*.45*walk; }); if(p.cinderTail) p.cinderTail.rotation.y=Math.sin(T*2.2)*.35;
+        if(p.cinderJaw) p.cinderJaw.rotation.x=Math.max(0,Math.sin(T*3))*.25; cb.position.y=lerp(cb.position.y,F.y+Math.abs(Math.sin(F.ph))*.15,dt*8); }
+      cb.position.x=F.x; cb.position.z=F.z;
+      if(!window.__fxFightAlt||window.__fxFightAlt.src!==F) window.__fxFightAlt={src:F,o:{name:'CINDERBACK',mood:'boss',pos:()=>[F.x,F.z,F.y],scale:1.6},rounds:3}; window.__fxFightAlt.calm=F.calm; window.__fxFightAlt.st=F.st; }
+    else window.__fxFightAlt=null; }
   // lava hurts: the pools under the falls, the falls themselves, and the lava rivers. A hop back, a little damage.
   if(!I&&!V8.ride){ V8.lcd=(V8.lcd||0)-dt; const gy=CH(P.x,P.z), onG=P.y==null||Math.abs(y-gy)<.7; let hot=null;
     if(onG&&p.falls) for(const f of p.falls){ if(Math.hypot(P.x-f.pool[0],P.z-f.pool[1])<f.pool[2]-.2){ hot=[f.pool[0],f.pool[1]]; break; } for(let i=0;i<f.pts.length;i+=2){ const q=f.pts[i]; if(Math.hypot(P.x-q[0],P.z-q[2])<1.3&&Math.abs(y-q[1])<1.4){ hot=[q[0],q[2]]; break; } } if(hot) break; }
