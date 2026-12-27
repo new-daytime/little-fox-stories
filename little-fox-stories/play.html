@@ -2093,7 +2093,7 @@ function fxBossMood(){ try{ const m=hunt&&hunt.mission||''; if(mode!=='hunt'||!m
 setInterval(()=>{ try{ const b=fxBossMood(); if(b&&SND.want!==b&&SND.want!=='hush') SND.want=b; else if(!b&&(SND.want==='semi'||SND.want==='boss')) SND.want=(hunt&&hunt.mission)?'explore':'camp'; }catch(e){} },400);
 
 // build tag so we can tell which version is loaded
-setTimeout(()=>{ try{ const d=document.createElement('div'); d.id='fxVer'; d.textContent='build #128 · 12/26 11:50pm'; d.style.cssText='position:fixed;left:6px;bottom:4px;z-index:5;font:700 10px Nunito,sans-serif;color:rgba(255,255,255,.55);pointer-events:none;text-shadow:0 1px 2px #000'; document.body.appendChild(d); }catch(e){} },1500);
+setTimeout(()=>{ try{ const d=document.createElement('div'); d.id='fxVer'; d.textContent='build #129 · 12/27 12:10am'; d.style.cssText='position:fixed;left:6px;bottom:4px;z-index:5;font:700 10px Nunito,sans-serif;color:rgba(255,255,255,.55);pointer-events:none;text-shadow:0 1px 2px #000'; document.body.appendChild(d); }catch(e){} },1500);
 
 /* ===== TEST ONLY: cutscene markers. Walk near a spot and a badge by the build tag says a cutscene goes here (built ✓ or planned ○). Hidden in play.html. ===== */
 const FXCUT={
@@ -2496,6 +2496,33 @@ function fxGuideOpen(){ let el=document.getElementById('fxGuide'); if(el){ el.re
 // the button: in camp, and in the pause menu area
 setInterval(()=>{ try{ let b=document.getElementById('fxGuideBtn'); if(!b){ b=document.createElement('button'); b.id='fxGuideBtn'; b.textContent='📖 Field Guide'; b.style.cssText='position:fixed;left:12px;top:calc(env(safe-area-inset-top,0px) + 116px);z-index:45;border:0;border-radius:12px;padding:8px 12px;font:800 13px var(--ui,system-ui);background:#fffaf0;color:#2b2752;box-shadow:0 3px 0 rgba(0,0,0,.2)'; b.addEventListener('click',e=>{ e.stopPropagation(); fxGuideOpen(); }); b.addEventListener('pointerdown',e=>e.stopPropagation()); document.body.appendChild(b); } b.style.display=(typeof mode!=='undefined'&&mode==='camp'&&!scene)?'block':'none'; }catch(e){} },500);
 window.__fxGuideOpen=fxGuideOpen; window.__fxEval=function(src){ return eval(src); };
+// BOSS CINEMA: every semi-boss and boss gets a proper entrance (wide shot + close-up, name and why it's upset) and a calm-down moment, on every map
+const FXCINE={seen:{},calm:{}, skipCalm:/CINDERBACK/};
+function fxGuideFor(name){ try{ const n=String(name||'').toLowerCase(); for(const G of FXGUIDE){ for(const x of [G.semi,G.boss]) if(x&&x.n.toLowerCase()===n) return x; } }catch(e){} return null; }
+function fxCineShots(mesh,kind,name){ const v=new THREE.Vector3(); mesh.getWorldPosition(v); const bb=new THREE.Box3().setFromObject(mesh); const sz=bb.getSize(new THREE.Vector3()); const R=Math.max(2.5,Math.min(14,Math.max(sz.x,sz.y,sz.z))); const cy=bb.isEmpty()?v.y+1:(bb.min.y+bb.max.y)/2;
+  const ax=P.x-v.x, az=P.z-v.z, al=Math.hypot(ax,az)||1; const ux=ax/al, uz=az/al, sx=-uz, sz2=ux; const g=fxGuideFor(name)||{}; const nm=String(name||'').replace(/^THE /,'').toUpperCase();
+  const at=(f,side,h)=>()=>[v.x+ux*R*f+sx*R*side, v.z+uz*R*f+sz2*R*side, cy+R*h];
+  if(kind==='intro') return [{cut:1,cam:{at:at(2.2,1.1,.25)},look:{at:()=>[v.x,v.z,cy]},move:0,hold:2.8,who:'You',text:'Whoa! '+(g.what||'Something big is here.')},{cut:1,cam:{at:at(1.25,-.35,.55)},look:{at:()=>[v.x,v.z,cy+R*.25]},move:0,hold:2.8,who:'You',text:g.why?('It’s not mean… '+g.why.charAt(0).toLowerCase()+g.why.slice(1)):'Easy… easy.'}];
+  return [{cut:1,cam:{at:at(1.8,.9,.4)},look:{at:()=>[v.x,v.z,cy]},move:0,hold:2.6,who:'You',text:'Shh… it’s okay now.'},{cut:1,cam:{at:at(1.1,-.5,.3)},look:{at:()=>[v.x,v.z,cy]},move:0,hold:3,who:'You',text:g.calm||'It settles down, calm at last.'}]; }
+function fxCinePlay(mesh,kind,name,key){ try{ if(!mesh||scene) return false; const shots=fxCineShots(mesh,kind,name); try{ SND.setMood&&SND.setMood(kind==='intro'?'tense':'explore'); }catch(e){} try{ fxBoom(kind==='intro'?.45:.2); }catch(e){} playScene(null,()=>{ try{ if(kind==='intro') SND.setMood&&SND.setMood('boss'); }catch(e){} },{title:kind==='intro'?String(name||'').toUpperCase():'',shots}); return true; }catch(e){ console.warn('cine',e); return false; } }
+setInterval(()=>{ try{ if(typeof mode==='undefined'||mode!=='hunt'||!hunt||scene) return; const M=hunt.mission||'';
+  // 1) the calm-fights (Old Snap, Webmother, Sir Coo, Dusk, Ember, Cinderback, Crater Crawler…)
+  const F=window.__fxFight||window.__fxFightAlt; if(F&&F.o&&F.o.mesh){ const nm=F.o.name||F.nm||'BOSS'; const k=M+':'+nm; if(!FXCINE.seen[k]){ FXCINE.seen[k]=1; FXCINE.cur={F,mesh:F.o.mesh,nm,k}; if(fxCinePlay(F.o.mesh,'intro',nm,k)) return; } }
+  const C=FXCINE.cur; if(C&&!FXCINE.calm[C.k]&&C.F!==(window.__fxFight||window.__fxFightAlt)&&(C.F.calm>=C.F.rounds||C.F.done||C.F.st==='calm'||!(window.__fxFight||window.__fxFightAlt))){ FXCINE.calm[C.k]=1; FXCINE.cur=null; if(!FXCINE.skipCalm.test(C.nm)) setTimeout(()=>{ if(!scene) fxCinePlay(C.mesh,'calm',C.nm,C.k); },900); return; }
+  // 2) the big named critters (Grotto Crab, Snapping Turtle, Old Hoot, Bristleback, Stingshade…)
+  for(const m of (mobs||[])){ if(!m||!m.T||!m.o) continue; const g=fxGuideFor(m.T.name); if(!g) continue; const k=M+':'+m.T.name; const d=Math.hypot(m.x-P.x,m.z-P.z);
+    if(!FXCINE.seen[k]&&m.state!=='gone'&&m.hp>0&&d<16&&m.o.g.visible!==false){ FXCINE.seen[k]=1; if(fxCinePlay(m.o.g,'intro',m.T.name,k)) return; }
+    if(FXCINE.seen[k]&&!FXCINE.calm[k]&&(m.hp<=0||m.state==='dead')){ FXCINE.calm[k]=1; const gg=m.o.g; setTimeout(()=>{ if(!scene) fxCinePlay(gg,'calm',m.T.name,k); },700); return; } }
+  // 3) the big hunt bosses (Tumblebrute, Bogmaw)
+  if(typeof B!=='undefined'&&B&&typeof brute!=='undefined'&&brute&&brute.root){ const nm=(hunt&&hunt.story2)?'Bogmaw':'Tumblebrute'; const k=M+':B:'+nm; const d=Math.hypot(B.x-P.x,B.z-P.z);
+    if(!FXCINE.seen[k]&&B.state==='chase'&&d<26){ FXCINE.seen[k]=1; if(fxCinePlay(brute.root,'intro',nm,k)) return; }
+    if(FXCINE.seen[k]&&!FXCINE.calm[k]&&(B.state==='dead'||B.state==='captured')){ FXCINE.calm[k]=1; setTimeout(()=>{ if(!scene) fxCinePlay(brute.root,'calm',nm,k); },1200); } }
+}catch(e){} },300);
+// reset per run
+{ const _gc=goCamp; goCamp=function(){ FXCINE.seen={}; FXCINE.calm={}; FXCINE.cur=null; return _gc.apply(this,arguments); }; }
+// three more planned moments get their cutscene
+try{ Object.assign(FXAUTO.sketch5,{feed:['Old Gulp',()=>true]}); Object.assign(FXAUTO.sketch6,{lift:['The Chairlift',()=>true],floe:['The Frozen Lake',()=>true]}); for(const [m,id] of [['sketch5','feed'],['sketch6','lift'],['sketch6','floe']]){ const e=(FXCUT[m]||[]).find(q=>q[0]===id); if(e) e[2]=1; } }catch(e){}
+
 // swipe mode still tells you what a tap will do: a little "tap to…" prompt bottom-right whenever there's something to use or talk to
 setInterval(()=>{ try{ let el=document.getElementById('fxTapHint'); if(!el){ el=document.createElement('div'); el.id='fxTapHint'; el.style.cssText='position:fixed;right:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 100px);z-index:44;pointer-events:none;background:#f2c14e;color:#2b2752;border-radius:999px;padding:9px 14px;font:900 14px var(--ui,system-ui);box-shadow:0 4px 0 rgba(0,0,0,.25);max-width:58vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis'; document.body.appendChild(el); }
   const ab=document.getElementById('actBtn'); const sw=document.body.classList.contains('fxSwipe'); const c=(typeof ctxNow!=='undefined')?ctxNow:null; const has=sw&&c&&!scene&&(mode==='camp'||c.prio||!(window.__fxNearFoe&&window.__fxNearFoe())); el.style.display=has?'block':'none'; if(has){ const lab=String(c.act||c.label||(ab&&ab.textContent)||'Use').replace(/\{[a-z]:([^}]*)\}/g,'$1').trim(); el.textContent='👆 Tap: '+lab; } }catch(e){} },150);
