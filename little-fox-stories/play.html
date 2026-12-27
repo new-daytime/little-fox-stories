@@ -2093,7 +2093,7 @@ function fxBossMood(){ try{ const m=hunt&&hunt.mission||''; if(mode!=='hunt'||!m
 setInterval(()=>{ try{ const b=fxBossMood(); if(b&&SND.want!==b&&SND.want!=='hush') SND.want=b; else if(!b&&(SND.want==='semi'||SND.want==='boss')) SND.want=(hunt&&hunt.mission)?'explore':'camp'; }catch(e){} },400);
 
 // build tag so we can tell which version is loaded
-setTimeout(()=>{ try{ const d=document.createElement('div'); d.id='fxVer'; d.textContent='build #120 · 12/26 6:45am'; d.style.cssText='position:fixed;left:6px;bottom:4px;z-index:5;font:700 10px Nunito,sans-serif;color:rgba(255,255,255,.55);pointer-events:none;text-shadow:0 1px 2px #000'; document.body.appendChild(d); }catch(e){} },1500);
+setTimeout(()=>{ try{ const d=document.createElement('div'); d.id='fxVer'; d.textContent='build #121 · 12/26 10:45pm'; d.style.cssText='position:fixed;left:6px;bottom:4px;z-index:5;font:700 10px Nunito,sans-serif;color:rgba(255,255,255,.55);pointer-events:none;text-shadow:0 1px 2px #000'; document.body.appendChild(d); }catch(e){} },1500);
 
 /* ===== TEST ONLY: cutscene markers. Walk near a spot and a badge by the build tag says a cutscene goes here (built ✓ or planned ○). Hidden in play.html. ===== */
 const FXCUT={
@@ -2351,14 +2351,14 @@ setTimeout(()=>{ try{ const st=document.createElement('style'); st.textContent='
   addEventListener('pointerdown',e=>{ if(e.target&&e.target.id==='actBtn'&&near()){ try{ ctxNow=null; }catch(err){} } },true); }
 // SWIPE CONTROLS (right side of the screen): tap = Attack / talk, flick up = Jump, flick sideways = Roll, press and hold = lantern. The left side still moves you. Toggle in the test panel.
 { const KEY='foxSwipe'; let on=(()=>{ try{ return localStorage.getItem(KEY)!=='0'; }catch(e){ return true; } })(); let t=null;
-  const paint=()=>{ try{ if(!document.getElementById('fxSwipeCss')){ const st=document.createElement('style'); st.id='fxSwipeCss'; st.textContent='body.fxSwipe #actBtn,body.fxSwipe #jumpBtn,body.fxSwipe #rollBtn{display:none!important}'; document.head.appendChild(st); } document.body.classList.toggle('fxSwipe',on); }catch(e){} };
+  const paint=()=>{ try{ if(!document.getElementById('fxSwipeCss')){ const st=document.createElement('style'); st.id='fxSwipeCss'; st.textContent='body.fxSwipe #actBtn,body.fxSwipe #jumpBtn,body.fxSwipe #rollBtn{display:none!important}'; document.head.appendChild(st); } document.body.classList.toggle('fxSwipe',on&&typeof mode!=='undefined'&&mode==='hunt'); }catch(e){} };
   setTimeout(paint,600); setInterval(paint,300);
-  const ok=e=>on&&typeof mode!=='undefined'&&mode==='hunt'&&!scene&&e.pointerType!=='mouse'&&e.clientX>=innerWidth*.55&&!(e.target.closest&&e.target.closest('button,#sheet,#callout,#fxAngles,#gilCard,#menuBtn,.menu'));
+  const ok=e=>on&&typeof mode!=='undefined'&&(mode==='hunt'||mode==='camp')&&!scene&&e.pointerType!=='mouse'&&e.clientX>=innerWidth*.55&&!(e.target.closest&&e.target.closest('button,#sheet,#callout,#fxAngles,#gilCard,#menuBtn,.menu'));
   addEventListener('pointerdown',e=>{ if(!ok(e)) return; t={id:e.pointerId,x:e.clientX,y:e.clientY,t:performance.now(),hold:false}; },true);
   addEventListener('pointermove',e=>{ if(!t||e.pointerId!==t.id) return; const d=Math.hypot(e.clientX-t.x,e.clientY-t.y); if(d>=14) t.moved=true; if(!t.hold&&!t.moved&&performance.now()-t.t>320){ t.hold=true; try{ FXH.hold=true; FXH.holdT=0; }catch(err){} } },true);
   const hk=setInterval(()=>{ if(t&&!t.hold&&performance.now()-t.t>320&&!t.moved){ t.hold=true; try{ FXH.hold=true; FXH.holdT=0; }catch(err){} } },60);
   addEventListener('pointerup',e=>{ if(!t||e.pointerId!==t.id) return; const dx=e.clientX-t.x, dy=e.clientY-t.y, dt=performance.now()-t.t, d=Math.hypot(dx,dy); const was=t; t=null; try{ FXH.hold=false; }catch(err){}
-    if(was.hold) return; if(dt<380&&d>36){ if(-dy>Math.abs(dx)*1.1) jumpQ=true; else if(Math.abs(dx)>Math.abs(dy)) rollQ=true; return; } if(d<16&&dt<320){ if(ctxNow&&ctxNow.prio&&!window.__fxNearFoe()) interactQ=true; else actQ=true; } },true);
+    if(was.hold) return; if(dt<380&&d>36){ if(-dy>Math.abs(dx)*1.1) jumpQ=true; else if(Math.abs(dx)>Math.abs(dy)) rollQ=true; return; } if(d<16&&dt<320){ if(ctxNow&&(mode==='camp'||ctxNow.prio||!window.__fxNearFoe())) interactQ=true; else actQ=true; } },true);
   addEventListener('pointercancel',()=>{ t=null; try{ FXH.hold=false; }catch(err){} },true);
   setInterval(()=>{ const row=document.getElementById('fxAngles'); if(!row||document.getElementById('fxSwipeT')) return; const bt=document.createElement('button'); bt.id='fxSwipeT'; bt.style.cssText='width:100%;border:0;border-radius:10px;padding:7px 9px;font:800 12px Nunito,sans-serif;background:'+(on?'#ff7a1a':'#7ad0ff')+';color:#123'; const lab=()=>bt.textContent='✋ Swipe controls: '+(on?'ON (tap = attack, flick up = jump, flick side = roll, hold = lantern)':'off (buttons)'); lab(); bt.addEventListener('click',ev=>{ ev.stopPropagation(); on=!on; try{ localStorage.setItem(KEY,on?'1':'0'); }catch(err){} lab(); bt.style.background=on?'#ff7a1a':'#7ad0ff'; paint(); },true); row.insertBefore(bt,row.children[1]); },500);
   // first time: a tiny how-to
