@@ -2093,7 +2093,7 @@ function fxBossMood(){ try{ const m=hunt&&hunt.mission||''; if(mode!=='hunt'||!m
 setInterval(()=>{ try{ const b=fxBossMood(); if(b&&SND.want!==b&&SND.want!=='hush') SND.want=b; else if(!b&&(SND.want==='semi'||SND.want==='boss')) SND.want=(hunt&&hunt.mission)?'explore':'camp'; }catch(e){} },400);
 
 // build tag so we can tell which version is loaded
-setTimeout(()=>{ try{ const d=document.createElement('div'); d.id='fxVer'; d.textContent='build #129 · 12/27 12:10am'; d.style.cssText='position:fixed;left:6px;bottom:4px;z-index:5;font:700 10px Nunito,sans-serif;color:rgba(255,255,255,.55);pointer-events:none;text-shadow:0 1px 2px #000'; document.body.appendChild(d); }catch(e){} },1500);
+setTimeout(()=>{ try{ const d=document.createElement('div'); d.id='fxVer'; d.textContent='build #130 · 12/27 12:30am'; d.style.cssText='position:fixed;left:6px;bottom:4px;z-index:5;font:700 10px Nunito,sans-serif;color:rgba(255,255,255,.55);pointer-events:none;text-shadow:0 1px 2px #000'; document.body.appendChild(d); }catch(e){} },1500);
 
 /* ===== TEST ONLY: cutscene markers. Walk near a spot and a badge by the build tag says a cutscene goes here (built ✓ or planned ○). Hidden in play.html. ===== */
 const FXCUT={
@@ -2496,6 +2496,15 @@ function fxGuideOpen(){ let el=document.getElementById('fxGuide'); if(el){ el.re
 // the button: in camp, and in the pause menu area
 setInterval(()=>{ try{ let b=document.getElementById('fxGuideBtn'); if(!b){ b=document.createElement('button'); b.id='fxGuideBtn'; b.textContent='📖 Field Guide'; b.style.cssText='position:fixed;left:12px;top:calc(env(safe-area-inset-top,0px) + 116px);z-index:45;border:0;border-radius:12px;padding:8px 12px;font:800 13px var(--ui,system-ui);background:#fffaf0;color:#2b2752;box-shadow:0 3px 0 rgba(0,0,0,.2)'; b.addEventListener('click',e=>{ e.stopPropagation(); fxGuideOpen(); }); b.addEventListener('pointerdown',e=>e.stopPropagation()); document.body.appendChild(b); } b.style.display=(typeof mode!=='undefined'&&mode==='camp'&&!scene)?'block':'none'; }catch(e){} },500);
 window.__fxGuideOpen=fxGuideOpen; window.__fxEval=function(src){ return eval(src); };
+// ARRIVAL FLYOVER: the first time you land on a map (each visit to the page), a quick sweeping look at the place before you start
+{ const flown={}; let since=0, lastM=null; setInterval(()=>{ try{ if(typeof mode==='undefined'||mode!=='hunt'||!hunt){ lastM=null; return; } const M=hunt.mission||''; if(M!==lastM){ lastM=M; since=0; } if(scene||flown[M]) { since=0; return; } since+=.5; if(since<2.5) return; flown[M]=1;
+    const G=FXGUIDE.find(g=>g.id===M); if(!G) return; const t=(typeof missionTarget==='function'&&missionTarget())||{x:P.x,z:P.z-30}; let dx=t.x-P.x, dz=t.z-P.z; const dl=Math.hypot(dx,dz)||1; dx/=dl; dz/=dl; const py=(P.y!=null?P.y:CH(P.x,P.z)); const ins=!!window.__inside; if(ins) return;
+    const fx=P.x, fz=P.z; const far=Math.min(60,Math.max(25,dl)); const sx=-dz, sz=dx;
+    playScene(null,()=>{},{title:G.name.toUpperCase(),shots:[
+      {cut:1,cam:{at:()=>{ const x=fx+dx*far*1.1+sx*18, z=fz+dz*far*1.1+sz*18; return [x,z,Math.max(py,CH(x,z))+30]; }},look:{at:()=>[fx+dx*far*.4,fz+dz*far*.4,py]},move:0,hold:3,who:'You',text:G.land},
+      {cut:1,cam:{at:()=>{ const x=fx-sx*14+dx*6, z=fz-sz*14+dz*6; return [x,z,Math.max(py,CH(x,z))+9]; }},look:{at:()=>[fx+dx*far*.6,fz+dz*far*.6,py+2]},move:0,hold:3,who:'You',text:G.life},
+      {cut:1,cam:{at:()=>{ const x=fx-dx*7+sx*3, z=fz-dz*7+sz*3; return [x,z,Math.max(py,CH(x,z))+3.2]; }},look:{at:()=>[fx,fz,py+1]},move:0,hold:2.4,who:'You',text:'Okay. Let’s go.'}]}); }catch(e){} },500); }
+
 // BOSS CINEMA: every semi-boss and boss gets a proper entrance (wide shot + close-up, name and why it's upset) and a calm-down moment, on every map
 const FXCINE={seen:{},calm:{}, skipCalm:/CINDERBACK/};
 function fxGuideFor(name){ try{ const n=String(name||'').toLowerCase(); for(const G of FXGUIDE){ for(const x of [G.semi,G.boss]) if(x&&x.n.toLowerCase()===n) return x; } }catch(e){} return null; }
