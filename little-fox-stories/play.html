@@ -4267,7 +4267,7 @@ function fxBossMood(){ try{ const m=hunt&&hunt.mission||''; if(mode!=='hunt'||!m
 setInterval(()=>{ try{ const b=fxBossMood(); if(b&&SND.want!==b&&SND.want!=='hush') SND.want=b; else if(!b&&(SND.want==='semi'||SND.want==='boss')) SND.want=(hunt&&hunt.mission)?'explore':'camp'; }catch(e){} },400);
 
 // build tag so we can tell which version is loaded
-setTimeout(()=>{ try{ const d=document.createElement('div'); d.id='fxVer'; d.textContent='build #132 · 12/27 8:25pm'; d.style.cssText='position:fixed;left:6px;bottom:4px;z-index:5;font:700 10px Nunito,sans-serif;color:rgba(255,255,255,.55);pointer-events:none;text-shadow:0 1px 2px #000'; document.body.appendChild(d); }catch(e){} },1500);
+setTimeout(()=>{ try{ const d=document.createElement('div'); d.id='fxVer'; d.textContent='build #134 · 12/27 8:20pm'; d.style.cssText='position:fixed;left:6px;bottom:4px;z-index:5;font:700 10px Nunito,sans-serif;color:rgba(255,255,255,.55);pointer-events:none;text-shadow:0 1px 2px #000'; document.body.appendChild(d); }catch(e){} },1500);
 
 /* ===== TEST ONLY: cutscene markers. Walk near a spot and a badge by the build tag says a cutscene goes here (built ✓ or planned ○). Hidden in play.html. ===== */
 const FXCUT={
@@ -4684,6 +4684,44 @@ function fxRender(sc,cam){ if(!FXS.bloom||!THREE.EffectComposer){ renderer.rende
   if(C.w!==sz.x||C.h!==sz.y){ C.w=sz.x; C.h=sz.y; C.c.setPixelRatio(renderer.getPixelRatio()); C.c.setSize(sz.x,sz.y); } C.rp.scene=sc; C.rp.camera=cam; C.tm.uniforms.exposure.value=renderer.toneMappingExposure; const tmp=renderer.toneMapping; renderer.toneMapping=THREE.NoToneMapping; C.c.render(); renderer.toneMapping=tmp;
   // if the phone struggles (under ~28 fps for a while), quietly turn the glow off
   const now=performance.now(); if(C.lt){ const fps=1000/Math.max(1,now-C.lt); FXS.slow=fps<28?FXS.slow+1:Math.max(0,FXS.slow-2); if(FXS.slow>240){ FXS.bloom=false; console.log('glow off: slow device'); } } C.lt=now; }catch(e){ console.warn('glow',e); FXS.bloom=false; renderer.render(sc,cam); } }
+// ===== LOW MIST (Dec 27): soft drifting fog layers hugging the ground on the Swamp and Snowy Peak =====
+const FXMIST={on:{story2:{c:'#c8d8c8',o:.16},sketch6:{c:'#eef4fa',o:.2}}, g:null, sc:null, m:null};
+const fxMistTex=(()=>{ let t=null; return ()=>{ if(t) return t; const S=256, c=document.createElement('canvas'); c.width=c.height=S; const g=c.getContext('2d'); g.fillStyle='#000'; g.fillRect(0,0,S,S);
+  for(let i=0;i<70;i++){ const x=Math.random()*S, y=Math.random()*S, r=20+Math.random()*60, a=.08+Math.random()*.12; for(const ox of [-S,0,S]) for(const oy of [-S,0,S]){ const gr=g.createRadialGradient(x+ox,y+oy,0,x+ox,y+oy,r); gr.addColorStop(0,'rgba(255,255,255,'+a+')'); gr.addColorStop(1,'rgba(255,255,255,0)'); g.fillStyle=gr; g.fillRect(x+ox-r,y+oy-r,r*2,r*2); } }
+  t=new THREE.CanvasTexture(c); t.wrapS=t.wrapT=THREE.RepeatWrapping; return t; }; })();
+(function mist(){ requestAnimationFrame(mist); try{ const on=typeof mode!=='undefined'&&mode==='hunt'&&hunt&&FXMIST.on[hunt.mission]; const M=FXMIST;
+  if(!on||!world||window.__inside){ if(M.g) M.g.visible=false; return; }
+  if(M.sc!==world.scene||M.m!==hunt.mission){ if(M.g&&M.g.parent) M.g.parent.remove(M.g); M.g=new THREE.Group(); M.sc=world.scene; M.m=hunt.mission; M.L=[];
+    for(let i=0;i<7;i++){ const tx=fxMistTex().clone(); tx.needsUpdate=true; tx.repeat.set(3,3); const mat=new THREE.MeshBasicMaterial({color:col(on.c),alphaMap:tx,transparent:true,opacity:on.o*(1-i*.09),depthWrite:false,fog:true}); const m=new THREE.Mesh(new THREE.PlaneGeometry(120,120),mat); m.rotation.x=-Math.PI/2; m.renderOrder=3; M.g.add(m); M.L.push({m,tx,h:.25+i*.32,sp:.004+i*.0015,dir:i*1.3}); }
+    world.scene.add(M.g); M.base=null; }
+  M.g.visible=true; const gy=(P.y!=null&&!P.air?P.y:CH(P.x,P.z)); M.base=M.base==null?gy:M.base+(gy-M.base)*.03; const t=performance.now()/1000;
+  for(const L of M.L){ L.m.position.set(P.x,M.base+L.h,P.z); L.tx.offset.set(P.x/40+Math.cos(L.dir)*t*L.sp*10, -P.z/40+Math.sin(L.dir)*t*L.sp*10); }
+ }catch(e){} })();
+// ===== LIFTOFF (Dec 27): a look outside when the rocket goes — fire, a smoke trail that stays in the sky, and a cloud of steam rolling off the pad =====
+const FXLIFT={trail:[]};
+function fxLiftoffFx(){ try{ const p=world.props, r=p.padRocket; if(!r) return; const sc=world.scene; const gy=CH(L9PAD[0],L9PAD[1]);
+  // engine flame: a bright cone (the glow makes it bloom)
+  const fl=new THREE.Mesh(new THREE.ConeGeometry(1.1,6,14,1,true),new THREE.MeshBasicMaterial({color:new THREE.Color(4,2.2,.8),transparent:true,opacity:.9,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide})); fl.rotation.x=Math.PI; sc.add(fl);
+  const core=new THREE.Mesh(new THREE.ConeGeometry(.55,3.6,12,1,true),new THREE.MeshBasicMaterial({color:new THREE.Color(6,6,5),transparent:true,opacity:.95,depthWrite:false,blending:THREE.AdditiveBlending})); core.rotation.x=Math.PI; sc.add(core);
+  const lt=new THREE.PointLight(0xffa040,0,90,1.6); sc.add(lt);
+  const smk=new THREE.MeshLambertMaterial({color:'#e8e4de',transparent:true,opacity:.85,depthWrite:false});
+  const start=performance.now(); let lastP=0;
+  const step=()=>{ const t=(performance.now()-start)/1000; if(!world||world.scene!==sc||t>40){ [fl,core,lt].forEach(o=>sc.remove(o)); FXLIFT.trail.forEach(s=>sc.remove(s.m)); FXLIFT.trail=[]; return; } requestAnimationFrame(step);
+    const y=r.position.y, fk=.85+Math.random()*.3; fl.position.set(r.position.x,y-3,r.position.z); fl.scale.set(fk,fk*(1+Math.min(1,t/3)),fk); core.position.set(r.position.x,y-1.9,r.position.z); core.scale.setScalar(fk); lt.position.set(r.position.x,y-2,r.position.z); lt.intensity=t<.6?t*6:3.2+Math.random()*.8;
+    // smoke puffs: big at the pad early (steam rolling out), then a trail left behind in the sky
+    if(t-lastP>.05&&t<16){ lastP=t; const n=t<2.5?3:1; for(let i=0;i<n;i++){ const s=new THREE.Mesh(new THREE.IcosahedronGeometry(1,1),smk.clone()); const low=r.position.y-gy<10; const a=Math.random()*Math.PI*2; s.position.set(r.position.x+(Math.random()-.5),Math.max(gy+.8,y-4),r.position.z+(Math.random()-.5)); sc.add(s); FXLIFT.trail.push({m:s,born:t,v:low?[Math.cos(a)*9,.6+Math.random(),Math.sin(a)*9]:[(Math.random()-.5)*.6,-.4,(Math.random()-.5)*.6],g:low?2.2:1.4}); } }
+    for(const s of FXLIFT.trail){ const age=t-s.born, d=1/60; s.m.position.x+=s.v[0]*d; s.m.position.y+=s.v[1]*d; s.m.position.z+=s.v[2]*d; s.v[0]*=.985; s.v[2]*=.985; s.m.scale.setScalar(1.2+Math.min(age,8)*s.g); s.m.material.opacity=.8*Math.max(0,1-age/22); }
+  }; step(); }catch(e){ console.warn('liftoff fx',e); } }
+
+function fxLiftoffScene(){ try{ const r=world.props.padRocket, I=window.__inside, f=world.scene.fog; if(!r) return; const keep={c:f.color.getHex(),n:f.near,f:f.far,bg:world.scene.background&&world.scene.background.getHex?world.scene.background.getHex():null};
+  const out=()=>{ const s=I&&I.saved; if(s&&s.c!=null){ f.color.setHex(s.c); f.near=Math.max(s.n,60); f.far=Math.max(s.f,320); if(s.bg!=null&&world.scene.background&&world.scene.background.setHex) world.scene.background.setHex(s.bg); } else { f.near=60; f.far=320; } };
+  const back=()=>{ f.color.setHex(keep.c); f.near=keep.n; f.far=keep.f; if(keep.bg!=null&&world.scene.background&&world.scene.background.setHex) world.scene.background.setHex(keep.bg); };
+  const R=()=>[r.position.x,r.position.z,r.position.y], gy=CH(r.position.x,r.position.z);
+  playScene(null,back,{title:'',shots:[
+   {cut:1,cam:{at:()=>[r.position.x+34,r.position.z+30,gy+5]},look:{at:()=>[r.position.x,r.position.z,r.position.y+6]},move:0,hold:3.4,text:'The engines light. The whole pad shakes.',start:out},
+   {cut:1,cam:{at:()=>[r.position.x+9,r.position.z+12,gy+2]},look:{at:()=>[r.position.x,r.position.z,r.position.y+4]},move:0,hold:3.2,who:'You',text:'LIFTOFF!',start:out},
+   {cut:1,cam:{at:()=>[r.position.x-70,r.position.z+80,gy+14]},look:{at:()=>[r.position.x,r.position.z,r.position.y]},move:0,hold:3.6,text:'Up, up, up… a long white trail across the sky.',start:out}]}); }catch(e){ console.warn('liftoff scene',e); } }
+
 // a switch in the test panel
 setInterval(()=>{ const row=document.getElementById('fxAngles'); if(!row||document.getElementById('fxGlowT')) return; const bt=document.createElement('button'); bt.id='fxGlowT'; bt.style.cssText='width:100%;border:0;border-radius:10px;padding:7px 9px;font:800 12px Nunito,sans-serif;background:#f2c14e;color:#123'; const lab=()=>bt.textContent='✨ Glow: '+(FXS.bloom?'ON':'off'); lab(); bt.addEventListener('click',e=>{ e.stopPropagation(); FXS.bloom=!FXS.bloom; FXS.slow=0; try{ localStorage.setItem('foxBloom',FXS.bloom?'1':'0'); }catch(err){} lab(); },true); row.insertBefore(bt,row.children[1]); },700);
 
@@ -8879,7 +8917,7 @@ function l9RadioNext(first){ const t=l9Radio.q.shift(); let c=document.getElemen
   if(first){ try{ const x=SND.ctx; if(x&&SND.master){ if(l9Radio.mv==null) l9Radio.mv=SND.master.gain.value||1; SND.master.gain.setTargetAtTime(l9Radio.mv*.55,x.currentTime,.15); const n=x.createBufferSource(), b=x.createBuffer(1,x.sampleRate*.25,x.sampleRate), d=b.getChannelData(0); for(let i=0;i<d.length;i++) d[i]=(Math.random()*2-1)*.35*(1-i/d.length); n.buffer=b; const f=x.createBiquadFilter(); f.type='bandpass'; f.frequency.value=1800; const g=x.createGain(); g.gain.value=.5; n.connect(f); f.connect(g); g.connect(x.destination); n.start(); } }catch(e){} SND.pop&&SND.pop(); c.style.boxShadow='0 0 0 4px rgba(122,208,255,.7),0 6px 24px rgba(0,0,0,.4)'; setTimeout(()=>{ c.style.boxShadow='0 6px 24px rgba(0,0,0,.4)'; },400); }
   c.querySelector('.gt').textContent=t; c.style.opacity='1'; c.style.display='flex'; clearTimeout(l9Radio.tm); l9Radio.tm=setTimeout(()=>l9RadioNext(false),Math.min(4200,1500+t.length*42)); }
 function props9Drain(p){ const k=L9.gates/3; let t=0; const y0=p.flood.position.y, y1=p.floodY-1.9*k; const iv=setInterval(()=>{ t+=.04; p.flood.position.y=lerp(y0,y1,Math.min(1,t)); if(t>=1) clearInterval(iv); },40); }
-function l9Countdown(){ let n=10; const iv=setInterval(()=>{ if(!L9){ clearInterval(iv); return; } if(n>0){ if(n%3===1||n<=3) l9Radio('T-minus '+n+'…'); n--; } else { clearInterval(iv); L9.rise=0; SND.crash&&SND.crash(); s1Say('LIFTOFF!',2); setTimeout(()=>s1Say('Hold on, R. I’m coming.',2.6),5200); setTimeout(()=>{ L9.done=true; callout('Launch Facility done! Next stop: the Moon.',4); },8600); } },900); }
+function l9Countdown(){ let n=10; const iv=setInterval(()=>{ if(!L9){ clearInterval(iv); return; } if(n>0){ if(n%3===1||n<=3) l9Radio('T-minus '+n+'…'); n--; } else { clearInterval(iv); L9.rise=0; SND.crash&&SND.crash(); fxLiftoffFx(); setTimeout(fxLiftoffScene,700); setTimeout(()=>s1Say('Hold on, R. I’m coming.',2.6),5200); setTimeout(()=>{ L9.done=true; callout('Launch Facility done! Next stop: the Moon.',4); },8600); } },900); }
 setTimeout(()=>{ const kick=()=>{ try{ if(MIS==='sketch9'&&L9&&L9.hasJet&&P.air&&L9.fuel>0&&!L9.jet&&!L9.drive){ L9.fuel--; P.vy=Math.max(P.vy,10); for(let i=0;i<4;i++){ const sp=glowSprite(TEX.warm,.9,.8); sp.position.set(P.x,(P.y||0)-.2,P.z); world.scene.add(sp); setTimeout(()=>world.scene.remove(sp),300); } SND.whoosh&&SND.whoosh(); } }catch(e){} }; const jb=document.getElementById('jumpBtn'); if(jb) jb.addEventListener('pointerdown',()=>setTimeout(kick,0)); addEventListener('keydown',e=>{ if(e.code==='Space') setTimeout(kick,0); }); },400);
 function l9Exit(I,which){ if(which==='main') return {x:I.ox,z:I.oz+I.d/2-.3}; const d=world.props.pdoors.find(q=>q.I===I&&q.side===which); return d?{x:d.trig[0],z:d.trig[1]}:{x:I.ox,z:I.oz}; }
 function l9Out(I,which){ if(which==='main') return {x:I.door[0],z:I.door[1]}; const d=world.props.pdoors.find(q=>q.I===I&&q.side===which); return {x:d.outIn[0],z:d.outIn[1]}; }
