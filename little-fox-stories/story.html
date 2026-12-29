@@ -2433,6 +2433,8 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 /* =============== SAVE =============== */
 const SAVE_KEY='foxStory1';
 const DEF={pip:{i:0,st:'none'},mats:{},weapon:'twig',owned:['twig'],kittyCape:false,capeOn:false,tee:0,decos:{plant:1},placed:[{id:'plant',gx:2,gz:1,r:0}],pages:[],kitties:['ginger'],pets:[],hunts:{},looks:{},flags:{},notesDone:{},seen:{'w:twig':1,tee0:1,bow0:1,deco_plant:1,hat_none:1,gl_classic:1,pk_none:1},hat:'none',glasses:'classic',pack:'none',bow:0,buff:null,cafeUses:0,met:{},hollow:false};
+// one-time fresh start on the TEST link only (Dec 29): wipe the campaign so it plays from Story 1 like a brand-new player. Settings (camera, glow) stay.
+try{ if(/story\.html$/.test(location.pathname)&&!localStorage.getItem('foxReset1229')){ ['foxStory1','foxCampaign1','foxGuideSeen'].forEach(k=>localStorage.removeItem(k)); localStorage.setItem('foxReset1229','1'); } }catch(e){}
 let S=(()=>{ try{ const v=JSON.parse(localStorage.getItem(SAVE_KEY)||'null'); return Object.assign(JSON.parse(JSON.stringify(DEF)),v||{}); }catch(e){ return JSON.parse(JSON.stringify(DEF)); } })();
 function save(){ try{ localStorage.setItem(SAVE_KEY,JSON.stringify(S)); }catch(e){} }
 const MATS={thorn:'Sharp Thorn',hide:'Bramble Hide',core:'Moon Core',horn:'Moon-Bramble Horn',herb:'Creek Herb',ore:'Ledge Ore',scale:'Wyrm Scale',sungem:'Sun Gem',fang:'Wyrm Fang',sage:'Desert Sage',glass:'Desert Glass',spine:'Cactus Spine'};
@@ -4267,7 +4269,7 @@ function fxBossMood(){ try{ const m=hunt&&hunt.mission||''; if(mode!=='hunt'||!m
 setInterval(()=>{ try{ const b=fxBossMood(); if(b&&SND.want!==b&&SND.want!=='hush') SND.want=b; else if(!b&&(SND.want==='semi'||SND.want==='boss')) SND.want=(hunt&&hunt.mission)?'explore':'camp'; }catch(e){} },400);
 
 // build tag so we can tell which version is loaded
-setTimeout(()=>{ try{ const d=document.createElement('div'); d.id='fxVer'; d.textContent='build #134 · 12/27 8:20pm'; d.style.cssText='position:fixed;left:6px;bottom:4px;z-index:5;font:700 10px Nunito,sans-serif;color:rgba(255,255,255,.55);pointer-events:none;text-shadow:0 1px 2px #000'; document.body.appendChild(d); }catch(e){} },1500);
+setTimeout(()=>{ try{ const d=document.createElement('div'); d.id='fxVer'; d.textContent='build #135 · 12/29 12:30am'; d.style.cssText='position:fixed;left:6px;bottom:4px;z-index:5;font:700 10px Nunito,sans-serif;color:rgba(255,255,255,.55);pointer-events:none;text-shadow:0 1px 2px #000'; document.body.appendChild(d); }catch(e){} },1500);
 
 /* ===== TEST ONLY: cutscene markers. Walk near a spot and a badge by the build tag says a cutscene goes here (built ✓ or planned ○). Hidden in play.html. ===== */
 const FXCUT={
@@ -4743,7 +4745,7 @@ function fxCineShots(mesh,kind,name){ const v=new THREE.Vector3(); mesh.getWorld
   const at=(f,side,h)=>()=>[v.x+ux*R*f+sx*R*side, v.z+uz*R*f+sz2*R*side, cy+R*h];
   if(kind==='intro') return [{cut:1,cam:{at:at(2.2,1.1,.25)},look:{at:()=>[v.x,v.z,cy]},move:0,hold:2.8,who:'You',text:'Whoa! '+(g.what||'Something big is here.')},{cut:1,cam:{at:at(1.25,-.35,.55)},look:{at:()=>[v.x,v.z,cy+R*.25]},move:0,hold:2.8,who:'You',text:g.why?('It’s not mean… '+g.why.charAt(0).toLowerCase()+g.why.slice(1)):'Easy… easy.'}];
   return [{cut:1,cam:{at:at(1.8,.9,.4)},look:{at:()=>[v.x,v.z,cy]},move:0,hold:2.6,who:'You',text:'Shh… it’s okay now.'},{cut:1,cam:{at:at(1.1,-.5,.3)},look:{at:()=>[v.x,v.z,cy]},move:0,hold:3,who:'You',text:g.calm||'It settles down, calm at last.'}]; }
-function fxCinePlay(mesh,kind,name,key){ try{ if(!mesh||scene) return false; const shots=fxCineShots(mesh,kind,name); try{ SND.setMood&&SND.setMood(kind==='intro'?'tense':'explore'); }catch(e){} try{ fxBoom(kind==='intro'?.45:.2); }catch(e){} playScene(null,()=>{ try{ if(kind==='intro') SND.setMood&&SND.setMood('boss'); }catch(e){} },{title:kind==='intro'?String(name||'').toUpperCase():'',shots}); return true; }catch(e){ console.warn('cine',e); return false; } }
+function fxCinePlay(mesh,kind,name,key,onEnd){ try{ if(!mesh||scene) return false; const shots=fxCineShots(mesh,kind,name); try{ SND.setMood&&SND.setMood(kind==='intro'?'tense':'explore'); }catch(e){} try{ fxBoom(kind==='intro'?.45:.2); }catch(e){} playScene(null,()=>{ try{ if(kind==='intro') SND.setMood&&SND.setMood('boss'); }catch(e){} try{ onEnd&&onEnd(); }catch(e){} },{title:kind==='intro'?String(name||'').toUpperCase():'',shots}); return true; }catch(e){ console.warn('cine',e); return false; } }
 setInterval(()=>{ try{ if(typeof mode==='undefined'||mode!=='hunt'||!hunt||scene) return; const M=hunt.mission||'';
   // 1) the calm-fights (Old Snap, Webmother, Sir Coo, Dusk, Ember, Cinderback, Crater Crawler…)
   const F=window.__fxFight||window.__fxFightAlt; if(F&&F.o&&F.o.mesh){ const nm=F.o.name||F.nm||'BOSS'; const k=M+':'+nm; if(!FXCINE.seen[k]){ FXCINE.seen[k]=1; FXCINE.cur={F,mesh:F.o.mesh,nm,k}; if(fxCinePlay(F.o.mesh,'intro',nm,k)) return; } }
@@ -4751,7 +4753,12 @@ setInterval(()=>{ try{ if(typeof mode==='undefined'||mode!=='hunt'||!hunt||scene
   // 2) the big named critters (Grotto Crab, Snapping Turtle, Old Hoot, Bristleback, Stingshade…)
   for(const m of (mobs||[])){ if(!m||!m.T||!m.o) continue; const g=fxGuideFor(m.T.name); if(!g) continue; const k=M+':'+m.T.name; const d=Math.hypot(m.x-P.x,m.z-P.z);
     if(!FXCINE.seen[k]&&m.state!=='gone'&&m.hp>0&&d<16&&m.o.g.visible!==false){ FXCINE.seen[k]=1; if(fxCinePlay(m.o.g,'intro',m.T.name,k)) return; }
-    if(FXCINE.seen[k]&&!FXCINE.calm[k]&&(m.hp<=0||m.state==='dead')){ FXCINE.calm[k]=1; const gg=m.o.g; setTimeout(()=>{ if(!scene) fxCinePlay(gg,'calm',m.T.name,k); },700); return; } }
+    if(FXCINE.seen[k]&&m.hp>0&&m.state!=='dead'){ const gg=m.o.g; m._cp={p:gg.position.clone(),q:gg.quaternion.clone(),s:gg.scale.clone(),par:gg.parent}; }
+    if(FXCINE.seen[k]&&!FXCINE.calm[k]&&(m.hp<=0||m.state==='dead')){ FXCINE.calm[k]=1; const gg=m.o.g, cp=m._cp; setTimeout(()=>{ if(scene) return;
+      // the critter is gone from the map by now, so put a calm stand-in where it was for its calm-down shot
+      let st=null; try{ st=gg.clone(true); if(cp){ st.position.copy(cp.p); st.quaternion.copy(cp.q); st.scale.copy(cp.s); } st.visible=true; st.traverse(o=>{ if(o.material&&!Array.isArray(o.material)){ o.material=o.material.clone(); if(o.material.transparent&&o.material.opacity<.3){ o.material.opacity=1; o.material.transparent=false; } } }); ((cp&&cp.par)||world.scene).add(st); st.updateMatrixWorld(true); }catch(e){ st=null; }
+      const end=()=>{ if(!st) return; const p=new THREE.Vector3(); st.getWorldPosition(p); try{ for(let i=0;i<10;i++) puff(p.x+rand(-1,1),p.y+1,p.z+rand(-1,1),TEX.warm,.5,rand(-1,1),rand(1,3),rand(-1,1),1.2,-.2); }catch(e){} st.parent&&st.parent.remove(st); };
+      if(!fxCinePlay(st||gg,'calm',m.T.name,k,end)) end(); },700); return; } }
   // 3) the big hunt bosses (Tumblebrute, Bogmaw)
   if(typeof B!=='undefined'&&B&&typeof brute!=='undefined'&&brute&&brute.root){ const nm=(hunt&&hunt.story2)?'Bogmaw':'Tumblebrute'; const k=M+':B:'+nm; const d=Math.hypot(B.x-P.x,B.z-P.z);
     if(!FXCINE.seen[k]&&B.state==='chase'&&d<26){ FXCINE.seen[k]=1; if(fxCinePlay(brute.root,'intro',nm,k)) return; }
