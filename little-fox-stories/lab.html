@@ -6,8 +6,8 @@
 #panel{position:fixed;left:0;right:0;bottom:0;max-height:62vh;overflow:auto;background:rgba(244,234,214,.97);border-radius:18px 18px 0 0;padding:12px 12px calc(env(safe-area-inset-bottom,0px) + 70px);transform:translateY(110%);transition:transform .3s;z-index:6;color:#2b2752}
 #panel.open{transform:none}#panel h3{margin:0 0 4px;font:900 17px Nunito,system-ui}#panel p{margin:0 0 8px;font:700 12.5px Nunito,system-ui;color:#5a5478}
 .row{display:flex;gap:10px;align-items:flex-start;background:#fffaf0;border-radius:12px;padding:9px 10px;margin:6px 0}.row input{width:22px;height:22px;flex:none;margin-top:2px;accent-color:#e0485e}.row b{display:block;font:900 14px Nunito,system-ui}.row span{display:block;font:700 12px Nunito,system-ui;color:#4a4468;margin-top:2px;line-height:1.3}#stick{position:fixed;width:110px;height:110px;border-radius:50%;background:rgba(255,255,255,.12);border:2px solid rgba(255,255,255,.35);display:none;z-index:4;pointer-events:none}#knob{position:absolute;left:30px;top:30px;width:50px;height:50px;border-radius:50%;background:rgba(255,250,240,.8)}#jump{position:fixed;right:18px;bottom:calc(env(safe-area-inset-bottom,0px) + 26px);width:78px;height:78px;border-radius:50%;border:0;background:#7a5ad8;color:#fff;font:900 15px Nunito,system-ui;box-shadow:0 4px 0 rgba(0,0,0,.3);z-index:5}#help{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 120px);text-align:center;color:#fff;font:800 13px Nunito,system-ui;text-shadow:0 2px 4px #000;pointer-events:none;z-index:4;transition:opacity 1s}</style></head><body>
-<div id="hud"><div id="title">🦊 Trick Lab · Night Lake v2</div><span id="fps"></span><button class="pill" id="tog">✨ Tricks</button></div>
-<div id="views"><button class="pill" data-v="walk">🦊 Walk</button><button class="pill" data-v="cabin">🏡 Cabin</button><button class="pill" data-v="lake">🪞 Lake</button><button class="pill" data-v="falls">💧 Falls</button><button class="pill" data-v="high">⛰️ High</button></div>
+<div id="hud"><div id="title">🦊 Trick Lab · Night Lake v3</div><span id="fps"></span><button class="pill" id="tog">✨ Tricks</button></div>
+<div id="views"><button class="pill" data-v="walk">🦊 Walk</button><button class="pill" data-v="cabin">🏡 Cabin</button><button class="pill" data-v="lake">🪞 Lake</button><button class="pill" data-v="falls">💧 Falls</button><button class="pill" data-v="boss">👹 Boss</button><button class="pill" data-v="high">⛰️ High</button></div>
 <div id="stick"><div id="knob"></div></div><button id="jump">Jump</button><div id="help">Left side: move · Right side: look around · Jump button</div><div id="panel"><h3>The tricks, one by one</h3><p>Turn each one off and back on to see what it adds. Drag to look around, pinch to zoom.</p><button class="pill" id="allOff" style="margin-bottom:4px">Turn all off</button><div id="tricks"></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>( function () {
@@ -2088,7 +2088,7 @@ const moonBall=new THREE.Mesh(new THREE.SphereGeometry(10,24,16),new THREE.MeshB
 // ---------- INSTANCED FOREST ----------
 const pineG=(()=>{ const parts=[]; const t=new THREE.CylinderGeometry(.35,.5,3,6); t.translate(0,1.5,0); parts.push([t,0x4a3020]); for(let i=0;i<4;i++){ const c=new THREE.ConeGeometry(3.2-i*.65,4.2-i*.4,8); c.translate(0,3.2+i*2.3,0); parts.push([c,0x1e3a26]); } return parts; })();
 const TP=[]; const treeMeshes=[]; const TREES=650; pineG.forEach(([g,c])=>{ const m=new THREE.InstancedMesh(g,new THREE.MeshStandardMaterial({color:c,roughness:.9,flatShading:true}),TREES); m.castShadow=true; m.receiveShadow=true; treeMeshes.push(m); scene.add(m); });
-{ const M=new THREE.Matrix4(), q=new THREE.Quaternion(), s=new THREE.Vector3(), p=new THREE.Vector3(), col=new THREE.Color(); let n=0, tries=0; while(n<TREES&&tries<20000){ tries++; const a=rnd()*Math.PI*2, r=LAKE+12+Math.pow(rnd(),.7)*260; const x=Math.cos(a)*r, z=Math.sin(a)*r; if(fbm(x/60+3,z/60,3)<.55) continue; if(x<-24&&x>-58&&z>16&&z<50) continue; if(x>20&&z<-20&&r<75) continue; const y=th(x,z); if(y>42) continue; if(trailW(x,z)>.2) continue;  const k=.7+rnd()*.9; p.set(x,y-.3,z); q.setFromAxisAngle(new THREE.Vector3(0,1,0),rnd()*6); s.set(k,k*(.9+rnd()*.4),k); M.compose(p,q,s); TP.push([x,y,z,k]); treeMeshes.forEach((m,j)=>{ m.setMatrixAt(n,M); if(j>0){ col.setHSL(.36+rnd()*.05,.35,.12+rnd()*.08); m.setColorAt(n,col); } }); n++; } treeMeshes.forEach(m=>{ m.count=n; m.instanceMatrix.needsUpdate=true; if(m.instanceColor) m.instanceColor.needsUpdate=true; }); }
+{ const M=new THREE.Matrix4(), q=new THREE.Quaternion(), s=new THREE.Vector3(), p=new THREE.Vector3(), col=new THREE.Color(); let n=0, tries=0; while(n<TREES&&tries<20000){ tries++; const a=rnd()*Math.PI*2, r=LAKE+12+Math.pow(rnd(),.7)*260; const x=Math.cos(a)*r, z=Math.sin(a)*r; if(fbm(x/60+3,z/60,3)<.55) continue; if(Math.hypot(x+72,z-22)<18) continue; if(x<-24&&x>-58&&z>16&&z<50) continue; if(x>20&&z<-20&&r<75) continue; const y=th(x,z); if(y>42) continue; if(trailW(x,z)>.2) continue;  const k=.7+rnd()*.9; p.set(x,y-.3,z); q.setFromAxisAngle(new THREE.Vector3(0,1,0),rnd()*6); s.set(k,k*(.9+rnd()*.4),k); M.compose(p,q,s); TP.push([x,y,z,k]); treeMeshes.forEach((m,j)=>{ m.setMatrixAt(n,M); if(j>0){ col.setHSL(.36+rnd()*.05,.35,.12+rnd()*.08); m.setColorAt(n,col); } }); n++; } treeMeshes.forEach(m=>{ m.count=n; m.instanceMatrix.needsUpdate=true; if(m.instanceColor) m.instanceColor.needsUpdate=true; }); }
 // ---------- the cabin: procedural wood, EMISSIVE windows ----------
 const cabin=new THREE.Group(); cabin.position.set(-40,th(-40,32)+.2,32); cabin.rotation.y=2.24; scene.add(cabin); const logM=new THREE.MeshStandardMaterial({map:woodTex,color:0xb07850,roughness:.85});
 for(let i=0;i<8;i++){ for(const [w,d,x,z,ry] of [[12,0,0,4,0],[12,0,0,-4,0],[8,0,6,0,Math.PI/2],[8,0,-6,0,Math.PI/2]]){ const l=new THREE.Mesh(new THREE.CylinderGeometry(.42,.42,w+.8,8),logM); l.rotation.z=Math.PI/2; l.rotation.y=ry; l.position.set(x,.45+i*.8,z); l.castShadow=l.receiveShadow=true; cabin.add(l); } }
@@ -2198,7 +2198,7 @@ aoPatch(-40,32,17,13,2.24,cabin.position.y); { const w=new THREE.Vector3(); dock
 fractal.children.forEach(t=>aoPatch(t.position.x,t.position.z,8,8,0,t.position.y+.2)); cliff.children.forEach(m=>{ const gy=th(m.position.x,m.position.z); if(m.position.y<16&&gy>-.4) aoPatch(m.position.x,m.position.z,22,22,0,gy); });
 const foxAO=aoPatch(0,0,1.8,2.4,0,0);
 // ---------- toggles for the new tricks ----------
-function applyX(){ rays.visible=!!ON.rays; foam.visible=strip.visible=!!ON.flow; drops.visible=!!ON.spray; mist2.forEach(s=>s.visible=!!ON.spray); mist.forEach(s=>s.visible=!!ON.spray); ao.visible=!!ON.ao; fractal.visible=!!ON.fractal; cliff.children.forEach((m,i)=>m.geometry=ON.displace?cliffCarved[i]:cliffSmooth[i]); }
+function applyX(){ if(typeof applyY==='function'&&typeof boss!=='undefined') applyY(); rays.visible=!!ON.rays; foam.visible=strip.visible=!!ON.flow; drops.visible=!!ON.spray; mist2.forEach(s=>s.visible=!!ON.spray); mist.forEach(s=>s.visible=!!ON.spray); ao.visible=!!ON.ao; fractal.visible=!!ON.fractal; cliff.children.forEach((m,i)=>m.geometry=ON.displace?cliffCarved[i]:cliffSmooth[i]); }
 
 // ===================== WALK AROUND: the fox is yours =====================
 dock.remove(fox); scene.add(fox); fox.scale.setScalar(1.1);
@@ -2206,7 +2206,7 @@ const PL={x:-31.1,z:38.5,y:1,vy:0,ang:2.46,air:false,swim:false,spd:0};
 const dockInv=new THREE.Matrix4(), cabInv=new THREE.Matrix4(); dock.updateMatrixWorld(true); cabin.updateMatrixWorld(true); dockInv.copy(dock.matrixWorld).invert(); cabInv.copy(cabin.matrixWorld).invert();
 const WL=-.2; // water level
 function ground(x,z){ let h=th(x,z), deck=false; const l=new THREE.Vector3(x,0,z).applyMatrix4(dockInv); if(Math.abs(l.x)<1.7&&l.z>-.6&&l.z<13.6){ h=Math.max(h,.7); deck=true; } return {h,deck}; }
-function blocked(x,z){ const c=new THREE.Vector3(x,0,z).applyMatrix4(cabInv); if(Math.abs(c.x)<6.9&&Math.abs(c.z)<4.9) return true; for(const m of cliff.children){ if(m.position.y<20&&Math.hypot(x-m.position.x,z-m.position.z)<(m.geometry.parameters.radius||9)*.9) return true; } for(const t of fractal.children) if(Math.hypot(x-t.position.x,z-t.position.z)<1) return true; if(Math.hypot(x,z)>260) return true; return false; }
+function blocked(x,z){ const c=new THREE.Vector3(x,0,z).applyMatrix4(cabInv); if(Math.abs(c.x)<6.9&&Math.abs(c.z)<4.9) return true; for(const m of cliff.children){ if(m.position.y<20&&Math.hypot(x-m.position.x,z-m.position.z)<(m.geometry.parameters.radius||9)*.9) return true; } for(const t of fractal.children) if(Math.hypot(x-t.position.x,z-t.position.z)<1) return true; if(Math.hypot(x,z)>260) return true; if(Math.hypot(x-BOSS.x,z-BOSS.z)<5.2) return true; return false; }
 // controls: keyboard + left-side joystick + right-side camera drag + jump button
 const KEY={}; addEventListener('keydown',e=>{ KEY[e.code]=true; if(e.code==='Space') jumpReq=true; }); addEventListener('keyup',e=>KEY[e.code]=false);
 let walk=true, jumpReq=false, joy=null, look=null, cyaw=PL.ang+Math.PI, cpitch=.36, cdist=11;
@@ -2227,7 +2227,7 @@ function walkTick(dt,t){ let ix=(KEY.KeyD||KEY.ArrowRight?1:0)-(KEY.KeyA||KEY.Ar
   if(PL.air){ PL.vy-=24*dt; PL.y+=PL.vy*dt; if(PL.y<=floor){ PL.y=floor; PL.air=false; PL.vy=0; } } else { if(floor<PL.y-.6){ PL.air=true; PL.vy=0; } else PL.y+= (floor-PL.y)*Math.min(1,dt*14); }
   // the fox: hop while running, bob while swimming, tail sways
   ftT+=dt*PL.spd*1.6; const hop=PL.air?0:(PL.swim?Math.sin(t*3)*.06:Math.abs(Math.sin(ftT))*.18*Math.min(1,PL.spd/3));
-  fox.position.set(PL.x,PL.y+hop-(PL.swim?.0:0),PL.z); fox.rotation.set(PL.air?-.15:0,PL.ang,0); fox.children[fox.children.length-2].rotation.y=Math.sin(t*4+ftT)*.35;
+  fox.position.set(PL.x,PL.y+hop-(PL.swim?.0:0),PL.z); fox.rotation.set(PL.air?-.15:0,PL.ang,0);
   foxAO.position.set(PL.x,g.h+.07,PL.z); foxAO.visible=!PL.swim; foxAO.material.opacity=.7; foxAO.scale.setScalar(Math.max(.3,1-(PL.y-g.h)*.25));
   // swimming ripples: drops splash
   // camera: behind the fox, gently follows its turn when moving
@@ -2240,7 +2240,7 @@ const cv=R.domElement; cv.addEventListener('pointerdown',e=>{ if(walk) return; d
 addEventListener('pointermove',e=>{ if(!drag||e.pointerId!==drag.id) return; yaw-=(e.clientX-drag.x)*.006; pitch=Math.max(-.05,Math.min(1.2,pitch+(e.clientY-drag.y)*.004)); drag.x=e.clientX; drag.y=e.clientY; });
 addEventListener('wheel',e=>{ if(walk){ cdist=Math.max(3.5,Math.min(16,cdist*(1+e.deltaY*.001))); return; } dist=Math.max(10,Math.min(120,dist*(1+e.deltaY*.001))); });
 let pz=null; cv.addEventListener('touchmove',e=>{ if(e.touches.length===2&&!walk){ const d=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY); if(pz) dist=Math.max(10,Math.min(120,dist*pz/d)); pz=d; drag=null; } },{passive:true}); cv.addEventListener('touchend',()=>pz=null);
-$('views').addEventListener('click',e=>{ const v=e.target.dataset.v; if(!v||v==='walk') return; ({cabin:()=>{ yaw=2.25; pitch=.16; dist=34; tgt.set(-30,3,24); },lake:()=>{ yaw=2.6; pitch=.05; dist=30; tgt.set(-26,2.5,21); },falls:()=>{ yaw=-.3; pitch=.12; dist=46; tgt.set(28,12,-28); },high:()=>{ yaw=1.6; pitch=.75; dist=120; tgt.set(0,0,0); }})[v](); });
+$('views').addEventListener('click',e=>{ const v=e.target.dataset.v; if(!v||v==='walk') return; ({cabin:()=>{ yaw=2.25; pitch=.16; dist=34; tgt.set(-30,3,24); },lake:()=>{ yaw=2.6; pitch=.05; dist=30; tgt.set(-26,2.5,21); },falls:()=>{ yaw=-.3; pitch=.12; dist=46; tgt.set(28,12,-28); },high:()=>{ yaw=1.6; pitch=.75; dist=120; tgt.set(0,0,0); },boss:()=>{ yaw=-.6; pitch=.12; dist=22; tgt.set(BOSS.x,BOSS.y+4,BOSS.z); }})[v](); });
 // ---------- animate ----------
 const clock=new THREE.Clock(); let fps=0, ft=0, fn=0; const _v=new THREE.Vector3();
 function frame(){ requestAnimationFrame(frame); const dt=Math.min(.05,clock.getDelta()), t=clock.elapsedTime;
@@ -2259,9 +2259,85 @@ function frame(){ requestAnimationFrame(frame); const dt=Math.min(.05,clock.getD
   if(ON.flow){ flowM.uniforms.t.value=t; strM.uniforms.t.value=t; }
   if(ON.spray){ for(let i=0;i<DR;i++){ const d=drS[i]; d.life+=dt; if(d.life<0){ drP[i*3+1]=-99; continue; } if(d.x==null||d.y<-.3) resetDrop(d); d.vy-=14*dt; d.x+=d.vx*dt; d.y+=d.vy*dt; d.z+=d.vz*dt; drP[i*3]=d.x; drP[i*3+1]=d.y; drP[i*3+2]=d.z; } drG.attributes.position.needsUpdate=true;
     mist2.forEach(s=>{ s.userData.t=(s.userData.t+dt*.12)%1; const u=s.userData.t, a=s.userData.a; s.position.set(FALLB.x+Math.cos(a)*u*12,.8+u*3.5,FALLB.z+Math.sin(a)*u*12); s.scale.setScalar(4+u*10); s.material.opacity=.28*Math.sin(u*Math.PI); }); }
+  bossTick(dt,t);
   if(ON.bloom) composer.render(); else R.render(scene,cam);
   fn++; ft+=dt; if(ft>1){ fps=Math.round(fn/ft); fn=0; ft=0; $('fps').textContent=fps+' fps'; } }
 addEventListener('resize',()=>{ cam.aspect=innerWidth/innerHeight; cam.updateProjectionMatrix(); R.setSize(innerWidth,innerHeight); composer.setSize(innerWidth,innerHeight); });
-apply(); frame(); window.__pl=PL; setTimeout(()=>{ const h=$('help'); if(h) h.style.opacity=0; },7000);
+
+// ===================== v3: a BOSS to test the character tricks on (the Tumblebrute from Story 1) =====================
+// ---- RIM LIGHT: a glowing edge where a surface turns away from you (added into the material's shader) ----
+const RIM={on:{value:1}};
+function rimify(mat,color,str,pow){ mat.onBeforeCompile=sh=>{ sh.uniforms.rimOn=RIM.on; sh.uniforms.rimCol={value:new THREE.Color(color)}; sh.uniforms.rimStr={value:str}; sh.uniforms.rimPow={value:pow||2.6};
+  sh.fragmentShader='uniform float rimOn; uniform vec3 rimCol; uniform float rimStr; uniform float rimPow;\n'+sh.fragmentShader.replace('#include <output_fragment>','float rimF=pow(1.0-clamp(abs(dot(normalize(normal),normalize(vViewPosition))),0.0,1.0),rimPow); outgoingLight+=rimCol*rimF*rimStr*rimOn;\n#include <output_fragment>'); };
+  mat.customProgramCacheKey=()=>'rim'+color+str; return mat; }
+// ---- the Tumblebrute: a big round guardian with a glowing core, wrapped in rings of bramble ----
+const BOSS={x:-72,z:22}; BOSS.y=th(BOSS.x,BOSS.z);
+const boss=(()=>{ const root=new THREE.Group(), body=new THREE.Group(); root.add(body); root.scale.setScalar(1.5); root.position.set(BOSS.x,BOSS.y,BOSS.z); scene.add(root);
+  const R=2.1; const sm=(c,o)=>rimify(new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.85,emissive:0x3a2614,emissiveIntensity:.5},o||{})),0x9ab8ff,.9);
+  const coreMat=new THREE.MeshStandardMaterial({color:0x9ff0e0,emissive:0x3ad8c0,emissiveIntensity:1.4,roughness:.4});
+  const core=new THREE.Mesh(new THREE.IcosahedronGeometry(R*.82,2),coreMat); core.position.y=R; body.add(core);
+  const coreL=new THREE.PointLight(0x5af0d8,1.6,22,1.6); coreL.position.y=R; body.add(coreL);
+  const shell=new THREE.Group(); body.add(shell); const barkS=sm(0x9a7442,{map:barkTex,flatShading:true});
+  
+  const ringMats=[sm(0xd8a868,{map:barkTex}),sm(0xf0d098,{map:barkTex}),sm(0xb88a50,{map:barkTex})]; const rings=[];
+  for(let i=0;i<20;i++){ const r=new THREE.Mesh(new THREE.TorusGeometry(R*(.86+rnd()*.24),.12,6,26),ringMats[i%3]); r.position.y=R; r.rotation.set(rnd()*Math.PI,rnd()*Math.PI,rnd()*Math.PI); r.userData.spd=(rnd()-.5)*.8; r.castShadow=true; shell.add(r); rings.push(r); }
+  const thornM=sm(0xf4e6c8); for(let i=0;i<22;i++){ const v=new THREE.Vector3(rnd()*2-1,rnd()*1.3-.3,rnd()*2-1).normalize(); const t=new THREE.Mesh(new THREE.ConeGeometry(.08,.5,4),thornM); t.position.set(v.x*R*1.02,R+v.y*R*1.02,v.z*R*1.02); t.lookAt(v.x*10,R+v.y*10,v.z*10); t.rotateX(Math.PI/2); shell.add(t); }
+  const face=new THREE.Group(); face.position.set(0,R*1.05,R*.97); body.add(face); const eyes=[], lids=[], brows=[], sparks=[];
+  for(const s of [-1,1]){ const e=new THREE.Mesh(new THREE.SphereGeometry(.42,16,12),sm(0xfff6e9,{roughness:.3})); e.position.x=s*.62; e.scale.set(1,1.1,.6); face.add(e);
+    const p=new THREE.Mesh(new THREE.SphereGeometry(.2,12,10),new THREE.MeshStandardMaterial({color:0x2b2230,roughness:.2})); p.position.set(s*.62,-.02,.24); face.add(p); eyes.push(p);
+    // CATCHLIGHT: a tiny bright sparkle in each eye
+    const c=new THREE.Mesh(new THREE.SphereGeometry(.06,8,6),new THREE.MeshBasicMaterial({color:0xffffff})); c.position.set(.07,.08,.17); p.add(c); sparks.push(c);
+    const lid=new THREE.Mesh(new THREE.SphereGeometry(.44,16,10,0,Math.PI*2,0,Math.PI/2),sm(0x9a7442)); lid.position.x=s*.62; lid.scale.set(1.02,1.12,.66); face.add(lid); lids.push(lid);
+    const brow=new THREE.Mesh(new THREE.BoxGeometry(.62,.14,.12),sm(0x3a2c44)); brow.position.set(s*.62,.56,.18); brow.rotation.z=s*-.35; face.add(brow); brows.push(brow); }
+  const mouth=new THREE.Mesh(new THREE.TorusGeometry(.22,.06,6,14,Math.PI),sm(0x3a2c44)); mouth.position.set(0,-.6,.12); mouth.rotation.z=Math.PI; face.add(mouth);
+  const horns=[]; for(const s of [-1,1]){ const piv=new THREE.Group(); piv.position.set(s*1.05,R*1.82,.3); body.add(piv); const h=new THREE.Mesh(new THREE.ConeGeometry(.3,1.1,6),sm(0xf4f0ea)); h.position.y=.45; h.castShadow=true; piv.add(h); piv.rotation.z=-s*.45; piv.userData.base=-s*.45; horns.push(piv); }
+  const feet=[]; for(const [x,z] of [[-1.1,.9],[1.1,.9],[-1.1,-.9],[1.1,-.9]]){ const f=new THREE.Mesh(new THREE.SphereGeometry(.42,10,8),sm(0x5e4632)); f.position.set(x,.25,z); f.scale.set(1,.6,1.2); f.castShadow=true; body.add(f); feet.push(f); }
+  const glow=new THREE.Sprite(new THREE.SpriteMaterial({map:softDot,color:0x5af0d8,transparent:true,opacity:.35,depthWrite:false,blending:THREE.AdditiveBlending})); glow.position.y=R; glow.scale.setScalar(R*4); body.add(glow);
+  const zz=[0,1,2].map(i=>{ const c=document.createElement('canvas'); c.width=c.height=64; const g=c.getContext('2d'); g.font='bold 52px sans-serif'; g.fillStyle='#fff6e9'; g.textAlign='center'; g.fillText(i===1?'Z':'z',32,48); const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false})); s.scale.set(.8,.8,1); root.add(s); return s; });
+  const ao=aoPatch(BOSS.x,BOSS.z,10,10,0,BOSS.y+.1);
+  return {root,body,core,coreMat,coreL,shell,rings,eyes,lids,brows,sparks,mouth,horns,feet,glow,zz,R,face,awake:0,look:0,blink:0,hv:[0,0]}; })();
+// ---- the fox gets the same character tricks ----
+const foxParts=fox.children; const foxEyes=[], foxSparks=[];
+fox.traverse(o=>{ if(o.isMesh&&o.material&&o.material.color&&o.material.color.getHex()!==0x2a1a14) rimify(o.material,0xb8ccff,.75,2.4); });
+foxParts.forEach(o=>{ if(o.isMesh&&o.material.color.getHex()===0x2a1a14&&o.geometry.parameters.radius<.07){ foxEyes.push(o); const c=new THREE.Mesh(new THREE.SphereGeometry(.022,6,4),new THREE.MeshBasicMaterial({color:0xffffff})); c.position.set(.02,.025,.045); o.add(c); foxSparks.push(c); } });
+const foxTail=foxParts[foxParts.length-2], foxTip=foxParts[foxParts.length-1]; const foxEars=foxParts.filter(o=>o.isMesh&&o.geometry.type==='ConeGeometry'&&o.geometry.parameters.radialSegments===4);
+const tailPiv=new THREE.Group(); tailPiv.position.set(0,.85,-.5); fox.add(tailPiv); [foxTail,foxTip].forEach(o=>{ fox.remove(o); o.position.z+=.5; o.position.y-=.85; tailPiv.add(o); });
+const FX={sq:0,wasAir:false,tailV:0,tailA:0,lastAng:PL.ang,blink:0,breath:0};
+// ---- toggles ----
+TR.push(['rim','💡 Rim light','NEW (characters). A thin cool glow on the edges of the fox and the boss, where their surface turns away from you. It makes them pop off the dark background.'],
+ ['catch','✨ Catchlights','NEW (characters). A tiny white sparkle in every eye. Small, but it is what makes a face feel alive instead of like a toy.'],
+ ['alive','🫧 Idle + secondary motion + squash & stretch','NEW (characters). The boss breathes, its rings drift and its horns sway a beat behind. The fox squishes when she lands, stretches when she jumps, breathes when still, and her tail swings and settles after she turns.'],
+ ['face','😮 Expressions (blend shapes)','NEW (characters). The boss sleeps with heavy eyelids and floating Zs. Walk close and it wakes: eyes open wide, brows lift, it turns to watch you, and its core glows brighter. Walk away and it dozes off again.']);
+TR.slice(-4).forEach(([k,name,how])=>{ ON[k]=true; const row=document.createElement('label'); row.className='row'; row.innerHTML='<input type="checkbox" checked data-k="'+k+'"><div><b>'+name+'</b><span>'+how+'</span></div>'; list.appendChild(row); });
+function applyY(){ RIM.on.value=ON.rim?1:0; boss.sparks.forEach(s=>s.visible=!!ON.catch); foxSparks.forEach(s=>s.visible=!!ON.catch); }
+// ---- per frame ----
+function bossTick(dt,t){ const B=boss, d=Math.hypot(PL.x-BOSS.x,PL.z-BOSS.z);
+  const want=ON.face?(d<20?1:0):1; B.awake+=(want-B.awake)*Math.min(1,dt*(want?2.5:.8)); const aw=B.awake;
+  // face toward the fox when awake
+  const ta=Math.atan2(PL.x-BOSS.x,PL.z-BOSS.z); let da=ta-B.root.rotation.y; da=Math.atan2(Math.sin(da),Math.cos(da)); if(ON.face) B.root.rotation.y+=da*Math.min(1,dt*1.5*aw); else B.root.rotation.y=0.9;
+  // breathing (idle) + squash, rings drifting, horns swaying a beat behind (secondary motion)
+  const al=ON.alive; const br=al?Math.sin(t*(1.2+aw*1.4))*(.035+aw*.02):0; B.body.scale.set(1-br*.5,1+br,1-br*.5); B.body.position.y=al?Math.max(0,Math.sin(t*1.3))*aw*.0:0;
+  B.rings.forEach(r=>{ if(al){ r.rotation.x+=r.userData.spd*dt*(.3+aw); r.rotation.y+=r.userData.spd*dt*.5; } });
+  B.horns.forEach((h,i)=>{ const lag=al?Math.sin(t*(1.2+aw*1.4)-.9)*.08+da*.08*aw:0; h.rotation.z=h.userData.base+lag*(i?1:-1); h.rotation.x=al?Math.sin(t*1.1+i)*.05:0; });
+  // expressions (blend shapes): lids, brows, mouth, pupils
+  const lidOpen=ON.face?(aw):1; B.blink-=dt; if(B.blink<0) B.blink=2.5+Math.random()*3; const bl=(ON.alive&&aw>.6&&B.blink<.14)?1:0;
+  B.lids.forEach(l=>{ const shut=Math.max(1-lidOpen*.9,bl); l.rotation.x=-1.25+shut*2.05; l.visible=true; });
+  B.brows.forEach((b,i)=>{ b.position.y=.5+aw*.22; b.rotation.z=(i?-1:1)*(-.35+aw*.45); });
+  B.mouth.scale.set(1+aw*.4,1+aw*.9,1); B.mouth.rotation.z=Math.PI*(aw>.5?0:1);
+  const lx=Math.max(-.08,Math.min(.08,-da*.15)); B.eyes.forEach(p=>{ p.position.x=Math.sign(p.position.x)*.62+lx; p.scale.setScalar(.85+aw*.35); });
+  // the core glows brighter when awake (inner glow + bloom)
+  const pulse=.5+Math.sin(t*2.2)*.5; B.coreMat.emissiveIntensity=.8+aw*1.4+pulse*.3; B.coreL.intensity=.8+aw*2+pulse*.4; B.glow.material.opacity=.18+aw*.3;
+  B.zz.forEach((z,i)=>{ const u=((t*.35+i/3)%1); z.visible=ON.face&&aw<.35; z.position.set(.8+u*1.2,B.R*2.1+u*2.2,1.2); z.material.opacity=(1-u)*(1-aw*2); z.scale.setScalar(.5+u*.6); });
+  // fox: squash & stretch, breathing, tail lag, blink
+  const al2=ON.alive; let sx=1, sy=1;
+  if(al2){ if(FX.wasAir&&!PL.air) FX.sq=1; FX.wasAir=PL.air; FX.sq=Math.max(0,FX.sq-dt*4.5); if(PL.air&&PL.vy>0){ sy=1+Math.min(.18,PL.vy*.02); sx=1-(sy-1)*.5; } const s=Math.sin(FX.sq*Math.PI)*.28; sy*=1-s; sx*=1+s*.6;
+    if(PL.spd<.3&&!PL.air){ FX.breath+=dt; const b=Math.sin(FX.breath*2.4)*.025; sy*=1+b; sx*=1-b*.4; } }
+  fox.scale.set(1.1*sx,1.1*sy,1.1*sx);
+  // tail: a spring that swings when she turns and settles after
+  let dA=PL.ang-FX.lastAng; dA=Math.atan2(Math.sin(dA),Math.cos(dA)); FX.lastAng=PL.ang; if(al2){ FX.tailV+=(-dA*6/Math.max(dt,.001)*.02-FX.tailA*40)*dt; FX.tailV*=Math.pow(.02,dt); FX.tailA+=FX.tailV*dt*6; FX.tailA=Math.max(-.9,Math.min(.9,FX.tailA)); tailPiv.rotation.y=FX.tailA+Math.sin(t*3)*.08*(PL.spd<.3?1:.4); tailPiv.rotation.x=PL.spd>1?-.15:Math.sin(t*1.5)*.05; } else { tailPiv.rotation.set(0,0,0); }
+  foxEars.forEach((e,i)=>{ e.rotation.z=al2?Math.sin(t*1.7+i)*.06+(PL.air?(i?.25:-.25):0):0; });
+  FX.blink-=dt; if(FX.blink<0) FX.blink=2+Math.random()*3; foxEyes.forEach(e=>e.scale.y=al2&&FX.blink<.12?.15:1); }
+
+apply(); frame(); window.__pl=PL; window.__boss=boss; setTimeout(()=>{ const h=$('help'); if(h) h.style.opacity=0; },7000);
 
 </script></body></html>
