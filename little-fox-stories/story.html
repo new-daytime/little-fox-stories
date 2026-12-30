@@ -4201,7 +4201,7 @@ const FXICON={};
 function fxIconTex(ch){ if(FXICON[ch]) return FXICON[ch]; const c=document.createElement('canvas'); c.width=c.height=128; const g=c.getContext('2d'); g.fillStyle='rgba(255,246,233,.95)'; g.beginPath(); g.arc(64,64,54,0,6.3); g.fill(); g.strokeStyle='#f2c14e'; g.lineWidth=8; g.stroke(); g.font='64px serif'; g.textAlign='center'; g.textBaseline='middle'; g.fillText(ch,64,70); return FXICON[ch]=new THREE.CanvasTexture(c); }
 setInterval(()=>{ try{ if(mode!=='hunt'||!world||!world.scene) return; for(const it of inter){ if(it.x==null) continue; const k=it.kind||''; const ch=/keep/.test(k)?'💝':/cur/.test(k)?'🔍':(/note/.test(k)&&!/s1note/.test(k))?'📓':null; if(!ch) continue;
     if(!it.__ic){ const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:fxIconTex(ch),transparent:true,depthTest:false})); sp.scale.setScalar(1.1); sp.renderOrder=20; const y=(it.yy!=null?it.yy:CH(it.x,it.z)); sp.position.set(it.x,y+2.3,it.z); world.scene.add(sp); it.__ic=sp; }
-    const d=Math.hypot(P.x-it.x,P.z-it.z); it.__ic.visible=!it.done&&d<14; if(it.__ic.visible) it.__ic.position.y=(it.yy!=null?it.yy:CH(it.x,it.z))+2.3+Math.sin(performance.now()/400+it.x)*.12; } }catch(e){} },120);
+    const d=Math.hypot(P.x-it.x,P.z-it.z); it.__ic.visible=!it.done&&d<fxIconRange(); if(it.__ic.visible) it.__ic.scale.setScalar(d>14?2.2:1.1); if(it.__ic.visible) it.__ic.position.y=(it.yy!=null?it.yy:CH(it.x,it.z))+2.3+Math.sin(performance.now()/400+it.x)*.12; } }catch(e){} },120);
 
 /* Chapter complete: a big banner across the screen, then the next chapter just starts. No question. */
 function fxChBanner(n,name,quote,next){ let b=document.getElementById('fxCh'); if(!b){ b=document.createElement('div'); b.id='fxCh'; b.style.cssText='position:fixed;left:0;right:0;top:30%;z-index:70;text-align:center;pointer-events:none;opacity:0;transition:opacity .6s;background:linear-gradient(90deg,transparent,rgba(32,28,64,.85) 20%,rgba(32,28,64,.85) 80%,transparent);padding:18px 10px;color:#fff6e9;font-family:Nunito,sans-serif'; document.body.appendChild(b); }
@@ -4269,7 +4269,7 @@ function fxBossMood(){ try{ const m=hunt&&hunt.mission||''; if(mode!=='hunt'||!m
 setInterval(()=>{ try{ const b=fxBossMood(); if(b&&SND.want!==b&&SND.want!=='hush') SND.want=b; else if(!b&&(SND.want==='semi'||SND.want==='boss')) SND.want=(hunt&&hunt.mission)?'explore':'camp'; }catch(e){} },400);
 
 // build tag so we can tell which version is loaded
-setTimeout(()=>{ try{ const d=document.createElement('div'); d.id='fxVer'; d.textContent='build #138 · 12/30 2:05am'; d.style.cssText='position:fixed;left:6px;bottom:4px;z-index:5;font:700 10px Nunito,sans-serif;color:rgba(255,255,255,.55);pointer-events:none;text-shadow:0 1px 2px #000'; document.body.appendChild(d); }catch(e){} },1500);
+setTimeout(()=>{ try{ const d=document.createElement('div'); d.id='fxVer'; d.textContent='build #139 · 12/30 2:40am'; d.style.cssText='position:fixed;left:6px;bottom:4px;z-index:5;font:700 10px Nunito,sans-serif;color:rgba(255,255,255,.55);pointer-events:none;text-shadow:0 1px 2px #000'; document.body.appendChild(d); }catch(e){} },1500);
 
 /* ===== TEST ONLY: cutscene markers. Walk near a spot and a badge by the build tag says a cutscene goes here (built ✓ or planned ○). Hidden in play.html. ===== */
 const FXCUT={
@@ -4761,6 +4761,40 @@ try{ fox.setHat(S.hat||'none'); fox.setPack(S.pack||'none'); fox.setGlasses(S.gl
   const g=fresh[0]; if(!g) return; seen[g.id]=1; save(); try{ SND.fanfare&&SND.fanfare(); }catch(e){}
   sheet('fox','New outfit!',g.cat,'<p class="line">'+fmt('{s:'+g.name+'} unlocked. '+(g.how?'('+g.how+')':''))+'</p><div class="keycard"><span style="display:inline-block;width:26px;height:26px;border-radius:50%;background:'+g.sw+';vertical-align:middle;margin-right:8px"></span>'+fmt('Find it any time in your {p:Closet}')+'</div>',
    [{t:'Later',cls:'alt',fn:closeSheet},{t:'Wear it',cls:'gold',fn:()=>{ try{ g.wear(); save(); }catch(e){} closeSheet(); }}]); }catch(e){} },2500); })();
+
+
+// ===== HELPERS (Dec 30): every time you come home, the story moves. Juniper brings urgent news and sends you out.
+// Mocha asks for one thing from the next map and brews a new drink with it (it helps in the story after).
+// Pip is too scared to go, so he asks you to check one spot for him; he draws it in, and the next map shows its hidden things from far away.
+const FXHX={
+  next:{2:'The frost trail goes straight into the swamp. Half of R’s journal is out there. If the Hushed get it first, we lose him.'},
+  mocha:{2:['swamp lily honey','Reedwater','Honey Lily Latte'],3:['redwood cinnamon bark','Fern Hollow','Cinnamon Bark Brew'],4:['a prickly pear','Red Mesa','Prickly Pear Cold Brew'],5:['sea salt from the tide pools','Tide Pools','Sea Salt Caramel'],6:['snow mint','The Ski Village','Peppermint Mocha'],7:['vanilla beans from the old diner','R’s Hometown','Hometown Vanilla Latte'],8:['an ember chili','Dr. Magma’s Camp','Ember Spice Mocha'],9:['marsh honeycomb','The Marsh','Marsh Honey Cold Foam'],10:['a pinch of moon dust','The Bright Side',null]},
+  pip:{2:'Sunken Village',3:'Root Tunnel',4:'Ghost Town',5:'Lighthouse Island',6:'The Ice Caves',7:'The LA River',8:'The Lava Tubes',9:'Visitor Center',10:'The Big Crater'},
+  mis:n=>n===1?'story1':n===2?'story2':'sketch'+n, num:m=>m==='story1'?1:m==='story2'?2:(/^sketch(\d+)$/.test(m)?+m.slice(6):0) };
+const fxHX=()=>{ const f=S.flags; f.hx=f.hx||{beat:{},mocha:{},pip:{},brew:{},map:{}}; return f.hx; };
+// in a story: pick up Mocha's thing and check Pip's spot when you walk into those areas
+setInterval(()=>{ try{ if(mode!=='hunt'||!hunt||!hunt.mission||scene) return; const n=FXHX.num(hunt.mission), H=fxHX(); if(!n) return; const z=zoneAt(P.x,P.z); if(!z||Math.hypot(P.x-z.x,P.z-z.z)>z.r+1) return;
+  const M=FXHX.mocha[n]; if(M&&H.mocha[n]==='asked'&&z.name===M[1]){ H.mocha[n]='got'; save(); SND.chime&&SND.chime(); s1Say('Found it: '+M[0]+'. That’s for Mocha.',3); }
+  if(FXHX.pip[n]&&H.pip[n]==='asked'&&z.name===FXHX.pip[n]){ H.pip[n]='got'; save(); SND.keep&&SND.keep(); s1Say(z.name+'. Pip’s spot. Okay… I’ll tell him what’s here.',3.2); }
+}catch(e){} },600);
+// Pip's map: the next map shows its hidden things from much farther away
+function fxIconRange(){ try{ const n=FXHX.num(hunt&&hunt.mission); return fxHX().map[n]?60:14; }catch(e){ return 14; } }
+// Mocha's drink: the next story starts with an extra coffee and a little more health
+setInterval(()=>{ try{ if(mode!=='hunt'||!hunt||!hunt.mission||P.__brew) return; const n=FXHX.num(hunt.mission), b=fxHX().brew[n]; if(!b) return; P.__brew=1; P.maxhp=(P.maxhp||100)+25; P.hp=P.maxhp; P.coffee=(P.coffee||0)+1; setTimeout(()=>s1Say('Mocha’s '+b+': one extra coffee and a little more health.',3.2),6000); }catch(e){} },1000);
+{ const _gc=goCamp; goCamp=function(){ try{ if(P.__brew){ P.__brew=0; P.maxhp=Math.max(100,(P.maxhp||125)-25); P.hp=Math.min(P.hp,P.maxhp); } }catch(e){} fxHX.arrive=performance.now(); return _gc.apply(this,arguments); }; }
+// back at camp after a story: hand in the errands, then Juniper's urgent news and the next errands
+function fxHelperBeat(){ try{ if(mode!=='camp'||scene||!$('sheet').hidden) return; if(performance.now()-(fxHX.arrive||0)<9000) return; const H=fxHX();
+  let n=0; for(let k=9;k>=1;k--) if(fxSD(FXHX.mis(k))){ n=k; break; } if(!n||H.beat[n]) return; if(n===1&&!SST().beats) return; H.beat[n]=1; save();
+  const nx=n+1, L=[];
+  const M=FXHX.mocha[n]; if(M&&H.mocha[n]==='got'&&M[2]){ H.mocha[n]='given'; H.brew[nx]=M[2]; L.push(['mocha','Mocha','Camp café','You found '+M[0]+'! Hold on…'],['mocha','Mocha','Camp café','A '+M[2]+'. Nobody’s ever had one. Take it with you next time. It’ll keep you going.']); }
+  else if(M&&H.mocha[n]==='asked') L.push(['mocha','Mocha','Camp café','No '+M[0].replace(/^(a |an )/,'')+'? That’s okay. Next time.']);
+  if(FXHX.pip[n]&&H.pip[n]==='got'){ H.pip[n]='given'; H.map[nx]=1; L.push(['pip','Pip','Map maker','You went to '+FXHX.pip[n]+'? By yourself? …What was there?'],['pip','Pip','Map maker','I’ll draw it in. And I marked where things are hidden on the next map. You’ll see them from far away.']); }
+  const news=FXHX.next[nx]||(FXC[nx]&&FXC[nx].say); if(news) L.push(['juniper','Old Juniper','Camp ranger',news],['juniper','Old Juniper','Camp ranger','Don’t wait on me. Go.']);
+  const M2=FXHX.mocha[nx]; if(M2){ H.mocha[nx]='asked'; L.push(['mocha','Mocha','Camp café','Before you go: bring me '+M2[0]+'. Look around '+M2[1]+'.']); }
+  if(FXHX.pip[nx]){ H.pip[nx]='asked'; L.push(['pip','Pip','Map maker','There’s a spot I never finished drawing. '+FXHX.pip[nx]+'. I’m… not going in there. Will you look for me?']); }
+  save(); if(L.length) s1Seq(L,[{t:'On my way',cls:'gold',fn:()=>{ closeSheet(); try{ callout(news?'Next: '+(FXC[nx]?'{p:'+FXC[nx].t+'}':'{p:the Swamp}')+' · Mocha wants {s:'+(M2?M2[0]:'nothing')+'} · Pip’s spot: {s:'+(FXHX.pip[nx]||'—')+'}':'Back out there.',6); }catch(e){} }}]);
+}catch(e){ console.warn('helpers',e); } }
+setInterval(fxHelperBeat,1500);
 
 // ===== SHINE (Dec 27): real glow (bloom) everywhere + mirror water with moving ripples on the Ocean, the Swamp and the Launch marsh =====
 const FXS={bloom:(()=>{ try{ return localStorage.getItem('foxBloom')!=='0'; }catch(e){ return true; } })(), comp:null, waters:[], slow:0};
