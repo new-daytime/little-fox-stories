@@ -2434,7 +2434,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const SAVE_KEY='foxStory1';
 const DEF={pip:{i:0,st:'none'},mats:{},weapon:'twig',owned:['twig'],kittyCape:false,capeOn:false,tee:0,decos:{plant:1},placed:[{id:'plant',gx:2,gz:1,r:0}],pages:[],kitties:['ginger'],pets:[],hunts:{},looks:{},flags:{},notesDone:{},seen:{'w:twig':1,tee0:1,bow0:1,deco_plant:1,hat_none:1,gl_classic:1,pk_none:1},hat:'none',glasses:'classic',pack:'none',bow:0,buff:null,cafeUses:0,met:{},hollow:false};
 // one-time fresh start on the TEST link only (Dec 29): wipe the campaign so it plays from Story 1 like a brand-new player. Settings (camera, glow) stay.
-try{ if(/story\.html$/.test(location.pathname)&&!localStorage.getItem('foxReset1229')){ ['foxStory1','foxCampaign1','foxGuideSeen'].forEach(k=>localStorage.removeItem(k)); localStorage.setItem('foxReset1229','1'); } }catch(e){}
+try{ if(/story\.html$/.test(location.pathname)&&!localStorage.getItem('foxReset1230')){ ['foxStory1','foxCampaign1','foxGuideSeen'].forEach(k=>localStorage.removeItem(k)); localStorage.setItem('foxReset1230','1'); } }catch(e){}
 let S=(()=>{ try{ const v=JSON.parse(localStorage.getItem(SAVE_KEY)||'null'); return Object.assign(JSON.parse(JSON.stringify(DEF)),v||{}); }catch(e){ return JSON.parse(JSON.stringify(DEF)); } })();
 function save(){ try{ localStorage.setItem(SAVE_KEY,JSON.stringify(S)); }catch(e){} }
 const MATS={thorn:'Sharp Thorn',hide:'Bramble Hide',core:'Moon Core',horn:'Moon-Bramble Horn',herb:'Creek Herb',ore:'Ledge Ore',scale:'Wyrm Scale',sungem:'Sun Gem',fang:'Wyrm Fang',sage:'Desert Sage',glass:'Desert Glass',spine:'Cactus Spine'};
@@ -4269,7 +4269,7 @@ function fxBossMood(){ try{ const m=hunt&&hunt.mission||''; if(mode!=='hunt'||!m
 setInterval(()=>{ try{ const b=fxBossMood(); if(b&&SND.want!==b&&SND.want!=='hush') SND.want=b; else if(!b&&(SND.want==='semi'||SND.want==='boss')) SND.want=(hunt&&hunt.mission)?'explore':'camp'; }catch(e){} },400);
 
 // build tag so we can tell which version is loaded
-setTimeout(()=>{ try{ const d=document.createElement('div'); d.id='fxVer'; d.textContent='build #136 · 12/29 3:10am'; d.style.cssText='position:fixed;left:6px;bottom:4px;z-index:5;font:700 10px Nunito,sans-serif;color:rgba(255,255,255,.55);pointer-events:none;text-shadow:0 1px 2px #000'; document.body.appendChild(d); }catch(e){} },1500);
+setTimeout(()=>{ try{ const d=document.createElement('div'); d.id='fxVer'; d.textContent='build #137 · 12/30 1:20am'; d.style.cssText='position:fixed;left:6px;bottom:4px;z-index:5;font:700 10px Nunito,sans-serif;color:rgba(255,255,255,.55);pointer-events:none;text-shadow:0 1px 2px #000'; document.body.appendChild(d); }catch(e){} },1500);
 
 /* ===== TEST ONLY: cutscene markers. Walk near a spot and a badge by the build tag says a cutscene goes here (built ✓ or planned ○). Hidden in play.html. ===== */
 const FXCUT={
