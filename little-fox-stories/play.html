@@ -2559,7 +2559,7 @@ function makeFox(){
   { const g=H('witch'), m=toon('#2b2752'); mesh(new THREE.CylinderGeometry(.6,.6,.04,20),m,0,.38,0,g); const cone=mesh(new THREE.ConeGeometry(.3,.8,14),m,.04,.78,-.02,g); cone.rotation.z=-.18; mesh(new THREE.CylinderGeometry(.31,.31,.07,16),toon('#f2c14e'),0,.44,0,g); const st=mesh(new THREE.OctahedronGeometry(.07),toon('#f2c14e',{emissive:col('#5a3a08')}),.18,.6,.25,g); }
   { const g=H('sun'), m=toon('#e9c97a'), band=toon('#e0607a'); const br=mesh(new THREE.CylinderGeometry(.82,.82,.04,22),m,0,.36,0,g); br.rotation.x=-.06; mesh(new THREE.SphereGeometry(.4,16,10,0,Math.PI*2,0,Math.PI/2),m,0,.36,0,g); mesh(new THREE.CylinderGeometry(.405,.405,.09,16),band,0,.42,0,g); }
   { const g=H('shroom'); const cap=mesh(new THREE.SphereGeometry(.55,16,10,0,Math.PI*2,0,Math.PI/2),toon('#a693c9'),0,.28,0,g); cap.scale.y=.75; for(let i=0;i<6;i++){ const a=i/6*Math.PI*2; mesh(new THREE.SphereGeometry(.07,8,6),toon('#fff6e9'),Math.cos(a)*.38,.5,Math.sin(a)*.38,g); } }
-  function setHat(id){ for(const k in hats) hats[k].visible=k===id; bow.visible=!(id==='beanie'||id==='witch'); }
+  function setHat(id){ for(const k in hats) hats[k].visible=k===id; bow.visible=!(id==='beanie'||id==='witch'||/^b_/.test(id)); }
   // ---- glasses ----
   const GL={classic:['#2b2230',null],rose:['#d9868f',null],gold:['#e8a01f','#ffd6e8',.35],sunnies:['#2b2230','#2b2230',.78]};
   function setGlasses(id){ const g=GL[id]||GL.classic; frameMat.color.copy(col(g[0])); lenses.forEach(l=>{ l.visible=!!g[1]; if(g[1]){ l.material.color.copy(col(g[1])); l.material.opacity=g[2]; } }); }
@@ -2570,7 +2570,7 @@ function makeFox(){
   { const g=PK('wings'), wm=new THREE.MeshBasicMaterial({color:col('#bff3ea'),transparent:true,opacity:.55,side:THREE.DoubleSide,depthWrite:false}); for(const s2 of [-1,1]) for(const [dy,rz] of [[.12,.35],[-.08,.15]]){ const w=new THREE.Mesh(new THREE.PlaneGeometry(.7,.16),wm); w.position.set(s2*.38,dy,-.02); w.rotation.set(0,s2*.3,s2*rz); g.add(w); } mesh(new THREE.CylinderGeometry(.05,.04,.4,6),toon('#3aa6a0'),0,0,0,g); }
   { const g=PK('jar'); const j=mesh(new THREE.CylinderGeometry(.24,.24,.5,12),new THREE.MeshToonMaterial({color:col('#d9fff6'),gradientMap:gradTex,emissive:col('#2a8a80'),transparent:true,opacity:.75}),0,0,-.05,g); mesh(new THREE.CylinderGeometry(.25,.25,.08,12),toon('#a8714c'),0,.28,-.05,g); for(let i=0;i<4;i++) mesh(new THREE.SphereGeometry(.05,6,4),new THREE.MeshBasicMaterial({color:col('#fff3a0')}),Math.cos(i*1.7)*.1,-.1+i*.08,-.05+Math.sin(i*1.7)*.1,g); }
   function setPack(id){ for(const k in packs) packs[k].visible=k===id; }
-  return {root,body,legs,arms,head,tail,sword,setTee,setWeapon,setBow,setHat,setGlasses,setPack};
+  return {root,body,legs,arms,head,tail,sword,setTee,setWeapon,setBow,setHat,setGlasses,setPack,addHat:(id,fn)=>{ if(!hats[id]) fn(H(id)); },addPack:(id,fn)=>{ if(!packs[id]) fn(PK(id)); },GL};
 }
 
 function makeCat(c){
@@ -4269,7 +4269,7 @@ function fxBossMood(){ try{ const m=hunt&&hunt.mission||''; if(mode!=='hunt'||!m
 setInterval(()=>{ try{ const b=fxBossMood(); if(b&&SND.want!==b&&SND.want!=='hush') SND.want=b; else if(!b&&(SND.want==='semi'||SND.want==='boss')) SND.want=(hunt&&hunt.mission)?'explore':'camp'; }catch(e){} },400);
 
 // build tag so we can tell which version is loaded
-setTimeout(()=>{ try{ const d=document.createElement('div'); d.id='fxVer'; d.textContent='build #137 · 12/30 1:20am'; d.style.cssText='position:fixed;left:6px;bottom:4px;z-index:5;font:700 10px Nunito,sans-serif;color:rgba(255,255,255,.55);pointer-events:none;text-shadow:0 1px 2px #000'; document.body.appendChild(d); }catch(e){} },1500);
+setTimeout(()=>{ try{ const d=document.createElement('div'); d.id='fxVer'; d.textContent='build #138 · 12/30 2:05am'; d.style.cssText='position:fixed;left:6px;bottom:4px;z-index:5;font:700 10px Nunito,sans-serif;color:rgba(255,255,255,.55);pointer-events:none;text-shadow:0 1px 2px #000'; document.body.appendChild(d); }catch(e){} },1500);
 
 /* ===== TEST ONLY: cutscene markers. Walk near a spot and a badge by the build tag says a cutscene goes here (built ✓ or planned ○). Hidden in play.html. ===== */
 const FXCUT={
@@ -4676,6 +4676,92 @@ function fxGuideOpen(){ let el=document.getElementById('fxGuide'); if(el){ el.re
 // the button: in camp, and in the pause menu area
 setInterval(()=>{ try{ let b=document.getElementById('fxGuideBtn'); if(!b){ b=document.createElement('button'); b.id='fxGuideBtn'; b.textContent='📖 Field Guide'; b.style.cssText='position:fixed;left:12px;top:calc(env(safe-area-inset-top,0px) + 116px);z-index:45;border:0;border-radius:12px;padding:8px 12px;font:800 13px var(--ui,system-ui);background:#fffaf0;color:#2b2752;box-shadow:0 3px 0 rgba(0,0,0,.2)'; b.addEventListener('click',e=>{ e.stopPropagation(); fxGuideOpen(); }); b.addEventListener('pointerdown',e=>e.stopPropagation()); document.body.appendChild(b); } b.style.display=(typeof mode!=='undefined'&&mode==='camp'&&!scene)?'block':'none'; }catch(e){} },500);
 window.__fxGuideOpen=fxGuideOpen; window.__fxEval=function(src){ return eval(src); };
+
+// ===== OUTFITS v2 (Dec 30): everything is earned along the 10 stories =====
+// finish a story -> its tee · calm a boss or semi-boss -> a piece that looks like it · all 10 stories -> a secret crown
+// old beta items get new ways to earn them. When something unlocks, a card pops up so she can wear it right away.
+const FXOUT={ boss:{story1:['Grotto Crab','Tumblebrute'],story2:['Snapping Turtle','Bogmaw'],sketch3:['Old Hoot','Duskwing'],sketch4:['Bristleback','Stingshade'],sketch5:['Old Gulp','Whirlmaw'],sketch6:['Big Tusk','Frostmane'],sketch7:['Sir Coo','Dusk'],sketch8:['Ember','Cinderback'],sketch9:['Old Snap','Webmother'],sketch10:['Crater Crawler']},
+  name:{story1:'the Canyon',story2:'the Swamp',sketch3:'the Forest',sketch4:'the Desert',sketch5:'the Ocean',sketch6:'Snowy Peak',sketch7:'the City',sketch8:'the Volcano',sketch9:'the Launch',sketch10:'the Moon'} };
+const fxSD=m=>{ try{ if((S.flags.sd||{})[m]) return true; if(m==='story1') return SST().ch>=5; if(m==='story2') return (s2St().ch||0)>=5; return !!fxCampSt().done[+m.slice(6)]; }catch(e){ return false; } };
+const fxCalmed=n=>{ if(((S.flags.calm||{})[n])) return true; for(const m in FXOUT.boss) if(FXOUT.boss[m].includes(n)&&fxSD(m)) return true; return false; };
+const fxSDn=()=>Object.keys(FXOUT.name).filter(fxSD).length;
+// remember finished stories and calmed bosses
+{ const _co=callout; callout=function(t){ try{ if(typeof t==='string'&&/done!/i.test(t)&&typeof mode!=='undefined'&&mode==='hunt'&&hunt&&hunt.mission){ S.flags.sd=S.flags.sd||{}; if(!S.flags.sd[hunt.mission]){ S.flags.sd[hunt.mission]=1; save(); } } }catch(e){} return _co.apply(this,arguments); }; }
+{ const _cp=fxCinePlay; fxCinePlay=function(mesh,kind,name){ try{ if(kind==='calm'&&name){ const n=String(name).replace(/^THE /,''); const pretty=n.split(' ').map(w=>w[0]+w.slice(1).toLowerCase()).join(' '); S.flags.calm=S.flags.calm||{}; S.flags.calm[pretty]=1; S.flags.calm[name]=1; save(); } }catch(e){} return _cp.apply(this,arguments); }; }
+// ---- new tee art ----
+const FXTEE_ART={
+  mesa:g=>{ g.beginPath(); g.arc(128,96,30,Math.PI,0); g.stroke(); g.beginPath(); g.moveTo(40,170); g.lineTo(80,120); g.lineTo(120,120); g.lineTo(150,150); g.lineTo(176,110); g.lineTo(216,170); g.stroke(); },
+  frog:g=>{ g.beginPath(); g.ellipse(128,140,60,40,0,0,Math.PI*2); g.stroke(); for(const s of [-1,1]){ g.beginPath(); g.arc(128+s*30,96,16,0,Math.PI*2); g.stroke(); g.beginPath(); g.arc(128+s*30,96,5,0,Math.PI*2); g.fill(); } g.beginPath(); g.arc(128,140,22,.2,Math.PI-.2); g.stroke(); },
+  tree:g=>{ g.beginPath(); g.moveTo(128,50); g.lineTo(84,120); g.lineTo(108,120); g.lineTo(72,170); g.lineTo(184,170); g.lineTo(148,120); g.lineTo(172,120); g.closePath(); g.stroke(); g.fillRect(120,170,16,26); },
+  cactus:g=>{ g.lineWidth=12; g.beginPath(); g.moveTo(128,200); g.lineTo(128,60); g.stroke(); g.beginPath(); g.moveTo(128,140); g.lineTo(90,140); g.lineTo(90,96); g.stroke(); g.beginPath(); g.moveTo(128,120); g.lineTo(166,120); g.lineTo(166,84); g.stroke(); },
+  wave:g=>{ for(let k=0;k<3;k++){ g.beginPath(); for(let x=40;x<=216;x+=4){ const y=96+k*34+Math.sin(x/18)*12; x===40?g.moveTo(x,y):g.lineTo(x,y); } g.stroke(); } },
+  flake:g=>{ for(let i=0;i<6;i++){ const a=i/6*Math.PI*2; g.beginPath(); g.moveTo(128,128); g.lineTo(128+Math.cos(a)*70,128+Math.sin(a)*70); g.stroke(); const mx=128+Math.cos(a)*44, my=128+Math.sin(a)*44; for(const d of [-.6,.6]){ g.beginPath(); g.moveTo(mx,my); g.lineTo(mx+Math.cos(a+d)*20,my+Math.sin(a+d)*20); g.stroke(); } } },
+  city:g=>{ const B=[[40,110],[70,80],[100,120],[130,64],[160,100],[190,86]]; B.forEach(([x,y])=>{ g.strokeRect(x,y,26,180-y); for(let wy=y+10;wy<170;wy+=18) g.fillRect(x+8,wy,10,8); }); },
+  flame:g=>{ g.beginPath(); g.moveTo(128,50); g.bezierCurveTo(190,110,180,200,128,200); g.bezierCurveTo(76,200,66,130,110,96); g.bezierCurveTo(108,130,128,140,128,140); g.bezierCurveTo(150,110,128,80,128,50); g.stroke(); },
+  rocket:g=>{ g.beginPath(); g.moveTo(128,44); g.bezierCurveTo(160,80,160,140,150,170); g.lineTo(106,170); g.bezierCurveTo(96,140,96,80,128,44); g.stroke(); g.beginPath(); g.arc(128,108,12,0,Math.PI*2); g.stroke(); for(const s of [-1,1]){ g.beginPath(); g.moveTo(128+s*24,150); g.lineTo(128+s*44,184); g.lineTo(128+s*22,172); g.stroke(); } g.beginPath(); g.moveTo(116,180); g.lineTo(128,212); g.lineTo(140,180); g.stroke(); },
+  moonback:g=>{ g.beginPath(); g.arc(150,92,34,Math.PI*.6,Math.PI*1.9,false); g.arc(132,82,28,Math.PI*1.75,Math.PI*.7,true); g.closePath(); g.fill(); g.font='bold 26px sans-serif'; g.textAlign='center'; g.fillText('TO THE MOON',128,168); g.fillText('AND BACK',128,198); } };
+{ const _ta=teeArt; teeArt=function(t){ if(!FXTEE_ART[t.art]) return _ta(t); const c=document.createElement('canvas'); c.width=c.height=256; const g=c.getContext('2d'); g.clearRect(0,0,256,256); g.strokeStyle=g.fillStyle=t.ink; g.lineWidth=7; g.lineCap='round'; g.lineJoin='round'; FXTEE_ART[t.art](g); const tx=new THREE.CanvasTexture(c); tx.encoding=THREE.sRGBEncoding; return tx; }; }
+const FXNEWTEES=[['story1','Canyon Sunset Tee','#e8955a','#3a2c44','mesa'],['story2','Bog Frog Tee','#7f9a6c','#2a3a24','frog'],['sketch3','Redwood Tee','#4f7a4a','#f6e7c8','tree'],['sketch4','Desert Bloom Tee','#e9c97a','#3a5a3a','cactus'],['sketch5','High Tide Tee','#3f8ab0','#f6f0e0','wave'],['sketch6','Snowflake Tee','#dfe9f4','#3a5a7a','flake'],['sketch7','City Lights Tee','#3a3a5a','#f2c14e','city'],['sketch8','Ember Tee','#b8402e','#ffd08a','flame'],['sketch9','Liftoff Tee','#ece8e2','#c0392b','rocket'],['sketch10','Moon and Back Tee','#1e1e3a','#fff6e9','moonback']];
+// ---- new hats, packs, glasses, bows (built on the fox) ----
+const TO=(c,o)=>toon(c,o);
+fox.addHat('b_bramble',g=>{ const ring=mesh(new THREE.TorusGeometry(.4,.04,6,24),TO('#8a6a3c'),0,.36,0,g); ring.rotation.x=Math.PI/2; for(let i=0;i<10;i++){ const a=i/10*Math.PI*2; const th=mesh(new THREE.ConeGeometry(.04,.16,4),TO('#f4e6c8'),Math.cos(a)*.4,.44,Math.sin(a)*.4,g); } mesh(new THREE.IcosahedronGeometry(.08,0),TO('#5af0d8',{emissive:col('#1a6a60')}),0,.4,.4,g); });
+fox.addHat('b_lily',g=>{ const pad=mesh(new THREE.CylinderGeometry(.5,.5,.04,20,1,false,.4,Math.PI*2-.5),TO('#6e9a4a'),0,.4,0,g); for(let i=0;i<6;i++){ const a=i/6*Math.PI*2; const p=mesh(new THREE.SphereGeometry(.09,8,6),TO('#f2b2c0'),.16+Math.cos(a)*.08,.48,Math.sin(a)*.08,g); p.scale.y=.6; } mesh(new THREE.SphereGeometry(.05,6,4),TO('#f2c14e'),.16,.52,0,g); });
+fox.addHat('b_owl',g=>{ const top=mesh(new THREE.SphereGeometry(.47,16,10,0,Math.PI*2,0,Math.PI/2),TO('#8a6a4a'),0,.12,0,g); top.scale.set(1.02,.95,1.02); for(const s of [-1,1]){ const t=mesh(new THREE.ConeGeometry(.1,.3,5),TO('#6a4a30'),s*.3,.55,0,g); t.rotation.z=-s*.4; } const c=mesh(new THREE.TorusGeometry(.46,.07,8,24),TO('#f2e0c0'),0,.14,0,g); c.rotation.x=Math.PI/2; });
+fox.addHat('b_sailor',g=>{ mesh(new THREE.CylinderGeometry(.5,.5,.05,20),TO('#fff6e9'),0,.38,0,g); mesh(new THREE.CylinderGeometry(.36,.4,.24,16),TO('#fff6e9'),0,.5,0,g); mesh(new THREE.CylinderGeometry(.405,.405,.07,16),TO('#3f8ab0'),0,.44,0,g); });
+fox.addHat('b_tusk',g=>{ const top=mesh(new THREE.SphereGeometry(.47,16,10,0,Math.PI*2,0,Math.PI/2),TO('#9ec8e8'),0,.12,0,g); top.scale.set(1.02,.95,1.02); const c=mesh(new THREE.TorusGeometry(.46,.07,8,24),TO('#fff6e9'),0,.14,0,g); c.rotation.x=Math.PI/2; mesh(new THREE.SphereGeometry(.12,10,8),TO('#fff6e9'),0,.6,0,g); for(const s of [-1,1]){ const t=mesh(new THREE.ConeGeometry(.05,.22,6),TO('#fff6e9'),s*.34,.4,.28,g); t.rotation.x=.6; } });
+fox.addHat('b_feather',g=>{ const ring=mesh(new THREE.TorusGeometry(.4,.03,6,24),TO('#f2c14e'),0,.36,0,g); ring.rotation.x=Math.PI/2; for(let i=0;i<5;i++){ const f=mesh(new THREE.ConeGeometry(.06,.36,5),TO(['#8a929c','#5a6270','#a8e0c8','#8a929c','#5a6270'][i]),-.2+i*.1,.56,-.05,g); f.rotation.z=(-.4+i*.2); } });
+fox.addHat('b_cinder',g=>{ const m=TO('#3a3434'); mesh(new THREE.CylinderGeometry(.6,.6,.04,20),m,0,.38,0,g); const cone=mesh(new THREE.ConeGeometry(.3,.8,14),m,.04,.78,-.02,g); cone.rotation.z=-.18; mesh(new THREE.CylinderGeometry(.31,.31,.07,16),TO('#ff7a2a',{emissive:col('#6a2a08')}),0,.44,0,g); });
+fox.addHat('b_astro',g=>{ const top=mesh(new THREE.SphereGeometry(.47,16,10,0,Math.PI*2,0,Math.PI/2),TO('#eef0f4'),0,.12,0,g); top.scale.set(1.02,.95,1.02); const c=mesh(new THREE.TorusGeometry(.46,.07,8,24),TO('#5a6a8a'),0,.14,0,g); c.rotation.x=Math.PI/2; mesh(new THREE.OctahedronGeometry(.1),TO('#f2c14e',{emissive:col('#5a3a08')}),0,.62,0,g); });
+fox.addHat('b_star',g=>{ const ring=mesh(new THREE.TorusGeometry(.4,.035,6,24),TO('#f2c14e',{emissive:col('#5a3a08')}),0,.36,0,g); ring.rotation.x=Math.PI/2; for(let i=0;i<7;i++){ const a=i/7*Math.PI*2; mesh(new THREE.OctahedronGeometry(.08+(i===0?.05:0)),TO(i%2?'#fff6e9':'#f2c14e',{emissive:col('#4a3a10')}),Math.cos(a)*.4,.46,Math.sin(a)*.4,g); } });
+const PKW=(id,c,op)=>fox.addPack(id,g=>{ const wm=new THREE.MeshBasicMaterial({color:col(c),transparent:true,opacity:op,side:THREE.DoubleSide,depthWrite:false}); for(const s2 of [-1,1]) for(const [dy,rz,w] of [[.1,.4,.62],[-.12,.05,.46]]){ const m=new THREE.Mesh(new THREE.CircleGeometry(w/2,14),wm); m.scale.set(1,.55,1); m.position.set(s2*.36,dy,-.02); m.rotation.set(0,s2*.3,s2*rz); g.add(m); } mesh(new THREE.CylinderGeometry(.05,.04,.36,6),TO('#4a3a5a'),0,0,0,g); });
+PKW('b_moth','#b9a6e0',.8);
+fox.addPack('b_shell',g=>{ const sh=mesh(new THREE.SphereGeometry(.32,10,8,0,Math.PI*2,0,Math.PI/2),TO('#5a7a3a',{flatShading:true}),0,0,-.04,g); sh.rotation.x=-Math.PI/2; sh.scale.set(1,1,.6); for(let i=0;i<5;i++) mesh(new THREE.CircleGeometry(.07,6),TO('#8aa860'),Math.cos(i*1.26)*.16,Math.sin(i*1.26)*.16,-.24,g).rotation.y=Math.PI; });
+fox.addPack('b_frost',g=>{ const c=new THREE.Mesh(new THREE.PlaneGeometry(.7,.9,1,4),TO('#cfe6f8',{side:THREE.DoubleSide})); c.position.set(0,-.25,-.12); g.add(c); mesh(new THREE.TorusGeometry(.2,.05,6,14),TO('#fff6e9'),0,.22,-.02,g).rotation.x=Math.PI/2; });
+fox.addPack('b_silk',g=>{ mesh(new THREE.BoxGeometry(.44,.46,.18),TO('#e8e4ec'),0,0,-.04,g); for(let i=0;i<3;i++) mesh(new THREE.TorusGeometry(.08+i*.06,.008,4,16),TO('#a8a0b8'),0,0,-.14,g); });
+Object.assign(fox.GL,{cactus:['#5a8a4a',null],ocean:['#2a5a8a','#7fc0e8',.45],night:['#3a2c52','#2b2240',.75],goggles:['#c87a3a','#f2c14e',.5]});
+BOWS.push({name:'Coral bow',c:'#e86a4a'},{name:'Stingshade bow',c:'#5a4a8a'},{name:'Ember bow',c:'#ff7a2a'});
+// ---- the new closet items ----
+const fxG=(o)=>{ GALLERY.push(Object.assign({sw:'#ccc'},o)); };
+FXNEWTEES.forEach(([m,name,colr,ink,art])=>{ const i=TEES.length; TEES.push({name,col:colr,ink,art}); fxG({id:'tee'+i,cat:'Oversized tees',name:name.replace(' Tee',''),sw:colr,ok:()=>fxSD(m),how:'Finish Story '+(Object.keys(FXOUT.name).indexOf(m)+1)+' · '+FXOUT.name[m],wear:()=>{ S.tee=i; fox.setTee(i); },on:()=>S.tee===i}); });
+const fxBossItem=(boss,cat,id,name,sw,kind)=>fxG({id:(kind==='hat'?'hat_':kind==='pack'?'pk_':kind==='gl'?'gl_':'bow')+id,cat,name,sw,ok:()=>fxCalmed(boss),how:'Calm '+(/^(Old|Big|Sir)/.test(boss)?boss:'the '+boss),
+  wear:()=>{ if(kind==='hat'){ S.hat=id; fox.setHat(id); } else if(kind==='pack'){ S.pack=id; fox.setPack(id); } else if(kind==='gl'){ S.glasses=id; fox.setGlasses(id); } else { S.bow=id; fox.setBow(BOWS[id].c); } },
+  on:()=>kind==='hat'?S.hat===id:kind==='pack'?S.pack===id:kind==='gl'?S.glasses===id:(S.bow||0)===id});
+const nb=BOWS.length;
+fxBossItem('Grotto Crab','Bows',nb-3,'Coral bow','#e86a4a','bow');
+fxBossItem('Tumblebrute','Hats','b_bramble','Bramble crown','#8a6a3c','hat');
+fxBossItem('Snapping Turtle','Backpacks','b_shell','Turtle shell','#5a7a3a','pack');
+fxBossItem('Bogmaw','Hats','b_lily','Lily pad hat','#6e9a4a','hat');
+fxBossItem('Old Hoot','Hats','b_owl','Owl beanie','#8a6a4a','hat');
+fxBossItem('Duskwing','Backpacks','b_moth','Moth wings','#b9a6e0','pack');
+fxBossItem('Bristleback','Glasses','cactus','Cactus frames','#5a8a4a','gl');
+fxBossItem('Stingshade','Bows',nb-2,'Stingshade bow','#5a4a8a','bow');
+fxBossItem('Old Gulp','Hats','b_sailor','Sailor cap','#fff6e9','hat');
+fxBossItem('Whirlmaw','Glasses','ocean','Tide lenses','#2a5a8a','gl');
+fxBossItem('Big Tusk','Hats','b_tusk','Tusk beanie','#9ec8e8','hat');
+fxBossItem('Frostmane','Backpacks','b_frost','Frost cape','#cfe6f8','pack');
+fxBossItem('Sir Coo','Hats','b_feather','Feather crown','#8a929c','hat');
+fxBossItem('Dusk','Glasses','night','Night shades','#3a2c52','gl');
+fxBossItem('Ember','Bows',nb-1,'Ember bow','#ff7a2a','bow');
+fxBossItem('Cinderback','Hats','b_cinder','Cinder hat','#3a3434','hat');
+fxBossItem('Old Snap','Glasses','goggles','Launch goggles','#c87a3a','gl');
+fxBossItem('Webmother','Backpacks','b_silk','Silk satchel','#e8e4ec','pack');
+fxBossItem('Crater Crawler','Hats','b_astro','Moon beanie','#eef0f4','hat');
+fxG({id:'hat_b_star',cat:'Hats',name:'Star crown',sw:'#f2c14e',ok:()=>fxSDn()>=10,how:'Secret: finish all 10 stories',wear:()=>{ S.hat='b_star'; fox.setHat('b_star'); },on:()=>S.hat==='b_star'});
+// old beta items: new ways to earn them in the real game
+{ const NEW={tee1:[()=>fxSD('story1'),'Finish Story 1 · the Canyon'],tee3:[()=>fxSD('sketch4'),'Finish Story 4 · the Desert'],tee4:[()=>(S.kitties||[]).length>=2,'Rescue 2 kitties'],tee6:[()=>fxSD('sketch6'),'Finish Story 6 · Snowy Peak'],
+   hat_ranger:[()=>fxSD('story2'),'Finish Story 2 · the Swamp'],hat_witch:[()=>fxSD('sketch8'),'Finish Story 8 · the Volcano'],hat_sun:[()=>fxSD('sketch4'),'Finish Story 4 · the Desert'],
+   bow1:[()=>fxSD('story1'),'Finish Story 1 · the Canyon'],bow3:[()=>fxSD('sketch3'),'Finish Story 3 · the Forest'],bow4:[()=>fxSDn()>=5,'Finish 5 stories'],pk_wings:[()=>fxSD('sketch3'),'Finish Story 3 · the Forest'],pk_book:[()=>fxSD('story2'),'Finish Story 2 · the Swamp']};
+  GALLERY.forEach(g=>{ const n=NEW[g.id]; if(!n||!g.ok) return; const o=g.ok; g.ok=()=>o()||n[0](); g.how=n[1]; }); }
+// put on whatever was saved, now that the new pieces exist
+try{ fox.setHat(S.hat||'none'); fox.setPack(S.pack||'none'); fox.setGlasses(S.glasses||'classic'); if(typeof S.tee==='number') fox.setTee(S.tee); if(S.bow!=null&&BOWS[S.bow]) fox.setBow(BOWS[S.bow].c); }catch(e){}
+// ---- "New outfit!" card: shows the piece and lets her wear it right away ----
+(function(){ let first=true; setInterval(()=>{ try{ if(typeof scene!=='undefined'&&scene) return; if(!$('sheet').hidden) return; S.flags.outSeen=S.flags.outSeen||{}; const seen=S.flags.outSeen;
+  const fresh=GALLERY.filter(g=>g.ok&&!g.future&&!g.deco&&g.wear&&!seen[g.id]&&g.ok());
+  if(first){ first=false; if(!S.flags.outInit){ fresh.forEach(g=>seen[g.id]=1); S.flags.outInit=1; save(); return; } }
+  const g=fresh[0]; if(!g) return; seen[g.id]=1; save(); try{ SND.fanfare&&SND.fanfare(); }catch(e){}
+  sheet('fox','New outfit!',g.cat,'<p class="line">'+fmt('{s:'+g.name+'} unlocked. '+(g.how?'('+g.how+')':''))+'</p><div class="keycard"><span style="display:inline-block;width:26px;height:26px;border-radius:50%;background:'+g.sw+';vertical-align:middle;margin-right:8px"></span>'+fmt('Find it any time in your {p:Closet}')+'</div>',
+   [{t:'Later',cls:'alt',fn:closeSheet},{t:'Wear it',cls:'gold',fn:()=>{ try{ g.wear(); save(); }catch(e){} closeSheet(); }}]); }catch(e){} },2500); })();
+
 // ===== SHINE (Dec 27): real glow (bloom) everywhere + mirror water with moving ripples on the Ocean, the Swamp and the Launch marsh =====
 const FXS={bloom:(()=>{ try{ return localStorage.getItem('foxBloom')!=='0'; }catch(e){ return true; } })(), comp:null, waters:[], slow:0};
 const fxWaterN=(()=>{ let t=null; return ()=>{ if(t) return t; const S=256, c=document.createElement('canvas'); c.width=c.height=S; const g=c.getContext('2d'), im=g.createImageData(S,S); const hs=(x,y)=>{ const s=Math.sin(x*127.1+y*311.7)*43758.5453; return s-Math.floor(s); }; const vn=(x,y)=>{ const xi=Math.floor(x), yi=Math.floor(y), xf=x-xi, yf=y-yi, u=xf*xf*(3-2*xf), v=yf*yf*(3-2*yf); const a=hs(xi%16,yi%16), b=hs((xi+1)%16,yi%16), c2=hs(xi%16,(yi+1)%16), d=hs((xi+1)%16,(yi+1)%16); return a+(b-a)*u+(c2-a)*v+(a-b-c2+d)*u*v; }; const H=(x,y)=>{ let s=0,a=.5,f=1; for(let i=0;i<4;i++){ s+=a*vn(x/16*f,y/16*f); f*=2; a*=.5; } return s; };
